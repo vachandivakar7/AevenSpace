@@ -57,7 +57,18 @@
       import("./js/store.js").then(function () {
         window.__diagLog?.("[1d] store.js loaded successfully via dynamic import()");
       }).catch(function (e) {
-        window.__diagLog?.("[1d-FAIL] store.js failed to load: " + (e && e.message ? e.message : String(e)));
+        var details = "name=" + (e && e.name) + " message=" + (e && e.message) + " stack=" + (e && e.stack ? String(e.stack).slice(0, 300) : "none");
+        window.__diagLog?.("[1d-FAIL] store.js failed: " + details);
+        // Also try a plain fetch() of the same URL to see if THAT succeeds —
+        // isolates whether this is a network problem or a module-system-specific one.
+        fetch("./js/store.js").then(function (r) {
+          window.__diagLog?.("[1d-fetch-check] plain fetch() of store.js: status=" + r.status + " ok=" + r.ok + " type=" + r.headers.get("content-type"));
+          return r.text();
+        }).then(function (t) {
+          window.__diagLog?.("[1d-fetch-body] fetched " + t.length + " chars, first 60: " + JSON.stringify(t.slice(0, 60)));
+        }).catch(function (fe) {
+          window.__diagLog?.("[1d-fetch-FAIL] plain fetch() also failed: " + fe.message);
+        });
       });
     </script>
 
