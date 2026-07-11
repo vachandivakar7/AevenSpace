@@ -260,54 +260,74 @@ function scheduleBreaks() {
 
 /* ── boot ── */
 async function boot() {
-  const sess = await initSession();
-  if (sess.redirect) return;
-  demoMode = sess.demo;
-  await setUserScope(sess.user?.uid || null, { email: sess.user?.email || "", name: sess.user?.displayName || "" });
-  seedIfEmpty();
-  // Admin platform hooks: honor suspension/maintenance flags, then record
-  // usage metadata (powers the admin dashboard's analytics). Demo mode skips.
-  if (!demoMode) {
-    const allowed = await enforceRemoteFlags(sess.user?.uid || null);
-    if (!allowed) return; // account suspended or app in maintenance
-    stampUsage();
-  }
-  applyPrefs();
-  // Sidebar state: an explicit choice this device made wins; otherwise the
-  // Settings → Appearance → default applies.
-  const sbSaved = localStorage.getItem("aeven:sidebar");
-  const sbOpen = sbSaved ? sbSaved === "open" : S.settings.sidebarDefault === "expanded";
-  if (!sbOpen) document.getElementById("shell").classList.add("sb-min");
-  buildSidebar();
-  buildTopbar();
-  mountCornerSky(); // time-of-day sun/moon in the top-left corner
-  paintUser();
-  subscribe(() => { paintUser(); updateCounts(); scheduleBreaks(); });
-  scheduleBreaks();
-  window.addEventListener("hashchange", route);
-  window.addEventListener("aeven:refresh", route);
-  document.getElementById("scrim").addEventListener("click", () => { document.getElementById("shell").classList.remove("sb-open"); document.getElementById("scrim").classList.remove("on"); });
-  // Never let a view render error leave the app stuck on the boot splash.
-  try { route(); } catch (e) { console.error("[aeven] initial route failed:", e); }
-  const sk = streak();
-  setTimeout(async () => {
+  // Belt-and-suspenders: whatever happens below, the boot splash must never
+  // stay stuck forever with no explanation — that leaves the user staring at
+  // a blank "AevenSpace" screen with zero indication anything went wrong.
+  const dismissBoot = () => {
     const bootEl = document.getElementById("boot");
+    if (!bootEl) return;
     bootEl.classList.add("gone");
     setTimeout(() => bootEl.remove(), 600);
-    if (sk >= 3 && S.settings.notifStreak) setTimeout(() => toast(`${sk}-day streak — keep it rolling`), 600);
-    // First-run survey — only for real accounts (not demo mode, which has
-    // nowhere persistent to save answers) that haven't completed it yet.
-    // Shown after the boot splash clears so it's actually visible/clickable.
-    if (!demoMode && sess.user && !S.profile.onboarded) {
-      await showOnboarding();
-      await showTour(); // product walkthrough right after the survey
+  };
+  try {
+    const sess = await initSession();
+    if (sess.redirect) return;
+    demoMode = sess.demo;
+    await setUserScope(sess.user?.uid || null, { email: sess.user?.email || "", name: sess.user?.displayName || "" });
+    seedIfEmpty();
+    // Admin platform hooks: honor suspension/maintenance flags, then record
+    // usage metadata (powers the admin dashboard's analytics). Demo mode skips.
+    if (!demoMode) {
+      const allowed = await enforceRemoteFlags(sess.user?.uid || null);
+      if (!allowed) return; // account suspended or app in maintenance
+      stampUsage();
     }
-    // Returning first-timers who saw onboarding but not the tour (e.g. it was
-    // added later) still get it once.
-    else if (!demoMode && sess.user && !S.profile.tourSeen) await showTour();
-    // Daily wellness check-in — once per calendar day, after onboarding.
-    // Persists across real accounts and demo (both save the date locally).
-    else if (S.profile.lastCheckinPrompt !== todayStr()) await showDailyCheckin();
-  }, 300);
+    applyPrefs();
+    // Sidebar state: an explicit choice this device made wins; otherwise the
+    // Settings → Appearance → default applies.
+    const sbSaved = localStorage.getItem("aeven:sidebar");
+    const sbOpen = sbSaved ? sbSaved === "open" : S.settings.sidebarDefault === "expanded";
+    if (!sbOpen) document.getElementById("shell").classList.add("sb-min");
+    buildSidebar();
+    buildTopbar();
+    mountCornerSky(); // time-of-day sun/moon in the top-left corner
+    paintUser();
+    subscribe(() => { paintUser(); updateCounts(); scheduleBreaks(); });
+    scheduleBreaks();
+    window.addEventListener("hashchange", route);
+    window.addEventListener("aeven:refresh", route);
+    document.getElementById("scrim").addEventListener("click", () => { document.getElementById("shell").classList.remove("sb-open"); document.getElementById("scrim").classList.remove("on"); });
+    // Never let a view render error leave the app stuck on the boot splash.
+    try { route(); } catch (e) { console.error("[aeven] initial route failed:", e); }
+    const sk = streak();
+    setTimeout(async () => {
+      dismissBoot();
+      if (sk >= 3 && S.settings.notifStreak) setTimeout(() => toast(`${sk}-day streak — keep it rolling`), 600);
+      // First-run survey — only for real accounts (not demo mode, which has
+      // nowhere persistent to save answers) that haven't completed it yet.
+      // Shown after the boot splash clears so it's actually visible/clickable.
+      if (!demoMode && sess.user && !S.profile.onboarded) {
+        await showOnboarding();
+        await showTour(); // product walkthrough right after the survey
+      }
+      // Returning first-timers who saw onboarding but not the tour (e.g. it was
+      // added later) still get it once.
+      else if (!demoMode && sess.user && !S.profile.tourSeen) await showTour();
+      // Daily wellness check-in — once per calendar day, after onboarding.
+      // Persists across real accounts and demo (both save the date locally).
+      else if (S.profile.lastCheckinPrompt !== todayStr()) await showDailyCheckin();
+    }, 300);
+  } catch (e) {
+    console.error("[aeven] boot failed:", e);
+    dismissBoot();
+    const view = document.getElementById("view");
+    if (view) {
+      view.innerHTML = "";
+      view.append(h("div", { style: "max-width:480px;margin:4rem auto;padding:1.5rem;text-align:center;font-family:var(--font-serif)" },
+        h("p", { style: "font-weight:700;font-size:1.1rem;margin-bottom:0.5rem;color:var(--ink)" }, "Something went wrong loading AevenSpace"),
+        h("p", { style: "color:var(--slate);font-size:0.9rem;margin-bottom:1rem" }, e?.message || String(e)),
+        h("button", { class: "btn primary", onClick: () => location.reload() }, "Reload")));
+    }
+  }
 }
 boot();
