@@ -18,7 +18,32 @@
     <div id="boot">
         <span class="logo-badge boot-mark"></span>
         <span class="boot-word">AevenSpace</span>
+        <pre id="boot-diag" style="margin-top:1.5rem;font-size:11px;line-height:1.6;color:#888;max-width:90vw;white-space:pre-wrap;text-align:left;font-family:monospace"></pre>
     </div>
+
+    <script>
+      // Diagnostic overlay: runs BEFORE the module script, catches errors the
+      // module chain itself can't (e.g. an import that fails to even load),
+      // and writes visibly to the page — no DevTools needed to see it.
+      window.__diag = [];
+      window.__diagLog = function (msg) {
+        window.__diag.push(msg);
+        var el = document.getElementById("boot-diag");
+        if (el) el.textContent = window.__diag.join("\n");
+      };
+      window.__diagLog("[1] inline script running, " + new Date().toISOString());
+      window.addEventListener("error", function (e) {
+        window.__diagLog("[ERROR] " + e.message + " @ " + e.filename + ":" + e.lineno);
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        window.__diagLog("[UNHANDLED PROMISE] " + (e.reason && e.reason.message ? e.reason.message : String(e.reason)));
+      });
+      // If main.js never even STARTS executing within 5s, something failed to
+      // load the module at all (network, syntax error in an imported file, etc).
+      setTimeout(function () {
+        if (!window.__mainJsStarted) window.__diagLog("[TIMEOUT] main.js never started executing after 5s — a module import likely failed silently.");
+      }, 5000);
+    </script>
 
     <div id="shell">
         <aside id="sidebar" aria-label="Main navigation"></aside>

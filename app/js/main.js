@@ -1,5 +1,7 @@
 /** AevenSpace app shell — session guard, hash router, sidebar/topbar,
  *  ⌘K command palette, notifications, quick add, break reminders. */
+window.__mainJsStarted = true;
+window.__diagLog?.("[2] main.js module started executing");
 import { S, save, setUserScope, seedIfEmpty, subscribe, Assignments, Courses, streak, todayStr } from "./store.js";
 import { h, icon, iconEl, toast, popMenu, dismissMenu, fmt } from "./ui.js";
 import { initSession, signOutUser } from "./session.js";
@@ -270,35 +272,49 @@ async function boot() {
     setTimeout(() => bootEl.remove(), 600);
   };
   try {
+    window.__diagLog?.("[3] boot() try block entered, calling initSession()…");
     const sess = await initSession();
-    if (sess.redirect) return;
+    window.__diagLog?.("[4] initSession() resolved: demo=" + sess.demo + " redirect=" + sess.redirect + " user=" + (sess.user?.email || "none"));
+    if (sess.redirect) { window.__diagLog?.("[4b] redirecting to signin — if you see this and don't get redirected, the redirect itself is stuck."); return; }
     demoMode = sess.demo;
+    window.__diagLog?.("[5] calling setUserScope()…");
     await setUserScope(sess.user?.uid || null, { email: sess.user?.email || "", name: sess.user?.displayName || "" });
+    window.__diagLog?.("[6] setUserScope() resolved");
     seedIfEmpty();
+    window.__diagLog?.("[7] seedIfEmpty() done");
     // Admin platform hooks: honor suspension/maintenance flags, then record
     // usage metadata (powers the admin dashboard's analytics). Demo mode skips.
     if (!demoMode) {
+      window.__diagLog?.("[8] calling enforceRemoteFlags()…");
       const allowed = await enforceRemoteFlags(sess.user?.uid || null);
+      window.__diagLog?.("[9] enforceRemoteFlags() resolved: allowed=" + allowed);
       if (!allowed) return; // account suspended or app in maintenance
       stampUsage();
+      window.__diagLog?.("[10] stampUsage() done");
     }
     applyPrefs();
+    window.__diagLog?.("[11] applyPrefs() done");
     // Sidebar state: an explicit choice this device made wins; otherwise the
     // Settings → Appearance → default applies.
     const sbSaved = localStorage.getItem("aeven:sidebar");
     const sbOpen = sbSaved ? sbSaved === "open" : S.settings.sidebarDefault === "expanded";
     if (!sbOpen) document.getElementById("shell").classList.add("sb-min");
     buildSidebar();
+    window.__diagLog?.("[12] buildSidebar() done");
     buildTopbar();
+    window.__diagLog?.("[13] buildTopbar() done");
     mountCornerSky(); // time-of-day sun/moon in the top-left corner
+    window.__diagLog?.("[14] mountCornerSky() done");
     paintUser();
+    window.__diagLog?.("[15] paintUser() done");
     subscribe(() => { paintUser(); updateCounts(); scheduleBreaks(); });
     scheduleBreaks();
     window.addEventListener("hashchange", route);
     window.addEventListener("aeven:refresh", route);
     document.getElementById("scrim").addEventListener("click", () => { document.getElementById("shell").classList.remove("sb-open"); document.getElementById("scrim").classList.remove("on"); });
     // Never let a view render error leave the app stuck on the boot splash.
-    try { route(); } catch (e) { console.error("[aeven] initial route failed:", e); }
+    window.__diagLog?.("[16] calling route()…");
+    try { route(); window.__diagLog?.("[17] route() done — dismissing boot splash shortly"); } catch (e) { window.__diagLog?.("[17-ERROR] route() threw: " + e.message); console.error("[aeven] initial route failed:", e); }
     const sk = streak();
     setTimeout(async () => {
       dismissBoot();
@@ -318,8 +334,10 @@ async function boot() {
       else if (S.profile.lastCheckinPrompt !== todayStr()) await showDailyCheckin();
     }, 300);
   } catch (e) {
+    window.__diagLog?.("[CATCH] boot() threw: " + (e?.message || String(e)) + "\n" + (e?.stack || ""));
     console.error("[aeven] boot failed:", e);
-    dismissBoot();
+    // (diagnostic build: NOT dismissing the boot splash on error yet, so the
+    // on-screen log above stays visible instead of being replaced/hidden)
     const view = document.getElementById("view");
     if (view) {
       view.innerHTML = "";
