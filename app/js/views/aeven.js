@@ -1,0 +1,249 @@
+/** Aeven AI — premium chat workspace: conversation history, a personalized
+ *  greeting, typing animation, and rich tool cards (plans, steps,
+ *  flashcards, quizzes) generated from the student's real data. */
+import { S, Convos, Courses } from "../store.js";
+import { h, icon, iconEl, toast, confirmModal, fmt, esc } from "../ui.js";
+import { aevenRespond } from "../ai.js";
+import { canListen, canSpeak, speak } from "../voice.js";
+import { openVoiceMode } from "../voiceMode.js";
+
+let activeId = null;
+// Spoken replies: this device's explicit toggle wins; otherwise the
+// Settings → Aeven AI → "Speak replies aloud" default applies.
+const savedVoicePref = localStorage.getItem("aeven:voiceReply");
+let voiceReplyOn = savedVoicePref ? savedVoicePref === "1" : !!S.settings.autoSpeak;
+
+// The history panel's outside-click-to-close listener is attached ONCE at
+// module load (not per render()) — render() runs on every conversation
+// switch/new-chat, and a fresh document listener each time would stack up
+// forever. These two refs let that one listener always act on whichever
+// panel/toggle the current render produced.
+let currentSidePanel = null, currentHistoryToggle = null;
+document.addEventListener("click", (e) => {
+  if (!currentSidePanel || !currentSidePanel.classList.contains("open")) return;
+  if (!currentSidePanel.contains(e.target) && e.target !== currentHistoryToggle) currentSidePanel.classList.remove("open");
+});
+
+/* markdown-lite: **bold**, newlines, bullets */
+function md(text) {
+  let s = esc(text);
+  s = s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
+  s = s.split("\n").map((line) => (line.startsWith("• ") ? `<div style="padding-left:0.9rem;text-indent:-0.6rem">${line}</div>` : line)).join("<br>").replace(/<br>(<div)/g, "$1").replace(/(<\/div>)<br>/g, "$1");
+  return s;
+}
+
+/* render a structured tool block */
+function blockEl(b) {
+  const head = (ic, label) => h("div", { class: "ai-block-head", html: `${icon(ic, 12)} <span>${esc(label)}</span>` });
+  const body = h("div", { class: "ai-block-body" });
+  const wrap = h("div", { class: "ai-block" });
+
+  if (b.type === "steps") {
+    wrap.append(head("spark", `Breakdown · ${b.title}`), body);
+    b.steps.forEach((s, i) => body.append(h("div", { class: "ai-step" }, h("span", { class: "n" }, String(i + 1)), h("span", { class: "t" }, s.text), h("span", { class: "time" }, fmt.mins(s.mins)))));
+  } else if (b.type === "ranked") {
+    wrap.append(head("flag", "Suggested order"), body);
+    b.items.forEach((r, i) => {
+      const c = Courses.get(r.a.courseId);
+      body.append(h("div", { class: "ai-step" },
+        h("span", { class: "n" }, String(i + 1)),
+        h("span", { class: "t" }, h("b", { style: "color:var(--ink)" }, r.a.title), h("span", { style: "color:var(--slate-light);font-size:0.7rem" }, `  — ${r.why.join(", ")}`)),
+        c ? h("span", { class: "time" }, c.code) : null));
+    });
+  } else if (b.type === "plan") {
+    wrap.append(head("calendar", "Week plan"), body);
+    b.days.forEach((d) => {
+      if (!d.items.length) return;
+      body.append(h("div", { class: "ai-step" },
+        h("span", { class: "t" },
+          h("b", { style: "color:var(--acc-deep);font-family:var(--font-mono);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em" }, fmt.date(d.date)),
+          h("div", { style: "margin-top:2px" }, d.items.map((a) => a.title).join(" · "))),
+        h("span", { class: "time" }, fmt.mins(d.mins))));
+    });
+    if (!b.days.some((d) => d.items.length)) body.append(h("div", { class: "ai-step" }, h("span", { class: "t" }, "Nothing to schedule — the week is clear.")));
+  } else if (b.type === "slots") {
+    wrap.append(head("sun", "Today's shape"), body);
+    b.slots.forEach((s) => body.append(h("div", { class: "ai-step" },
+      h("span", { class: "time", style: "order:-1" }, fmt.time12(s.time)),
+      h("span", { class: "t", style: "display:inline-flex;align-items:center;gap:0.4rem" },
+        iconEl(s.kind === "break" ? "coffee" : "checkSquare", 13), s.label),
+      h("span", { class: "time" }, fmt.mins(s.mins)))));
+  } else if (b.type === "workload") {
+    wrap.append(head("chart", "Workload radar"), body);
+    b.weeks.forEach((w) => body.append(h("div", { class: "ai-step" },
+      h("span", { class: "t" }, h("b", { style: "color:var(--ink)" }, w.label)),
+      h("span", { class: "time" }, `${w.count} items · ~${fmt.mins(w.mins)}`))));
+  } else if (b.type === "quiz") {
+    wrap.append(head("target", `Quick quiz · ${b.topic}`), body);
+    b.questions.forEach((q, i) => {
+      const ans = h("div", { style: "display:none;font-size:0.74rem;color:var(--acc-deep);margin-top:0.3rem" }, q.a);
+      body.append(h("div", { class: "ai-step", style: "flex-direction:column;align-items:stretch" },
+        h("div", { style: "display:flex;gap:0.55rem" }, h("span", { class: "n" }, String(i + 1)), h("span", { class: "t" }, q.q)),
+        h("button", { class: "btn sm", style: "align-self:flex-start;margin-top:0.4rem", onClick: (e) => { ans.style.display = ans.style.display === "none" ? "block" : "none"; e.currentTarget.textContent = ans.style.display === "none" ? "Reveal hint" : "Hide hint"; } }, "Reveal hint"),
+        ans));
+    });
+  } else if (b.type === "flashcards") {
+    wrap.append(head("grid", `Flashcards · ${b.topic}`), body);
+    const grid = h("div", { class: "fc-grid" });
+    b.cards.forEach((c) => {
+      const card = h("div", { class: "fc-card" }, h("div", { class: "fc-inner" },
+        h("div", { class: "fc-face" }, c.front), h("div", { class: "fc-face back" }, c.back)));
+      card.addEventListener("click", () => card.classList.toggle("flip"));
+      grid.append(card);
+    });
+    body.append(grid);
+  } else if (b.type === "list") {
+    wrap.append(head("list", b.title || "Notes"), body);
+    b.items.forEach((it) => body.append(h("div", { class: "ai-step" }, h("span", { class: "t" }, it))));
+  } else return null;
+  return wrap;
+}
+
+// The Aeven page uses the Google 4-color (blue/red/yellow/green) variant
+// of the logo, matching the same gradient used for its sidebar nav icon —
+// distinct from the green-white mark used everywhere else in the app.
+const LOGO_SRC = "../../../assets/aeven-logo-google.png";
+function msgEl(m) {
+  const bubble = h("div", { class: "msg-bubble" });
+  bubble.innerHTML = md(m.text || "");
+  (m.blocks || []).forEach((b) => { const be = blockEl(b); if (be) bubble.append(be); });
+  return h("div", { class: `msg ${m.role}` },
+    m.role === "aeven"
+      ? h("div", { class: "msg-avatar" }, h("img", { src: LOGO_SRC, class: "aeven-mark", alt: "Aeven" }))
+      : h("div", { class: "msg-avatar" }, h("span", { class: "avatar", style: "width:30px;height:30px;border-radius:9px;font-size:0.66rem" }, initials())),
+    bubble);
+}
+function initials() {
+  const n = (S.profile.name || "You").trim().split(/\s+/);
+  return ((n[0]?.[0] || "Y") + (n[1]?.[0] || "")).toUpperCase();
+}
+function firstName() {
+  const n = (S.profile.name || "").trim().split(/\s+/)[0];
+  return n || "there";
+}
+// A short rotating set of casual, name-first greetings so the empty state
+// feels like Aeven talking to you, not a generic app header. Picked once
+// per render, not re-rolled on typing.
+const GREETING_LINES = (name) => [
+  `What's the moves, ${name}?`,
+  `What are we getting into, ${name}?`,
+  `Hey ${name} — what's up?`,
+  `Alright ${name}, what's the plan?`,
+];
+
+export default {
+  id: "aeven", title: "Aeven AI", icon: "spark",
+  render(el) {
+    const convos = Convos.list();
+    if (!activeId || !Convos.get(activeId)) activeId = convos[0]?.id || null;
+
+    el.innerHTML = "";
+    const scroll = h("div", { class: "chat-scroll" });
+    const input = h("textarea", { placeholder: "Ask Aeven anything…", rows: 1 });
+    const sendBtn = h("button", { class: "chat-send", "aria-label": "Send", html: icon("send", 17) });
+
+    // Conversation history lives in a small floating panel pinned to the
+    // top-left, minimized to a single icon by default — the chat itself
+    // owns the whole screen instead of sharing it with a permanent column.
+    const convList = h("div", { class: "stack", style: "gap:2px" });
+    const side = h("div", { class: "aeven-side" },
+      h("button", { class: "btn primary sm", style: "width:100%;margin-bottom:0.5rem", onClick: () => { const c = Convos.create(); activeId = c.id; this.render(el); } }, iconEl("plus", 13), "New chat"),
+      convList);
+    const historyToggle = h("button", { class: "aeven-history-toggle", "aria-label": "Chat history", title: "Chat history", html: icon("clock", 16) });
+    const newChatBtn = h("button", { class: "aeven-history-toggle", "aria-label": "New chat", title: "New chat", onClick: () => { const c = Convos.create(); activeId = c.id; this.render(el); } }, iconEl("plus", 16));
+    const sidePanel = h("div", { class: "aeven-side-panel" }, side);
+    historyToggle.addEventListener("click", () => sidePanel.classList.toggle("open"));
+    currentSidePanel = sidePanel; currentHistoryToggle = historyToggle;
+
+    const paintConvos = () => {
+      convList.innerHTML = "";
+      Convos.list().forEach((c) => {
+        const item = h("button", { class: "conv-item" + (c.id === activeId ? " on" : "") }, c.title);
+        item.addEventListener("click", () => { activeId = c.id; this.render(el); });
+        item.addEventListener("contextmenu", async (e) => {
+          e.preventDefault();
+          if (await confirmModal("Delete conversation?", `“${c.title}” will be removed.`)) { Convos.remove(c.id); if (activeId === c.id) activeId = null; this.render(el); }
+        });
+        convList.append(item);
+      });
+      if (!Convos.list().length) convList.append(h("p", { style: "font-size:0.72rem;color:var(--slate-light);padding:0.5rem;font-family:var(--font-serif)" }, "Right-click a chat to delete it."));
+    };
+
+    const paintMessages = () => {
+      scroll.innerHTML = "";
+      const c = activeId && Convos.get(activeId);
+      const empty = !c || !c.messages.length;
+      // Empty state: greeting + input bar float centered in the middle of
+      // the screen. Once a message exists, the layout flips to a normal
+      // chat — messages fill the scroll area, input bar pins to the bottom.
+      main.classList.toggle("is-empty", empty);
+      if (!empty) c.messages.forEach((m) => scroll.append(msgEl(m)));
+      scroll.scrollTop = scroll.scrollHeight;
+    };
+
+    const send = async () => {
+      const text = input.value.trim();
+      if (!text) return;
+      if (!activeId) { const c = Convos.create(text.slice(0, 34) + (text.length > 34 ? "…" : "")); activeId = c.id; }
+      const convo = Convos.get(activeId);
+      if (convo.messages.length === 0) Convos.rename(activeId, text.slice(0, 34) + (text.length > 34 ? "…" : ""));
+      Convos.push(activeId, { role: "user", text });
+      input.value = ""; input.style.height = "44px";
+      paintConvos(); paintMessages();
+
+      // typing indicator, then answer with a gentle "thinking" delay —
+      // the logo beats like a heartbeat while Aeven is composing a reply.
+      const typing = h("div", { class: "msg aeven" },
+        h("div", { class: "msg-avatar" }, h("img", { src: LOGO_SRC, class: "aeven-mark beating", alt: "Aeven" })),
+        h("div", { class: "msg-bubble" }, h("span", { class: "typing" }, h("i"), h("i"), h("i"))));
+      scroll.append(typing); scroll.scrollTop = scroll.scrollHeight;
+      // aevenRespond is async: it may call the LLM proxy over the network,
+      // falling back to local logic if that's unavailable. The typing
+      // indicator stays until the reply resolves.
+      const started = Date.now();
+      let reply;
+      try {
+        // Pass THIS conversation's own prior messages (excluding the one we
+        // just pushed) so Gemini gets the real, active thread — not a guess
+        // at "any conversation with messages" from across all chats. The
+        // confirm gate lets Aeven's actions ask before deleting anything.
+        reply = await aevenRespond(text, convo.messages.slice(0, -1), { confirm: confirmModal });
+      } catch {
+        reply = { text: "I hit a snag answering that — try again in a moment." };
+      }
+      // Keep a tiny "thinking" beat so instant local replies don't flash.
+      const minDelay = 200;
+      const wait = Math.max(0, minDelay - (Date.now() - started));
+      setTimeout(() => {
+        typing.remove();
+        Convos.push(activeId, { role: "aeven", text: reply.text, blocks: reply.blocks || [] });
+        paintMessages();
+        if (reply.offline) toast("Aeven's daily AI limit is reached — replying in offline mode", "error");
+        if (voiceReplyOn) speak(reply.text);
+      }, wait);
+    };
+
+    sendBtn.addEventListener("click", send);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+    input.addEventListener("input", () => { input.style.height = "44px"; input.style.height = Math.min(input.scrollHeight, 130) + "px"; });
+
+    const lines = GREETING_LINES(firstName());
+    const greeting = h("div", { class: "aeven-greeting" },
+      h("div", { class: "aeven-orb" }, h("img", { src: LOGO_SRC, class: "aeven-mark beating", alt: "Aeven" })),
+      h("h1", { class: "aeven-greet-title" }, lines[Math.floor(Math.random() * lines.length)]));
+
+    // Voice mode — the full-screen orb conversation (only when speech works)
+    const voiceModeBtn = (canListen() && canSpeak())
+      ? h("button", { class: "chat-ghost-btn vm-entry", "aria-label": "Enter voice mode", title: "Talk with Aeven — voice mode", onClick: () => openVoiceMode() },
+          h("span", { class: "vm-entry-orb" }))
+      : null;
+    const inputWrap = h("div", { class: "chat-input-wrap" }, h("div", { class: "chat-box" }, input, voiceModeBtn, sendBtn));
+    const main = h("div", { class: "aeven-main" }, greeting, scroll, inputWrap);
+
+    el.append(h("div", { class: "aeven-wrap" },
+      h("div", { class: "aeven-toolbar" }, historyToggle, newChatBtn), sidePanel,
+      main));
+    paintConvos(); paintMessages();
+    setTimeout(() => input.focus(), 80);
+  },
+};

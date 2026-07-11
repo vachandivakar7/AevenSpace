@@ -1,0 +1,298 @@
+/** Settings — a large, category-driven settings surface (macOS/Notion style)
+ *  shown as an ~80%-screen modal. A left rail of categories drives a
+ *  scrollable content pane on the right. Every control saves instantly and
+ *  applies live via applyPrefs(). */
+import { S, save, resetDemo, clearAllData } from "./store.js";
+import { h, icon, iconEl, toast, switchEl, seg, confirmModal, closeModal } from "./ui.js";
+import { applyPrefs } from "./views/account.js";
+import { mountCornerSky } from "./decor.js";
+import { signOutUser, changePassword, saveDisplayName } from "./session.js";
+
+const US_STATES = ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
+const initials = (name) => { const n = (name || "You").trim().split(/\s+/); return ((n[0]?.[0] || "A") + (n[1]?.[0] || "")).toUpperCase(); };
+
+const WIDGET_NAMES = { stats: "Quick stats", today: "Next up", week: "Weekly progress", wellbeing: "Well-being", deadlines: "Deadlines", insights: "Aeven's read", courses: "Courses", activity: "Recent activity" };
+
+const THEME_TILES = [
+  { v: "light",  label: "Light",  bg: "linear-gradient(160deg,#FDFBF6 55%, #E8EFD8)", motif: "" },
+  { v: "sky",    label: "Sky",    bg: "linear-gradient(160deg,#8FC6F0 0%, #DDEEFB 70%)" },
+  { v: "space",  label: "Space",  bg: "linear-gradient(160deg,#0A0E24 0%, #1B2347 100%)" },
+  { v: "forest", label: "Forest", bg: "linear-gradient(160deg,#4A7A24 0%, #E4EAD9 75%)" },
+  { v: "sunset", label: "Sunset", bg: "linear-gradient(160deg,#F0794C 0%, #FCE4D6 75%)" },
+];
+
+let activeCat = "appearance";
+
+/* small helpers shared across panes */
+function row(title, sub, control) {
+  return h("div", { class: "sm-row" },
+    h("div", { class: "sm-row-body" }, h("b", null, title), sub ? h("span", null, sub) : null),
+    h("div", { class: "sm-row-ctl" }, control));
+}
+function group(title, ...rows) {
+  return h("div", { class: "sm-group" }, h("div", { class: "sm-group-title" }, title), ...rows);
+}
+function selectCtl(value, options, onChange) {
+  const sel = h("select", { class: "select sm-select" }, options.map(([v, l]) => h("option", { value: v, selected: String(value) === String(v) }, l)));
+  sel.addEventListener("change", () => onChange(sel.value));
+  return sel;
+}
+function stepCtl(value, min, max, step, unit, onChange) {
+  const val = h("b", { class: "sm-step-val" }, `${value}${unit || ""}`);
+  const clamp = (v) => Math.max(min, Math.min(max, v));
+  const set = (v) => { const c = clamp(v); val.textContent = `${c}${unit || ""}`; onChange(c); };
+  return h("div", { class: "sm-step" },
+    h("button", { class: "sm-step-btn", onClick: () => set((+val.textContent.replace(unit || "", "")) - step) }, "−"),
+    val,
+    h("button", { class: "sm-step-btn", onClick: () => set((+val.textContent.replace(unit || "", "")) + step) }, "+"));
+}
+
+/* ── category panes ── */
+function paneProfile(st, rerender) {
+  const p = S.profile;
+
+  // avatar + photo controls
+  const avatar = h("div", { class: "avatar lg", style: p.avatar ? `background-image:url(${p.avatar});color:transparent` : "" }, initials(p.name));
+  const file = h("input", { type: "file", accept: "image/*", style: "display:none" });
+  file.addEventListener("change", () => {
+    const f = file.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { p.avatar = r.result; save(); toast("Photo updated"); rerender(); };
+    r.readAsDataURL(f);
+  });
+  const photo = h("div", { class: "sm-profile-photo" },
+    avatar,
+    h("div", { class: "sm-profile-photo-btns" },
+      h("button", { class: "btn sm", onClick: () => file.click() }, iconEl("camera", 13), "Change photo"),
+      p.avatar ? h("button", { class: "btn sm danger", onClick: () => { p.avatar = ""; save(); rerender(); } }, "Remove") : null),
+    file,
+    h("p", { class: "sm-note", style: "margin:0" }, "Stored locally with your data."));
+
+  // a labeled text field bound to a profile key
+  const field = (label, key, placeholder, control) => {
+    const inp = control || h("input", { class: "input", value: p[key] || "", placeholder });
+    if (!control) inp.addEventListener("change", () => { p[key] = inp.value.trim(); save(); if (key === "name") saveDisplayName(p.name); toast("Saved"); });
+    return h("div", { class: "field" }, h("label", null, label), inp);
+  };
+  const stateSel = h("select", { class: "select" },
+    h("option", { value: "" }, "Select state…"),
+    US_STATES.map((s) => h("option", { value: s, selected: p.state === s }, s)));
+  stateSel.addEventListener("change", () => { p.state = stateSel.value; save(); toast("Saved"); });
+  const emailInp = h("input", { class: "input", value: p.email || "", placeholder: "you@university.edu", disabled: !!p.email, title: p.email ? "Managed by your sign-in account" : "" });
+
+  // password change
+  const curPw = h("input", { class: "input", type: "password", placeholder: "Current password", autocomplete: "current-password" });
+  const newPw = h("input", { class: "input", type: "password", placeholder: "New password (min 6 chars)", autocomplete: "new-password" });
+  const pwBtn = h("button", { class: "btn" }, iconEl("lock", 14), "Change password");
+  pwBtn.addEventListener("click", async () => {
+    if ((newPw.value || "").length < 6) { toast("New password needs at least 6 characters", "error"); return; }
+    pwBtn.classList.add("loading");
+    try { await changePassword(curPw.value, newPw.value); toast("Password changed"); curPw.value = newPw.value = ""; }
+    catch (e) { toast(e.message, "error"); }
+    finally { pwBtn.classList.remove("loading"); }
+  });
+
+  return h("div", null,
+    group("Photo", h("div", { class: "sm-row" }, photo)),
+    group("Identity",
+      h("div", { class: "form-grid" },
+        field("Full name", "name", "Alex Johnson"),
+        field("Username", "username", "alex"),
+        h("div", { class: "field span2" }, h("label", null, "Email"), emailInp),
+        field("School", "school", "Riverside University"),
+        field("State", "state", "", stateSel),
+        field("Grade / Year", "grade", "Sophomore"))),
+    group("Password",
+      h("div", { class: "form-grid" }, h("div", { class: "field" }, curPw), h("div", { class: "field" }, newPw)),
+      h("div", { style: "margin-top:0.7rem" }, pwBtn)),
+    group("Session",
+      row("Sign out", "End your session on this device", h("button", { class: "btn danger", onClick: signOutUser }, iconEl("logout", 14), "Sign out"))));
+}
+
+function paneAppearance(st, rerender) {
+  const sw = (key, cb) => switchEl(st[key], (v) => { st[key] = v; save(); applyPrefs(); cb?.(v); });
+
+  const current = (st.theme && st.theme !== "dusk") ? st.theme : "light";
+  const themeTiles = h("div", { class: "theme-tiles", role: "radiogroup", "aria-label": "Color theme" }, THEME_TILES.map(({ v, label, bg }) => {
+    const t = h("button", { class: "theme-tile" + (current === v ? " on" : ""), role: "radio", "aria-checked": String(current === v) },
+      h("div", { class: "tt-prev", style: `background:${bg}` }),
+      h("span", null, label));
+    t.addEventListener("click", () => { st.theme = v; save(); applyPrefs(); rerender(); });
+    return t;
+  }));
+  const accents = h("div", { class: "color-swatches" },
+    [["meadow", "#9BCB4B"], ["sky", "#6FB7E8"], ["amber", "#E8B54B"], ["lavender", "#B48CE0"]].map(([v, col]) => {
+      const s = h("button", { class: "swatch" + (st.accent === v ? " on" : ""), style: `background:${col}`, title: v });
+      s.addEventListener("click", () => { st.accent = v; save(); applyPrefs(); rerender(); });
+      return s;
+    }));
+
+  return h("div", null,
+    group("Theme",
+      row("Color theme", "Pick the whole app's mood", themeTiles),
+      row("Accent color", "The color that runs through everything", accents)),
+    group("Text & density",
+      row("Text size", `${st.fontScale}% of default`, stepCtl(st.fontScale, 85, 125, 5, "%", (v) => { st.fontScale = v; save(); applyPrefs(); })),
+      row("Larger text", "Bump the base font a notch", sw("largeText")),
+      row("Density", "How tightly content is packed", selectCtl(st.density, [["compact", "Compact"], ["cozy", "Cozy"], ["roomy", "Roomy"]], (v) => { st.density = v; save(); applyPrefs(); }))),
+    group("Motion & decoration",
+      row("Reduce motion", "Calms animations across the app", sw("reduceMotion")),
+      row("Background grass", "Grass along the bottom of pages", sw("showGrass", () => applyDecorPrefs())),
+      row("Corner vines", "Little vines in page corners", sw("showVines", () => applyDecorPrefs())),
+      row("Doodle sketches", "Scattered book/pencil doodles", sw("showSketches", () => applyDecorPrefs())),
+      row("Corner sun / moon", "Time-of-day orb in the corner", sw("showCornerSun", () => applyDecorPrefs()))),
+    group("Navigation",
+      row("Position", "Side rail or a bottom bar", selectCtl(st.navPosition, [["left", "Left side"], ["bottom", "Bottom bar"]], (v) => { st.navPosition = v; save(); applyPrefs(); rerender(); })),
+      st.navPosition !== "bottom"
+        ? row("Default state", "How the side rail starts each session", selectCtl(st.sidebarDefault, [["collapsed", "Collapsed"], ["expanded", "Expanded"]], (v) => { st.sidebarDefault = v; save(); }))
+        : null));
+}
+
+function paneNotifications(st) {
+  const sw = (key) => switchEl(st[key], (v) => { st[key] = v; save(); });
+  const breakSel = selectCtl(st.breakEvery, [[0, "Off"], [30, "Every 30 min"], [45, "Every 45 min"], [60, "Every hour"]], (v) => { st.breakEvery = +v; save(); toast(+v ? "Break reminders on" : "Break reminders off"); });
+  return h("div", null,
+    group("Alerts",
+      row("Deadline alerts", "Overdue and due-soon assignments", sw("notifDue")),
+      row("Wellness nudges", "Daily check-in reminders", sw("notifWellness")),
+      row("Aeven suggestions", "Workload and streak insights", sw("notifAI")),
+      row("Streak reminders", "Keep your study streak alive", sw("notifStreak"))),
+    group("Study nudges",
+      row("Break reminders", "Gentle screen breaks while studying", breakSel)),
+    group("Feedback",
+      row("Timer chime", "A soft sound when a focus block or break ends", sw("sounds"))));
+}
+
+function paneFocus(st) {
+  const sw = (key) => switchEl(st[key], (v) => { st[key] = v; save(); });
+  const timeInput = (key) => { const i = h("input", { class: "input sm-time", type: "time", value: st[key] }); i.addEventListener("change", () => { st[key] = i.value; save(); }); return i; };
+  return h("div", null,
+    group("Planning window",
+      row("Day starts", "When Aeven begins scheduling your day", timeInput("dayStart")),
+      row("Day ends", "When your study day wraps up", timeInput("dayEnd"))),
+    group("Pomodoro timer",
+      row("Focus length", "Default focus block", stepCtl(st.focusMin, 10, 90, 5, "m", (v) => { st.focusMin = v; save(); })),
+      row("Short break", "Break between focus blocks", stepCtl(st.shortBreakMin, 3, 20, 1, "m", (v) => { st.shortBreakMin = v; save(); })),
+      row("Long break", "After a few focus blocks", stepCtl(st.longBreakMin, 10, 40, 5, "m", (v) => { st.longBreakMin = v; save(); })),
+      row("Auto-start breaks", "Breaks begin automatically", sw("autoStartBreaks"))));
+}
+
+function paneCalendar(st) {
+  return h("div", null,
+    group("Calendar",
+      row("Week starts on", "First day of the week", selectCtl(st.weekStart, [["sunday", "Sunday"], ["monday", "Monday"]], (v) => { st.weekStart = v; save(); })),
+      row("Time format", "How times are displayed", selectCtl(st.timeFormat, [["12", "12-hour (2:30 pm)"], ["24", "24-hour (14:30)"]], (v) => { st.timeFormat = v; save(); })),
+      row("Default view", "The calendar view you land on", selectCtl(st.defaultCalView, [["month", "Month"], ["week", "Week"], ["day", "Day"]], (v) => { st.defaultCalView = v; save(); }))));
+}
+
+function paneAeven(st) {
+  const sw = (key) => switchEl(st[key], (v) => { st[key] = v; save(); });
+  return h("div", null,
+    group("Personality",
+      row("Tone", "How Aeven talks to you", seg([{ label: "Friendly", value: "friendly" }, { label: "Direct", value: "direct" }], st.aiTone, (v) => { st.aiTone = v; save(); }))),
+    group("Behavior",
+      row("Use my data", "Let Aeven reference your real courses & deadlines", sw("aiContext")),
+      row("Speak replies aloud", "Aeven reads answers out loud by default", sw("autoSpeak"))));
+}
+
+function paneDashboard(st, rerender) {
+  const widgetList = h("div", { class: "sm-widgets" });
+  (st.widgets || []).forEach((w, i) => {
+    widgetList.append(h("div", { class: "sm-widget-row" },
+      h("span", { class: "sm-widget-name" }, WIDGET_NAMES[w.id] || w.id),
+      h("button", { class: "mini-btn", "aria-label": `Move ${WIDGET_NAMES[w.id] || w.id} up`, html: icon("arrowUp", 13), disabled: i === 0, onClick: () => { const a = st.widgets; [a[i - 1], a[i]] = [a[i], a[i - 1]]; save(); rerender(); } }),
+      h("button", { class: "mini-btn", "aria-label": `Move ${WIDGET_NAMES[w.id] || w.id} down`, html: icon("arrowDn", 13), disabled: i === st.widgets.length - 1, onClick: () => { const a = st.widgets; [a[i + 1], a[i]] = [a[i], a[i + 1]]; save(); rerender(); } }),
+      switchEl(w.on, (v) => { w.on = v; save(); })));
+  });
+  return h("div", null,
+    group("Homepage widgets",
+      h("p", { class: "sm-note" }, "Reorder and toggle the sections that appear on your dashboard."),
+      widgetList));
+}
+
+function paneData(st) {
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `aevenspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+    toast("Backup downloaded");
+  };
+  return h("div", null,
+    group("Your data",
+      h("p", { class: "sm-note" }, "Your assignments, check-ins and journals live in your own storage. Nothing is shared or sold — ever."),
+      row("Export a backup", "Download all your data as a JSON file", h("button", { class: "btn sm", onClick: exportData }, iconEl("arrowDn", 13), "Export"))),
+    group("Reset",
+      row("Reset demo data", "Replace everything with fresh sample data", h("button", { class: "btn sm", onClick: async () => { if (await confirmModal("Reset demo data?", "Replaces everything with fresh sample data.", "Reset")) { resetDemo(); applyPrefs(); closeModal(); toast("Demo data restored"); location.hash = "#/dashboard"; } } }, "Reset")),
+      row("Erase all data", "Permanently delete everything on this device", h("button", { class: "btn sm danger", onClick: async () => { if (await confirmModal("Erase everything?", "All courses, assignments, check-ins and settings will be permanently deleted from this device.", "Erase all")) { clearAllData(); applyPrefs(); closeModal(); toast("All data erased"); location.hash = "#/dashboard"; } } }, "Erase all"))),
+    group("Session",
+      row("Sign out", "End your session on this device", h("button", { class: "btn sm danger", onClick: signOutUser }, iconEl("logout", 13), "Sign out"))));
+}
+
+function paneAbout() {
+  return h("div", null,
+    group("About AevenSpace",
+      h("div", { class: "sm-about" },
+        h("div", { class: "sm-about-logo" }, h("img", { src: "../../assets/aeven-logo-greenorange.png", alt: "" })),
+        h("div", null,
+          h("b", null, "AevenSpace"),
+          h("p", { class: "sm-note" }, "Your AI-powered Student Operating System — organize, learn, focus, and grow."),
+          h("p", { class: "sm-note", style: "margin-top:0.3rem" }, "Version 1.0 · Built with care.")))));
+}
+
+const CATEGORIES = [
+  { id: "profile", label: "Profile", icon: "user", pane: paneProfile },
+  { id: "appearance", label: "Appearance", icon: "sun", pane: paneAppearance },
+  { id: "notifications", label: "Notifications", icon: "bell", pane: paneNotifications },
+  { id: "focus", label: "Study & Focus", icon: "zap", pane: paneFocus },
+  { id: "calendar", label: "Calendar", icon: "calendar", pane: paneCalendar },
+  { id: "aeven", label: "Aeven AI", icon: "spark", pane: paneAeven },
+  { id: "dashboard", label: "Dashboard", icon: "grid", pane: paneDashboard },
+  { id: "data", label: "Privacy & Data", icon: "lock", pane: paneData },
+  { id: "about", label: "About", icon: "spark", pane: paneAbout },
+];
+
+// let Appearance decoration toggles refresh the ambient decor immediately
+function applyDecorPrefs() {
+  mountCornerSky(); // adds or removes the corner sun to match showCornerSun
+  window.dispatchEvent(new Event("aeven:refresh"));
+}
+
+/** Opens the big settings modal. */
+export function openSettings(catId) {
+  if (catId) activeCat = catId;
+  const st = S.settings;
+
+  const root = h("div", { class: "sm-overlay" });
+  const card = h("div", { class: "sm-card", role: "dialog", "aria-modal": "true" });
+  root.append(card);
+
+  const close = () => { root.classList.remove("on"); setTimeout(() => root.remove(), 220); document.removeEventListener("keydown", onEsc); };
+  const onEsc = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onEsc);
+  root.addEventListener("mousedown", (e) => { if (e.target === root) close(); });
+
+  const render = () => {
+    card.innerHTML = "";
+    const cat = CATEGORIES.find((c) => c.id === activeCat) || CATEGORIES[0];
+
+    const rail = h("div", { class: "sm-rail" },
+      h("div", { class: "sm-rail-head" }, iconEl("settings", 16), "Settings"),
+      h("div", { class: "sm-rail-list" }, CATEGORIES.map((c) =>
+        h("button", { class: "sm-cat" + (c.id === activeCat ? " on" : ""), onClick: () => { activeCat = c.id; render(); } },
+          iconEl(c.icon, 15), c.label))));
+
+    const pane = h("div", { class: "sm-pane" },
+      h("div", { class: "sm-pane-head" },
+        h("h2", { class: "sm-pane-title" }, cat.label),
+        h("button", { class: "sm-close", "aria-label": "Close", html: icon("x", 16), onClick: close })),
+      h("div", { class: "sm-pane-body" }, cat.pane(st, render)));
+
+    card.append(rail, pane);
+  };
+  render();
+
+  document.body.append(root);
+  requestAnimationFrame(() => root.classList.add("on"));
+}

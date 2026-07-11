@@ -1,0 +1,449 @@
+/**
+ * AevenSpace — data layer
+ * Signed-in users: synced to Firestore (users/{uid}/data/main), so the
+ * same data follows them across devices. Local/demo mode falls back to
+ * localStorage, exactly as before — the app never breaks without Firebase.
+ *
+ * Every mutation still funnels through save(); the rest of the app only
+ * talks to the exported helpers (Assignments, Courses, …), never to
+ * storage directly, so this file is the only thing that changed.
+ */
+const FB_FIRESTORE = "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+let KEY = "aeven:data:local";
+let listeners = [];
+let currentUid = null;      // null = local/demo mode → localStorage only
+let fsDb = null;            // Firestore instance, once loaded
+let fsDocRef = null;        // reference to users/{uid}/data/main
+let writeTimer = null;      // debounce handle for cloud writes
+const WRITE_DEBOUNCE_MS = 600;
+
+/* ── tiny utils ── */
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+export const todayStr = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const addDaysStr = (n, from = new Date()) => { const d = new Date(from); d.setDate(d.getDate() + n); return todayStr(d); };
+export const parseDate = (s) => new Date(s + "T00:00:00");
+export const daysBetween = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 86400000);
+
+/* ── default state ── */
+function defaults() {
+  return {
+    profile: {
+      name: "Alex Johnson", username: "alex", email: "", school: "", state: "", grade: "", avatar: "",
+      // onboarding survey — filled in by the first-run popup (see onboarding.js)
+      onboarded: false, role: "", dob: "", heardFrom: "", goal: "",
+      // whether the product tour (tour.js) has been shown
+      tourSeen: false,
+      // last date the daily check-in popup was shown (YYYY-MM-DD) — once/day
+      lastCheckinPrompt: "",
+    },
+    settings: {
+      // ── Appearance ──
+      theme: "light", accent: "meadow", reduceMotion: false, largeText: false,
+      fontScale: 100,          // 85–125 (%)
+      density: "cozy",         // "compact" | "cozy" | "roomy"
+      navPosition: "left",     // "left" (side rail) | "bottom" (bottom bar)
+      sidebarDefault: "collapsed", // "collapsed" | "expanded"
+      showGrass: true, showVines: true, showSketches: true, showCornerSun: true,
+      // ── Notifications ──
+      notifDue: true, notifWellness: true, notifAI: true, notifStreak: true,
+      breakEvery: 0,
+      sounds: true,            // timer completion chime
+      // ── Study & Focus ──
+      dayStart: "08:30", dayEnd: "21:30",
+      focusMin: 25, shortBreakMin: 5, longBreakMin: 15, autoStartBreaks: true,
+      // ── Calendar ──
+      weekStart: "sunday",     // "sunday" | "monday"
+      timeFormat: "12",        // "12" | "24"
+      defaultCalView: "month", // "month" | "week" | "day"
+      // ── Aeven AI ──
+      aiTone: "friendly",
+      autoSpeak: false,        // read replies aloud by default
+      aiContext: true,         // let Aeven use your real data as context
+      // dashboard widgets
+      widgets: [
+        { id: "stats", on: true }, { id: "today", on: true }, { id: "week", on: true },
+        { id: "wellbeing", on: true }, { id: "deadlines", on: true }, { id: "insights", on: true },
+        { id: "courses", on: true }, { id: "activity", on: true },
+      ],
+    },
+    courses: [], assignments: [], checkins: [], sessions: [],
+    goals: [], activity: [], conversations: [],
+    wellness: { waterByDate: {}, sleepByDate: {} },
+    // district academic calendar — imported from an .ics file. Each event:
+    // { id, title, start: "YYYY-MM-DD", end: "YYYY-MM-DD" (inclusive), allDay, kind }
+    schoolEvents: [],
+    schoolCalName: "",
+    notifRead: {},
+    seededAt: null,
+  };
+}
+
+export let S = defaults();
+
+/* ── persistence ──
+ * Local path (no signed-in user, or Firestore unreachable): localStorage,
+ * synchronous, unchanged from before.
+ * Cloud path (signed-in user): Firestore, debounced so the 40+ save()
+ * call sites across the app don't each trigger their own network write —
+ * rapid edits (toggling a habit, typing) coalesce into one write. */
+function persistLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      S = Object.assign(defaults(), d);
+      S.settings = Object.assign(defaults().settings, d.settings || {});
+      S.wellness = Object.assign(defaults().wellness, d.wellness || {});
+      S.profile = Object.assign(defaults().profile, d.profile || {});
+    } else { S = defaults(); }
+  } catch { S = defaults(); }
+}
+
+function scheduleCloudWrite() {
+  if (!fsDocRef) return;
+  clearTimeout(writeTimer);
+  writeTimer = setTimeout(async () => {
+    try {
+      const { setDoc } = await import(FB_FIRESTORE);
+      await setDoc(fsDocRef, S);
+    } catch (e) {
+      console.warn("[aeven] cloud save failed, kept local copy:", e?.message || e);
+    }
+  }, WRITE_DEBOUNCE_MS);
+}
+
+function persist() {
+  persistLocal(); // always keep a local copy too — instant, and a safety net if offline
+  if (currentUid) scheduleCloudWrite();
+}
+
+/** Load this user's cloud data, if any. Falls back silently to whatever
+ * loadLocal() already put in S if Firestore is unreachable. */
+async function loadCloud() {
+  try {
+    const { getFirestore, doc, getDoc } = await import(FB_FIRESTORE);
+    const { app } = await import("../../auth/firebase-config.js");
+    fsDb = getFirestore(app);
+    fsDocRef = doc(fsDb, "users", currentUid, "data", "main");
+    // Never block boot forever on an unreachable Firestore — time out and
+    // fall back to the local copy already loaded by loadLocal().
+    const snap = await Promise.race([
+      getDoc(fsDocRef),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("Firestore load timed out")), 8000)),
+    ]);
+    if (snap.exists()) {
+      const d = snap.data();
+      S = Object.assign(defaults(), d);
+      S.settings = Object.assign(defaults().settings, d.settings || {});
+      S.wellness = Object.assign(defaults().wellness, d.wellness || {});
+      S.profile = Object.assign(defaults().profile, d.profile || {});
+    }
+    // else: brand-new user, S already holds loadLocal()'s (empty) result —
+    // seedIfEmpty() in setUserScope will populate demo data as before.
+  } catch (e) {
+    console.warn("[aeven] cloud load failed, using local data:", e?.message || e);
+    fsDocRef = null; // don't attempt cloud writes this session if load failed
+  }
+}
+
+export function save() { persist(); listeners.forEach((f) => { try { f(); } catch {} }); }
+export function subscribe(fn) { listeners.push(fn); return () => { listeners = listeners.filter((f) => f !== fn); }; }
+
+/** Scope storage per signed-in user (called by session bootstrap).
+ * Async: awaits the Firestore load so callers see fully-loaded data,
+ * matching the existing `await initSession()` pattern in main.js. */
+export async function setUserScope(uidOrNull, info = {}) {
+  currentUid = uidOrNull || null;
+  fsDocRef = null;
+  KEY = `aeven:data:${currentUid || "local"}`;
+  loadLocal(); // instant local copy first, so the UI never shows nothing
+  if (currentUid) await loadCloud(); // then overlay the authoritative cloud copy
+  if (info.email) S.profile.email = info.email;
+  if (info.name && (!S.profile.name || S.profile.name === "Alex Johnson")) S.profile.name = info.name;
+  seedIfEmpty();
+  persist();
+}
+
+/* ── seed (relative dates so demo always feels alive) ── */
+export function seedIfEmpty() {
+  if (S.seededAt || S.courses.length) return;
+  const mk = (o) => ({ id: uid(), createdAt: Date.now(), ...o });
+  const c1 = mk({ name: "English Literature", code: "ENG 401", color: "#9BCB4B", teacher: "Dr. Rivera", room: "H-204", percent: 91 });
+  const c2 = mk({ name: "Calculus II", code: "MATH 302", color: "#6FB7E8", teacher: "Prof. Chen", room: "S-118", percent: 87, level: "honors" });
+  const c3 = mk({ name: "World History", code: "HIST 210", color: "#E8A33D", teacher: "Ms. Okafor", room: "H-310", grade: "A" });
+  const c4 = mk({ name: "Biology", code: "BIO 150", color: "#B48CE0", teacher: "Dr. Silva", room: "Lab 2", grade: "B" });
+  S.courses = [c1, c2, c3, c4];
+
+  const A = (title, courseId, dueOff, o = {}) => mk({
+    title, courseId, type: o.type || "assignment", due: addDaysStr(dueOff),
+    time: o.time || "", priority: o.priority || "med", duration: o.duration || 60,
+    difficulty: o.difficulty || 2, notes: o.notes || "", status: o.status || "todo",
+    completedAt: o.status === "done" ? Date.now() - Math.abs(dueOff) * 86400000 : null,
+  });
+  S.assignments = [
+    A("Write thesis chapter 3 introduction", c1.id, 1, { priority: "high", duration: 90, difficulty: 3, time: "23:59" }),
+    A("Problem set 4 — integrals", c2.id, 3, { priority: "med", duration: 75 }),
+    A("Read chapters 7–9 and annotate", c3.id, 5, { priority: "low", duration: 45, difficulty: 1 }),
+    A("Lab report: osmosis experiment", c4.id, 2, { priority: "high", duration: 80, status: "doing" }),
+    A("Midterm exam", c2.id, 9, { type: "exam", priority: "high", duration: 120, difficulty: 3, time: "10:00" }),
+    A("Essay outline: industrial revolution", c3.id, 7, { priority: "med", duration: 50 }),
+    A("Vocabulary quiz prep", c1.id, -1, { status: "done", duration: 30, difficulty: 1 }),
+    A("Problem set 3", c2.id, -3, { status: "done", duration: 70 }),
+    A("Cell structure worksheet", c4.id, -2, { status: "done", duration: 40, difficulty: 1 }),
+  ];
+
+  // two weeks of focus sessions + a week of check-ins
+  for (let i = 13; i >= 0; i--) {
+    const mins = [0, 25, 50, 75, 30, 100, 60, 25, 0, 80, 55, 45, 90, 65][i] || 0;
+    if (mins) S.sessions.push({ date: addDaysStr(-i), minutes: mins });
+  }
+  const moods = [3, 4, 3, 2, 4, 5, 4];
+  for (let i = 6; i >= 0; i--) {
+    S.checkins.push({ date: addDaysStr(-i), mood: moods[6 - i], energy: 2 + ((i * 7) % 3), stress: 1 + ((i * 5) % 3), motivation: 2 + ((i * 3) % 3), journal: "" });
+  }
+
+  S.goals = [
+    mk({ title: "Finish thesis intro draft", scope: "daily", done: false }),
+    mk({ title: "45 min of focused study", scope: "daily", done: false }),
+    mk({ title: "Stay ahead on calculus", scope: "weekly", done: false }),
+    mk({ title: "Raise Biology to a B+", scope: "monthly", done: false }),
+    mk({ title: "Dean's list this semester", scope: "milestone", done: false }),
+  ];
+  S.activity = [
+    { ts: Date.now() - 3600e3 * 3, type: "done", text: "Completed “Cell structure worksheet”" },
+    { ts: Date.now() - 3600e3 * 20, type: "focus", text: "Focused for 65 minutes" },
+    { ts: Date.now() - 3600e3 * 26, type: "checkin", text: "Daily check-in — feeling good" },
+  ];
+  S.seededAt = Date.now();
+  persist();
+}
+
+export function resetDemo() { localStorage.removeItem(KEY); S = defaults(); seedIfEmpty(); save(); }
+export function clearAllData() { localStorage.removeItem(KEY); S = defaults(); save(); }
+
+/* ── activity log ── */
+export function logActivity(type, text) {
+  S.activity.unshift({ ts: Date.now(), type, text });
+  S.activity = S.activity.slice(0, 60);
+}
+
+/* ── courses ── */
+export const Courses = {
+  list: () => S.courses,
+  get: (id) => S.courses.find((c) => c.id === id),
+  add(data) { const c = { id: uid(), createdAt: Date.now(), level: "standard", grade: "", percent: "", khan: "", ...data }; S.courses.push(c); logActivity("course", `Added course “${c.name}”`); save(); return c; },
+  update(id, data) { const c = this.get(id); if (c) Object.assign(c, data); save(); return c; },
+  remove(id) {
+    S.courses = S.courses.filter((c) => c.id !== id);
+    S.assignments = S.assignments.filter((a) => a.courseId !== id);
+    save();
+  },
+  stats(id) {
+    const as = S.assignments.filter((a) => a.courseId === id);
+    const done = as.filter((a) => a.status === "done").length;
+    return { total: as.length, done, open: as.length - done, pct: as.length ? Math.round((done / as.length) * 100) : 0 };
+  },
+};
+
+// Unweighted (standard-track) grade points — plain A/B/C/D/F on the 4.0 scale.
+const GRADE_PTS = { A: 4, B: 3, C: 2, D: 1, F: 0 };
+// Weighted bump per course level, added on top of the unweighted points:
+// Honors +0.5, AP +1.0 (so an A is 4.0 standard / 4.5 honors / 5.0 AP, a
+// B is 3.0 / 3.5 / 4.0, etc. — same shift applied consistently across every letter).
+const LEVEL_BUMP = { standard: 0, honors: 0.5, ap: 1 };
+export const COURSE_LEVELS = [
+  { v: "standard", label: "Standard" },
+  { v: "honors", label: "Honors" },
+  { v: "ap", label: "AP" },
+];
+
+// Simple 10-point scale: convert a number/percent grade to its letter.
+// The letter is what drives GPA (per the fixed points above) — the
+// percentage itself is only ever displayed, never averaged directly.
+export function letterFromPercent(pct) {
+  if (pct === "" || pct === null || pct === undefined || isNaN(pct)) return "";
+  const n = Number(pct);
+  if (n >= 90) return "A";
+  if (n >= 80) return "B";
+  if (n >= 70) return "C";
+  if (n >= 60) return "D";
+  return "F";
+}
+// The letter a course counts as: an explicit letter grade wins, otherwise
+// derive it from the percent grade if one was entered.
+export function effectiveLetter(course) {
+  if (course.grade) return course.grade;
+  if (course.percent !== "" && course.percent != null) return letterFromPercent(course.percent);
+  return "";
+}
+export function gradePoints(grade, level = "standard") {
+  const base = GRADE_PTS[grade];
+  if (base === undefined) return undefined;
+  return base;
+}
+export function weightedGradePoints(grade, level = "standard") {
+  const base = GRADE_PTS[grade];
+  if (base === undefined) return undefined;
+  return base + (LEVEL_BUMP[level] || 0);
+}
+export function gpa() {
+  const gs = S.courses.map((c) => gradePoints(effectiveLetter(c), c.level)).filter((v) => v !== undefined);
+  return gs.length ? (gs.reduce((a, b) => a + b, 0) / gs.length).toFixed(2) : null;
+}
+export function weightedGpa() {
+  const gs = S.courses.map((c) => weightedGradePoints(effectiveLetter(c), c.level)).filter((v) => v !== undefined);
+  return gs.length ? (gs.reduce((a, b) => a + b, 0) / gs.length).toFixed(2) : null;
+}
+
+/* ── assignments ── */
+export const Assignments = {
+  list: () => S.assignments,
+  get: (id) => S.assignments.find((a) => a.id === id),
+  add(data) {
+    const a = { id: uid(), createdAt: Date.now(), status: "todo", type: "assignment", priority: "med", duration: 60, difficulty: 2, notes: "", time: "", completedAt: null, ...data };
+    S.assignments.push(a); logActivity("add", `Added “${a.title}”`); save(); return a;
+  },
+  update(id, data) { const a = this.get(id); if (a) Object.assign(a, data); save(); return a; },
+  remove(id) { const a = this.get(id); S.assignments = S.assignments.filter((x) => x.id !== id); if (a) logActivity("delete", `Deleted “${a.title}”`); save(); },
+  setStatus(id, status) {
+    const a = this.get(id); if (!a) return;
+    a.status = status; a.completedAt = status === "done" ? Date.now() : null;
+    if (status === "done") logActivity("done", `Completed “${a.title}”`);
+    save();
+  },
+  toggle(id) { const a = this.get(id); if (a) this.setStatus(id, a.status === "done" ? "todo" : "done"); },
+  open: () => S.assignments.filter((a) => a.status !== "done"),
+  // open items you actually WORK on — excludes bare deadlines (dates to
+  // remember, no focus time), used by the schedulers/planners.
+  workable: () => S.assignments.filter((a) => a.status !== "done" && a.type !== "deadline"),
+  dueOn: (dateStr) => S.assignments.filter((a) => a.due === dateStr),
+  overdue: () => S.assignments.filter((a) => a.status !== "done" && a.due && a.due < todayStr()),
+  dueWithin(days) {
+    const t = todayStr(), end = addDaysStr(days);
+    return S.assignments.filter((a) => a.status !== "done" && a.due && a.due >= t && a.due <= end)
+      .sort((a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99")));
+  },
+  exams: () => S.assignments.filter((a) => a.type === "exam" && a.status !== "done" && a.due >= todayStr()).sort((a, b) => a.due.localeCompare(b.due)),
+};
+
+/* ── school academic calendar (imported from .ics) ── */
+export const SchoolCal = {
+  list: () => S.schoolEvents,
+  name: () => S.schoolCalName,
+  // Replace the whole imported calendar with a fresh set of events.
+  import(events, calName = "") {
+    S.schoolEvents = events.map((e) => ({ id: uid(), ...e }));
+    S.schoolCalName = calName || "Academic calendar";
+    logActivity("course", `Imported ${events.length} school calendar events`);
+    save();
+  },
+  clear() { S.schoolEvents = []; S.schoolCalName = ""; save(); },
+  // All events covering a given YYYY-MM-DD (multi-day events span inclusively).
+  on(dateStr) { return S.schoolEvents.filter((e) => dateStr >= e.start && dateStr <= (e.end || e.start)); },
+};
+
+/* ── wellness ── */
+export const Wellness = {
+  todayCheckin: () => S.checkins.find((c) => c.date === todayStr()),
+  saveCheckin(data) {
+    const ex = this.todayCheckin();
+    if (ex) Object.assign(ex, data); else S.checkins.push({ date: todayStr(), ...data });
+    logActivity("checkin", "Daily check-in saved");
+    save();
+  },
+  lastCheckins: (n = 14) => S.checkins.slice(-n),
+};
+
+/* ── goals ── */
+export const Goals = {
+  list: (scope) => (scope ? S.goals.filter((g) => g.scope === scope) : S.goals),
+  add(title, scope) { S.goals.push({ id: uid(), title, scope, done: false, createdAt: Date.now(), doneAt: null }); save(); },
+  toggle(id) {
+    const g = S.goals.find((x) => x.id === id); if (!g) return;
+    g.done = !g.done; g.doneAt = g.done ? Date.now() : null;
+    if (g.done) logActivity("goal", `Goal reached: “${g.title}”`);
+    save();
+  },
+  remove(id) { S.goals = S.goals.filter((g) => g.id !== id); save(); },
+};
+
+/* ── focus sessions ── */
+export function logFocus(minutes) {
+  if (minutes < 1) return;
+  S.sessions.push({ date: todayStr(), minutes });
+  logActivity("focus", `Focused for ${minutes} minutes`);
+  save();
+}
+export function minutesOn(dateStr) { return S.sessions.filter((s) => s.date === dateStr).reduce((a, s) => a + s.minutes, 0); }
+export function hoursByDay(n = 7) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) { const d = addDaysStr(-i); out.push({ date: d, minutes: minutesOn(d) }); }
+  return out;
+}
+export function completionsByDay(n = 7) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = addDaysStr(-i);
+    const count = S.assignments.filter((a) => a.completedAt && todayStr(new Date(a.completedAt)) === d).length;
+    out.push({ date: d, count });
+  }
+  return out;
+}
+export function completionRate(days = 7) {
+  const cutoff = Date.now() - days * 86400000;
+  const recent = S.assignments.filter((a) => a.createdAt >= cutoff || (a.due && daysBetween(todayStr(), a.due) <= days));
+  if (!recent.length) return null;
+  return Math.round((recent.filter((a) => a.status === "done").length / recent.length) * 100);
+}
+
+/* ── streak: any productive act (completion, focus, check-in) per day ── */
+export function productiveOn(dateStr) {
+  return minutesOn(dateStr) > 0 ||
+    S.checkins.some((c) => c.date === dateStr) ||
+    S.assignments.some((a) => a.completedAt && todayStr(new Date(a.completedAt)) === dateStr);
+}
+export function streak() {
+  let n = 0, i = productiveOn(todayStr()) ? 0 : 1;
+  for (; i < 400; i++) { if (productiveOn(addDaysStr(-i))) n++; else break; }
+  return n;
+}
+
+/* ── conversations (Aeven) ── */
+export const Convos = {
+  list: () => S.conversations,
+  get: (id) => S.conversations.find((c) => c.id === id),
+  create(title = "New conversation") { const c = { id: uid(), title, ts: Date.now(), messages: [] }; S.conversations.unshift(c); save(); return c; },
+  push(id, msg) { const c = this.get(id); if (!c) return; c.messages.push({ ts: Date.now(), ...msg }); c.ts = Date.now(); save(); },
+  rename(id, title) { const c = this.get(id); if (c) c.title = title; save(); },
+  remove(id) { S.conversations = S.conversations.filter((c) => c.id !== id); save(); },
+};
+
+/* ── notifications (generated from live data) ── */
+export function buildNotifications() {
+  const out = [], t = todayStr();
+  const st = S.settings;
+  if (st.notifDue) {
+    Assignments.overdue().forEach((a) => out.push({ id: `over-${a.id}`, kind: "urgent", icon: "alert", text: `“${a.title}” is overdue`, route: "#/assignments", ts: parseDate(a.due).getTime() }));
+    Assignments.dueWithin(1).forEach((a) => out.push({ id: `due-${a.id}-${a.due}`, kind: "warn", icon: "clock", text: `“${a.title}” is due ${a.due === t ? "today" : "tomorrow"}${a.time ? " at " + a.time : ""}`, route: "#/assignments", ts: Date.now() }));
+    Assignments.exams().slice(0, 1).forEach((a) => { const d = daysBetween(t, a.due); if (d <= 7 && d > 1) out.push({ id: `exam-${a.id}-${a.due}`, kind: "warn", icon: "flag", text: `${d} days until “${a.title}”`, route: "#/calendar", ts: Date.now() }); });
+  }
+  if (st.notifWellness && !Wellness.todayCheckin()) out.push({ id: `checkin-${t}`, kind: "info", icon: "heart", text: "You haven't checked in today — how are you feeling?", route: "#/wellness", ts: Date.now() });
+  if (st.notifAI) {
+    const sk = streak();
+    if (sk >= 3 && !productiveOn(t)) out.push({ id: `streak-${t}`, kind: "info", icon: "flame", text: `Your ${sk}-day streak is on the line — one small task keeps it alive.`, route: "#/dashboard", ts: Date.now() });
+    const heavy = Assignments.dueWithin(7).length;
+    if (heavy >= 5) out.push({ id: `heavy-${t}`, kind: "info", icon: "spark", text: `Heavy week ahead (${heavy} deadlines). Ask Aeven to spread the load.`, route: "#/aeven", ts: Date.now() });
+  }
+  return out.map((n) => ({ ...n, read: !!S.notifRead[n.id] })).sort((a, b) => Number(a.read) - Number(b.read));
+}
+export function markNotifRead(id) { S.notifRead[id] = true; save(); }
+export function markAllNotifsRead() { buildNotifications().forEach((n) => (S.notifRead[n.id] = true)); save(); }
+
+/* boot for module consumers that import before session resolves.
+ * This is the synchronous local copy only — setUserScope() (awaited in
+ * main.js's boot()) overlays the real Firestore data once the signed-in
+ * user is known. */
+loadLocal();

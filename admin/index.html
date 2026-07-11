@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin · AevenSpace</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="../assets/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <!-- gate: shown until auth + admin role are verified -->
+    <div id="gate">
+        <div class="gate-card" id="gate-card">
+            <img src="../assets/aeven-logo-greenorange.png" alt="" class="gate-logo">
+            <h1>AevenSpace Admin</h1>
+            <p id="gate-msg">Checking access…</p>
+            <div id="gate-body"></div>
+        </div>
+    </div>
+
+    <!-- the dashboard shell (hidden until authorized) -->
+    <div id="shell" hidden>
+        <aside id="side">
+            <div class="side-brand">
+                <img src="../assets/aeven-logo-greenorange.png" alt="">
+                <span>Admin</span>
+                <span class="env-badge" id="env-badge">prod</span>
+            </div>
+            <nav id="nav"></nav>
+            <div class="side-foot">
+                <button id="theme-btn" class="side-foot-btn" title="Toggle theme">◐ Theme</button>
+                <button id="signout-btn" class="side-foot-btn danger">Sign out</button>
+            </div>
+        </aside>
+        <main id="main">
+            <header id="topbar">
+                <h1 id="page-title">Overview</h1>
+                <div class="top-right">
+                    <span id="refresh-note" class="muted"></span>
+                    <button id="refresh-btn" class="btn ghost">Refresh</button>
+                    <span id="who" class="who"></span>
+                </div>
+            </header>
+            <div id="page"></div>
+        </main>
+    </div>
+
+    <script type="module" src="admin.js?v=7"></script>
+</body>
+</html>

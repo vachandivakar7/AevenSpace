@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AevenSpace</title>
+    <link rel="icon" type="image/png" href="../assets/favicon.png">
+    <link rel="apple-touch-icon" href="../assets/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Zilla+Slab:wght@500;600;700&family=Space+Mono:wght@400;700&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+    <div class="grain-overlay" aria-hidden="true"></div>
+    <div class="app-sun" aria-hidden="true"></div>
+
+    <div id="boot">
+        <span class="logo-badge boot-mark"></span>
+        <span class="boot-word">AevenSpace</span>
+    </div>
+
+    <div id="shell">
+        <aside id="sidebar" aria-label="Main navigation"></aside>
+        <div id="main">
+            <header id="topbar"></header>
+            <main id="view"></main>
+        </div>
+    </div>
+
+    <div id="scrim"></div>
+    <div id="modal-root"></div>
+    <div id="toast-root"></div>
+    <div id="palette-root"></div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

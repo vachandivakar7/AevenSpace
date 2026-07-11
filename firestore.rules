@@ -1,0 +1,80 @@
+rules_version = '2';
+
+// AevenSpace — Firestore security rules
+// Deploy: Firebase Console → Firestore Database → Rules → paste → Publish
+//         (or `firebase deploy --only firestore:rules`)
+//
+// SECURITY MODEL
+//  • Students can only read/write their OWN data (users/{uid}/data/main).
+//  • Admin = a doc exists at admins/{uid}. Create the FIRST admin manually in
+//    the Console: Firestore → start collection "admins" → document id = your
+//    auth UID (Authentication tab shows it) → add field  role: "owner".
+//    After that, existing admins can grant/revoke others from the dashboard.
+//  • The admin dashboard (admin/index.html) is only a viewer — THESE RULES
+//    are what actually stop a student from reading admin data or other users.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // ── student data: the whole synced store ──
+    match /users/{uid}/data/{docId} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read, delete: if isAdmin();          // admin: inspect / remove data
+    }
+
+    // collectionGroup("data") — lets the admin dashboard list every user
+    match /{path=**}/data/{docId} {
+      allow read: if isAdmin();
+    }
+
+    // collectionGroup("admin") — lets the admin dashboard find suspended users
+    match /{path=**}/admin/{docId} {
+      allow read: if isAdmin();
+    }
+
+    // ── admin-set flags on a user (suspended, notes) ──
+    // The user may READ their own flags (so the app can honor a suspension)
+    // but never write them.
+    match /users/{uid}/admin/{docId} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Private server-only docs (OAuth refresh tokens). NO client access at
+    // all — only Cloud Functions (Admin SDK bypasses rules) touch these.
+    match /users/{uid}/private/{docId} {
+      allow read, write: if false;
+    }
+
+    // ── admin role registry ──
+    // The OWNER's Google account may create its OWN admin doc even before any
+    // admin exists (chicken-and-egg bootstrap fix — see admin/admin.js). It
+    // can never touch anyone else's doc this way, only its own.
+    match /admins/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.auth.token.email == "imaclaudecoder@gmail.com";
+      allow write: if isAdmin();
+    }
+
+    // ── app-wide config (announcement, maintenance, feature flags) ──
+    match /config/{docId} {
+      allow read: if true;                       // app reads at boot, pre-auth
+      allow write: if isAdmin();
+    }
+
+    // ── audit log of admin actions (append-only) ──
+    match /audit/{docId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

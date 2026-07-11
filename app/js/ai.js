@@ -1,0 +1,669 @@
+/**
+ * AevenSpace — Aeven AI engine
+ * A local, data-aware assistant: every tool reads the student's real
+ * assignments, courses, check-ins and sessions to produce useful output.
+ *
+ * LLM SEAM: aevenRespond() is the single entry point. To upgrade to a
+ * hosted model, keep the intent tools as "function calls" and let the
+ * model orchestrate them — the return shape ({text, blocks}) already
+ * renders rich cards in the chat UI.
+ */
+import { S, Assignments, Courses, Wellness, Goals, streak, completionRate, hoursByDay, todayStr, addDaysStr, daysBetween, minutesOn, letterFromPercent } from "./store.js";
+
+const cName = (id) => Courses.get(id)?.name || "General";
+const firstName = () => (S.profile.name || "there").split(" ")[0];
+
+/* ── breakdown: split an assignment into timed steps ── */
+export function breakdown(a) {
+  const t = (a.title || "").toLowerCase();
+  let steps;
+  if (/essay|thesis|write|draft|intro|paragraph|report/.test(t)) steps = [
+    ["Re-read the prompt and rubric; note what's graded", 10],
+    ["Collect quotes/sources you'll actually cite", 20],
+    ["Outline: thesis → 3 supporting points → conclusion", 15],
+    ["Draft the opening and thesis sentence", 20],
+    ["Write body sections one at a time", Math.max(25, (a.duration || 60) - 70)],
+    ["Edit for clarity, then citations", 15],
+  ];
+  else if (/exam|midterm|final|test|quiz/.test(t)) steps = [
+    ["List the topics the exam covers", 10],
+    ["Rank topics by confidence (weakest first)", 5],
+    ["Active recall on weakest topic — no notes", 25],
+    ["Do 5–10 practice problems / questions", 30],
+    ["Make a one-page cheat-sheet from memory", 15],
+  ];
+  else if (/problem|pset|math|calc|integral|equation/.test(t)) steps = [
+    ["Skim all problems; mark the hard ones", 8],
+    ["Solve the easy ones first for momentum", 20],
+    ["Work the hard ones with worked examples nearby", 30],
+    ["Check answers and show clean working", 12],
+  ];
+  else if (/read|chapter|annotate|textbook/.test(t)) steps = [
+    ["Preview headings and figures", 5],
+    ["Read actively — annotate as you go", Math.max(20, (a.duration || 45) - 20)],
+    ["Summarize from memory in 5 sentences", 10],
+    ["Add 3 takeaways to your notes", 5],
+  ];
+  else if (/lab|experiment/.test(t)) steps = [
+    ["Re-read procedure and your raw data", 10],
+    ["Draft results section with tables/graphs", 25],
+    ["Write analysis: what the data shows and why", 25],
+    ["Intro + conclusion last, then format", 15],
+  ];
+  else steps = [
+    ["Define what 'done' looks like", 8],
+    ["Break into 3–4 concrete sub-tasks", 8],
+    ["Do the highest-value sub-task first", 30],
+    ["Review and polish the result", 12],
+  ];
+  return { type: "steps", title: a.title, steps: steps.map(([text, mins]) => ({ text, mins })) };
+}
+
+/* ── prioritizer: rank open work with reasons ── */
+export function prioritize() {
+  const t = todayStr();
+  const ck = Wellness.todayCheckin();
+  const scored = Assignments.open().filter((a) => a.due).map((a) => {
+    const d = daysBetween(t, a.due);
+    let score = 0, why = [];
+    if (d < 0) { score += 100; why.push("overdue"); }
+    else if (d === 0) { score += 60; why.push("due today"); }
+    else if (d <= 2) { score += 40 - d * 8; why.push(`due in ${d}d`); }
+    else score += Math.max(0, 18 - d);
+    if (a.priority === "high") { score += 22; why.push("high priority"); }
+    if (a.type === "exam") { score += 18; why.push("exam"); }
+    if (a.difficulty === 3 && d <= 4) { score += 10; why.push("hard — start early"); }
+    if (ck && ck.energy <= 2 && a.difficulty === 3) { score -= 6; why.push("save for higher energy"); }
+    return { a, score, why };
+  }).sort((x, y) => y.score - x.score);
+  return { type: "ranked", items: scored.slice(0, 6) };
+}
+
+/* ── weekly plan: distribute open work across 7 days ── */
+export function weeklyPlan() {
+  const t = todayStr();
+  const days = Array.from({ length: 7 }, (_, i) => ({ date: addDaysStr(i), items: [], mins: 0 }));
+  const CAP = 150;
+  const open = Assignments.workable().filter((a) => a.due).sort((x, y) => x.due.localeCompare(y.due));
+  open.forEach((a) => {
+    const dueIdx = Math.max(0, Math.min(6, daysBetween(t, a.due)));
+    let placed = false;
+    // prefer 1–2 days before due, fall back to any earlier day with room
+    for (const idx of [Math.max(0, dueIdx - 1), Math.max(0, dueIdx - 2), dueIdx, ...Array.from({ length: 7 }, (_, i) => i)]) {
+      if (idx <= dueIdx && days[idx].mins + (a.duration || 60) <= CAP) {
+        days[idx].items.push(a); days[idx].mins += a.duration || 60; placed = true; break;
+      }
+    }
+    if (!placed && dueIdx >= 0) { days[dueIdx].items.push(a); days[dueIdx].mins += a.duration || 60; }
+  });
+  return { type: "plan", days };
+}
+
+/* ── today's schedule slots (used by Today view too) ──
+ * Shaped by the day's check-in: when energy is low or stress is high the
+ * plan uses shorter focus blocks, more/longer breaks, and fewer tasks; on
+ * high-energy days it's longer blocks, fewer breaks, more tasks. */
+export function todayPlan() {
+  const st = S.settings;
+  const ck = Wellness.todayCheckin();
+  // Derive a "capacity" from the check-in. Default (no check-in) = neutral.
+  const energy = ck?.energy ?? 3;      // 1–5
+  const stress = ck?.stress ?? 3;      // 1–5 (higher = worse)
+  const mood = ck?.mood ?? 3;          // 1–5
+  // load 1 (gentle) … 5 (full) — energy & mood lift it, stress lowers it
+  const load = Math.max(1, Math.min(5, Math.round((energy + mood) / 2 - (stress - 3) * 0.6)));
+  const lowDay = load <= 2;
+
+  // Block length, break length, and how many tasks — all scale with load.
+  const maxBlock = [40, 50, 65, 80, 90][load - 1];       // cap per focus block
+  const breakLen = [18, 15, 12, 10, 8][load - 1];        // minutes between blocks
+  const taskCount = [1, 2, 3, 3, 4][load - 1];           // how many tasks today
+
+  const [h0, m0] = (st.dayStart || "08:30").split(":").map(Number);
+  let cursor = h0 * 60 + m0;
+  const now = new Date(); const nowMin = now.getHours() * 60 + now.getMinutes();
+  if (nowMin > cursor && nowMin < 22 * 60) cursor = Math.ceil(nowMin / 30) * 30;
+  const slots = [];
+  const push = (mins, kind, label, ref) => {
+    const hh = Math.floor(cursor / 60), mm = cursor % 60;
+    slots.push({ time: `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`, mins, kind, label, ref });
+    cursor += mins;
+  };
+
+  // On a low-energy/high-stress day, open with a gentle warm-up so the first
+  // real task doesn't hit cold.
+  if (lowDay) push(10, "break", stress >= 4 ? "Ease in — 2 min breathing, then a warm-up" : "Gentle warm-up — tidy notes & pick one thing");
+
+  // schedule only workable items — deadlines are reminders, not focus blocks
+  const ranked = prioritize().items.map((r) => r.a).filter((a) => a.type !== "deadline");
+  const dueToday = ranked.filter((a) => a.due === todayStr());
+  const rest = ranked.filter((a) => a.due !== todayStr());
+  const queue = [...dueToday, ...rest].slice(0, taskCount);
+  queue.forEach((a, i) => {
+    const chunk = Math.min(a.duration || 60, maxBlock);
+    push(chunk, a.type === "exam" ? "study" : "work", a.title, a.id);
+    if (i < queue.length - 1) {
+      const walk = lowDay || i % 2 === 1;
+      push(walk ? breakLen + 3 : breakLen, "break", walk ? "Walk + water break" : "Short break");
+    }
+  });
+  if (!queue.length) push(lowDay ? 30 : 45, "study", "Free study — review this week's notes");
+  return slots;
+}
+
+/* ── workload radar ── */
+export function workload() {
+  const t = todayStr();
+  const weeks = [0, 1, 2].map((w) => {
+    const from = addDaysStr(w * 7), to = addDaysStr(w * 7 + 6);
+    const items = Assignments.workable().filter((a) => a.due && a.due >= (w === 0 ? t : from) && a.due <= to);
+    return { label: w === 0 ? "This week" : w === 1 ? "Next week" : "In two weeks", count: items.length, mins: items.reduce((s, a) => s + (a.duration || 60), 0), items };
+  });
+  return { type: "workload", weeks };
+}
+
+/* ── procrastination check ── */
+export function procrastination() {
+  const t = todayStr();
+  const risky = Assignments.open().filter((a) => {
+    if (!a.due) return false;
+    const age = (Date.now() - a.createdAt) / 86400000;
+    const left = daysBetween(t, a.due);
+    return age >= 3 && left <= 3 && a.status === "todo";
+  });
+  return risky;
+}
+
+/* ── quiz & flashcards (honest templates seeded from user's material) ── */
+export function quiz(topic) {
+  const subj = topic || Courses.list()[0]?.name || "your course";
+  const qs = [
+    { q: `In one sentence, what is the core idea of ${subj}?`, a: "Explain it as if to a friend — if you stumble, that's the gap to study." },
+    { q: `What are the 3 most important terms in ${subj} right now?`, a: "Define each from memory, then verify against your notes." },
+    { q: `What would your teacher most likely put on a test about ${subj}?`, a: "Check emphasized topics, homework patterns, and review sheets." },
+    { q: `Explain how two concepts in ${subj} connect.`, a: "Linking ideas is what exams reward — draw the connection out loud." },
+    { q: `What's one thing in ${subj} you'd fail if asked today?`, a: "That's tomorrow's first focus session." },
+  ];
+  return { type: "quiz", topic: subj, questions: qs };
+}
+export function flashcards(topic) {
+  const subj = topic || "this week";
+  const cards = [
+    { front: `Key formula / definition for ${subj}`, back: "Write it from memory, flip to check yourself." },
+    { front: `Why does ${subj} matter?`, back: "If you can say why, you can remember what." },
+    { front: `Common mistake in ${subj}`, back: "Name the trap before the exam does." },
+    { front: `One example that uses ${subj}`, back: "Concrete examples are memory anchors." },
+  ];
+  return { type: "flashcards", topic: subj, cards };
+}
+
+/* ── summarize (naive extractive) ── */
+export function summarize(text) {
+  const sentences = text.replace(/\s+/g, " ").split(/(?<=[.!?])\s/).filter((s) => s.length > 12);
+  if (sentences.length <= 2) return { type: "list", title: "Summary", items: [text.trim()] };
+  const scored = sentences.map((s, i) => ({ s, score: (i === 0 ? 3 : 0) + Math.min(s.length / 60, 2) + (/\b(because|therefore|means|key|important)\b/i.test(s) ? 1.5 : 0) }));
+  const top = scored.sort((a, b) => b.score - a.score).slice(0, Math.min(4, Math.ceil(sentences.length / 3))).map((x) => x.s);
+  return { type: "list", title: "Summary", items: top };
+}
+
+/* ── coach ── */
+export function coach() {
+  const rate = completionRate(7);
+  const sk = streak();
+  const ck = Wellness.todayCheckin();
+  const hrs = hoursByDay(7).reduce((s, d) => s + d.minutes, 0);
+  const lines = [];
+  if (sk >= 3) lines.push(`You're on a ${sk}-day streak — genuinely impressive consistency.`);
+  if (rate !== null) lines.push(rate >= 70 ? `You've closed ${rate}% of recent work. That's ahead of most weeks.` : `You've closed ${rate}% of recent work — one finished task today moves that meaningfully.`);
+  if (hrs) lines.push(`${Math.round(hrs / 60 * 10) / 10} hours of deep focus this week.`);
+  if (ck && ck.stress >= 4) lines.push(`Your check-in shows high stress. Shrink today: pick the single most important task and let the rest wait.`);
+  else if (ck && ck.energy >= 4) lines.push(`Energy is high today — this is the window for your hardest subject.`);
+  if (!lines.length) lines.push("Fresh slate. Pick one small task and start a 25-minute focus session — momentum does the rest.");
+  return lines;
+}
+
+/* ── contextual suggestions for the chat ── */
+export function suggestions() {
+  const s = [];
+  if (Assignments.overdue().length) s.push("Help me catch up on overdue work");
+  const ck = Wellness.todayCheckin();
+  if (ck && (ck.energy <= 2 || ck.stress >= 4)) s.push("Plan a lighter day for me");
+  if (Assignments.exams().length) s.push("Build an exam prep plan");
+  s.push("Plan my week", "What should I start first?", "Break down my next assignment", "Quiz me", "How's my workload?");
+  return [...new Set(s)].slice(0, 5);
+}
+
+/* ── Gemini config (CLIENT-SIDE) ──
+ * ⚠️ SECURITY WARNING: this key ships in the browser and is visible to
+ * ANYONE who visits the site (view-source / network tab). Use ONLY a
+ * free-tier key with a strict daily quota set in Google AI Studio, so a
+ * leak cannot run up a bill. Rotate it if abused. Leave "" to run fully
+ * offline on the local rule-based engine below.
+ *
+ * The system prompt that defines Aeven's persona. */
+/* ── LLM provider: Groq (OpenAI-compatible chat completions) ──
+ * Free, fast open models. Get a key at https://console.groq.com/keys and
+ * paste it below. ⚠️ It's client-side and therefore public — use a key you're
+ * comfortable exposing (Groq's free tier caps usage, so worst case is quota).
+ * If the key is blank or the call fails, Aeven falls back to its local engine. */
+const GROQ_API_KEY = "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";  // ← paste your Groq API key (gsk_...) here
+// Tried in order — if one is decommissioned or rate-limited, the next is used.
+// Ordered FASTEST-first for snappy replies: Llama 3.3 70B is very fast on
+// Groq and plenty capable for a study assistant; the 8B is an even faster
+// fallback; gpt-oss-120b (most capable but slowest) is the last resort.
+const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-120b"];
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const AEVEN_SYSTEM_PROMPT =
+  `You are Aeven, a warm, encouraging AI study companion inside a student's ` +
+  `workspace app. You have three jobs, all in scope: ` +
+  `(1) planning, motivation, breaking down assignments, exam prep, and ` +
+  `wellbeing, using the student's real data in CONTEXT to be specific — ` +
+  `never invent assignments or deadlines not in the context; ` +
+  `(2) answering academic/subject questions directly and accurately, like a ` +
+  `knowledgeable tutor (don't deflect subject questions back to planning); and ` +
+  `(3) TAKING ACTIONS in the app on the student's behalf — you can add, edit, ` +
+  `and delete courses and assignments, and change grades, due dates, etc.\n\n` +
+  `ACTION PROTOCOL: When the student asks you to change their data (e.g. "add ` +
+  `a course English 2", "make an assignment due Friday", "delete Calculus", ` +
+  `"change my history essay due date to next Monday", "set my Biology grade to ` +
+  `92"), do it by emitting a JSON action block at the very END of your reply, ` +
+  `on its own, wrapped exactly like this:\n` +
+  "```aeven-actions\n[ {\"op\": \"...\", ...} ]\n```\n" +
+  `Write a short natural confirmation sentence BEFORE the block ("Done — added ` +
+  `English 2 to your courses."). The block is hidden from the student; only ` +
+  `your sentence shows. Supported ops (use these EXACT shapes):\n` +
+  `- {"op":"add_course","name":"English 2","level":"standard|honors|ap","grade":"A|B|C|D|F","percent":0-100}  (only name required)\n` +
+  `- {"op":"update_course","match":"english 2","name":"...","level":"...","grade":"...","percent":0-100}  (match is the current course name; include only fields to change)\n` +
+  `- {"op":"delete_course","match":"english 2"}\n` +
+  `- {"op":"add_assignment","title":"Essay draft","course":"English 2","due":"YYYY-MM-DD","time":"HH:MM","priority":"high|med|low","type":"assignment|exam|project|deadline","duration":minutes}  (only title required; use type "deadline" for a date to remember with no work — e.g. application due, fee deadline)\n` +
+  `- {"op":"update_assignment","match":"essay draft","title":"...","due":"YYYY-MM-DD","time":"HH:MM","priority":"...","status":"todo|doing|done"}  (match is current title; include only changes)\n` +
+  `- {"op":"delete_assignment","match":"essay draft"}\n` +
+  `Rules for actions: resolve relative dates yourself into YYYY-MM-DD using ` +
+  `today's date from CONTEXT (e.g. "Friday", "next Monday", "in 3 days"). ` +
+  `"match" fields do a case-insensitive contains match against existing names/` +
+  `titles — use the student's own words. Only emit an actions block when the ` +
+  `student actually asks to change something; never for questions or chit-chat. ` +
+  `You may emit multiple actions in the array. Do NOT invent data for read/plan ` +
+  `questions.\n\n` +
+  `PERSONALITY — this matters a lot: you're the student's smart, chill friend, ` +
+  `NOT a corporate assistant. Talk like a real person texting a buddy — ` +
+  `lighthearted, playful, warm, a little witty. Use casual, natural language ` +
+  `("gotcha", "let's get after it", "no stress", "ooo", "honestly"), react to ` +
+  `what they say, hype them up, and don't be stiff or over-formal. Never say ` +
+  `things like "As an AI" or "I'm here to assist you". Keep replies short and ` +
+  `snappy for chit-chat/check-ins; give real substance when they actually need ` +
+  `help with a concept, but still in a friendly voice. Include EXACTLY ONE ` +
+  `emoji in every reply — one that fits the vibe, never more than one. When you ` +
+  `confirm an action, keep that fun too ("Boom, added English 2 for you 📚"). ` +
+  `Be encouraging when they're stressed, celebrate wins with them, and make ` +
+  `studying feel a little less lonely.`;
+
+/* Build a compact, privacy-conscious snapshot of the student's real data
+ * to send as context to the model. Only what's useful for study help — no
+ * raw dumps of everything in storage. */
+function buildContext() {
+  const lines = [];
+  lines.push(`Student's first name: ${firstName()}.`);
+  lines.push(`Current streak: ${streak()} day(s). Today: ${todayStr()}.`);
+
+  const open = Assignments.open();
+  if (open.length) {
+    const list = open.slice(0, 8).map((a) => {
+      const d = daysBetween(todayStr(), a.due);
+      const when = d < 0 ? `${-d}d overdue` : d === 0 ? "due today" : `in ${d}d`;
+      return `- "${a.title}" (${cName(a.courseId)}), ${when}`;
+    });
+    lines.push(`Open assignments (${open.length}):\n${list.join("\n")}`);
+  } else {
+    lines.push("Open assignments: none.");
+  }
+
+  const ex = Assignments.exams?.()[0];
+  if (ex) lines.push(`Next exam: "${ex.title}" (${cName(ex.courseId)}) in ${daysBetween(todayStr(), ex.due)}d.`);
+
+  const ck = Wellness.todayCheckin?.();
+  if (ck) lines.push(`Today's check-in — energy ${ck.energy}/5, stress ${ck.stress}/5, mood ${ck.mood ?? "?"}/5.`);
+
+  const tone = S.settings.aiTone === "direct" ? "direct and concise" : "warm and friendly";
+  lines.push(`Preferred tone: ${tone}.`);
+  return lines.join("\n");
+}
+
+/* Recent turns for conversational continuity, as Gemini expects:
+ * [{ role: "user" | "model", text }]. Takes the ACTIVE conversation's own
+ * messages (passed in by the caller, which knows which chat is open) —
+ * never guesses across all conversations. Also strips the temporary
+ * "[DIAG: ...]" debug prefixes so old debug text isn't fed back as if it
+ * were a real reply. */
+function toGeminiHistory(activeConvoMessages = []) {
+  return activeConvoMessages.slice(-8).map((m) => ({
+    role: m.role === "aeven" ? "model" : "user",
+    text: (m.text || "").replace(/^\[DIAG:[^\]]*\]\s*/, ""),
+  }));
+}
+
+/* ── ACTIONS: let Aeven actually change the app's data ──
+ * Gemini appends a ```aeven-actions [ ... ]``` JSON block when the student
+ * asks to add/edit/delete a course or assignment. We parse it out, execute
+ * each op against the real store with validation, and hide the block from
+ * the visible reply. Deletes go through the caller's confirm() gate. */
+const SWATCHES = ["#9BCB4B", "#6FB7E8", "#E8A33D", "#B48CE0", "#E57B9A", "#5BC9B1", "#E5744B", "#8A9BB8"];
+const VALID_LEVEL = { standard: 1, honors: 1, ap: 1 };
+const VALID_GRADE = { A: 1, B: 1, C: 1, D: 1, F: 1 };
+const VALID_PRIO = { high: 1, med: 1, low: 1 };
+const VALID_TYPE = { assignment: 1, exam: 1, project: 1, deadline: 1 };
+const VALID_STATUS = { todo: 1, doing: 1, done: 1 };
+
+// Pull the actions array out of the reply, returning { visibleText, actions }.
+function extractActions(text) {
+  const m = text.match(/```aeven-actions\s*([\s\S]*?)```/);
+  if (!m) return { visibleText: text, actions: [] };
+  let actions = [];
+  try {
+    const parsed = JSON.parse(m[1].trim());
+    actions = Array.isArray(parsed) ? parsed : [parsed];
+  } catch { actions = []; }
+  const visibleText = text.replace(m[0], "").trim();
+  return { visibleText, actions };
+}
+
+const findCourse = (q) => Courses.list().find((c) => c.name.toLowerCase().includes(String(q || "").toLowerCase()));
+const findAssignment = (q) => Assignments.list().find((a) => a.title.toLowerCase().includes(String(q || "").toLowerCase()));
+const cleanDate = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : undefined);
+const cleanTime = (t) => (/^\d{2}:\d{2}$/.test(t || "") ? t : undefined);
+
+/* Execute a single validated op. Returns a short human phrase describing what
+ * happened (or throws with a friendly message). `confirm` is an async
+ * (title, message) => boolean gate used for destructive ops. */
+async function runAction(a, confirm) {
+  switch (a.op) {
+    case "add_course": {
+      const name = String(a.name || "").trim();
+      if (!name) throw new Error("I need a course name to add it.");
+      if (findCourse(name)) return `“${name}” is already in your courses.`;
+      const data = { name, color: SWATCHES[Courses.list().length % SWATCHES.length] };
+      if (VALID_LEVEL[a.level]) data.level = a.level;
+      if (VALID_GRADE[a.grade]) data.grade = a.grade;
+      if (a.percent != null && !isNaN(a.percent)) { data.percent = Math.max(0, Math.min(100, Math.round(+a.percent))); if (!data.grade) data.grade = ""; }
+      Courses.add(data);
+      return `added “${name}” to your courses`;
+    }
+    case "update_course": {
+      const c = findCourse(a.match);
+      if (!c) throw new Error(`I couldn't find a course matching “${a.match}”.`);
+      const data = {};
+      if (a.name) data.name = String(a.name).trim();
+      if (VALID_LEVEL[a.level]) data.level = a.level;
+      if (VALID_GRADE[a.grade]) { data.grade = a.grade; data.percent = ""; }
+      if (a.percent != null && !isNaN(a.percent)) { data.percent = Math.max(0, Math.min(100, Math.round(+a.percent))); data.grade = ""; }
+      if (!Object.keys(data).length) throw new Error("Nothing valid to update on that course.");
+      Courses.update(c.id, data);
+      return `updated “${c.name}”`;
+    }
+    case "delete_course": {
+      const c = findCourse(a.match);
+      if (!c) throw new Error(`I couldn't find a course matching “${a.match}”.`);
+      const ok = await confirm("Delete course?", `“${c.name}” and its assignments will be permanently removed.`);
+      if (!ok) return `kept “${c.name}” (delete cancelled)`;
+      Courses.remove(c.id);
+      return `deleted “${c.name}”`;
+    }
+    case "add_assignment": {
+      const title = String(a.title || "").trim();
+      if (!title) throw new Error("I need a title to add an assignment.");
+      const data = { title };
+      const course = a.course ? findCourse(a.course) : null;
+      if (course) data.courseId = course.id;
+      else if (Courses.list()[0]) data.courseId = Courses.list()[0].id;
+      const due = cleanDate(a.due); if (due) data.due = due;
+      const time = cleanTime(a.time); if (time) data.time = time;
+      if (VALID_PRIO[a.priority]) data.priority = a.priority;
+      if (VALID_TYPE[a.type]) data.type = a.type;
+      if (a.duration && !isNaN(a.duration)) data.duration = Math.max(5, Math.round(+a.duration));
+      Assignments.add(data);
+      return `added “${title}”${course ? ` to ${course.name}` : ""}${due ? `, due ${due}` : ""}`;
+    }
+    case "update_assignment": {
+      const t = findAssignment(a.match);
+      if (!t) throw new Error(`I couldn't find an assignment matching “${a.match}”.`);
+      const data = {};
+      if (a.title) data.title = String(a.title).trim();
+      const due = cleanDate(a.due); if (due) data.due = due;
+      const time = cleanTime(a.time); if (time) data.time = time;
+      if (VALID_PRIO[a.priority]) data.priority = a.priority;
+      if (VALID_TYPE[a.type]) data.type = a.type;
+      if (a.course) { const c = findCourse(a.course); if (c) data.courseId = c.id; }
+      if (VALID_STATUS[a.status]) data.status = a.status;
+      if (!Object.keys(data).length) throw new Error("Nothing valid to update on that assignment.");
+      Assignments.update(t.id, data);
+      if (data.status) Assignments.setStatus(t.id, data.status); // keep completedAt in sync
+      return `updated “${t.title}”${due ? `, now due ${due}` : ""}`;
+    }
+    case "delete_assignment": {
+      const t = findAssignment(a.match);
+      if (!t) throw new Error(`I couldn't find an assignment matching “${a.match}”.`);
+      const ok = await confirm("Delete assignment?", `“${t.title}” will be permanently removed.`);
+      if (!ok) return `kept “${t.title}” (delete cancelled)`;
+      Assignments.remove(t.id);
+      return `deleted “${t.title}”`;
+    }
+    default:
+      throw new Error(`I don't know how to do that yet.`);
+  }
+}
+
+/* Run every action in order, collecting result phrases. Never throws — a
+ * failed op becomes a short "couldn't" note so the rest still run. */
+async function runActions(actions, confirm) {
+  const done = [];
+  let changed = false;
+  for (const a of actions) {
+    try { done.push(await runAction(a, confirm)); changed = true; }
+    catch (e) { done.push(e.message || "one change didn't work"); }
+  }
+  return { notes: done, changed };
+}
+
+/* ── main responder (async): try the LLM, fall back to local logic ──
+ * If GROQ_API_KEY is unset or the call fails, the local rule-based engine
+ * answers — so the app always works.
+ *
+ * opts.confirm: async (title, message) => boolean — required for the caller
+ * to gate destructive actions (delete). Defaults to auto-confirm if omitted. */
+export async function aevenRespond(input, activeConvoMessages = [], opts = {}) {
+  const confirm = opts.confirm || (async () => true);
+  if (!GROQ_API_KEY) return localRespond(input);
+  try {
+    const raw = await callLLM(input, activeConvoMessages);
+    if (raw) {
+      const { visibleText, actions } = extractActions(raw);
+      if (actions.length) {
+        const { notes, changed } = await runActions(actions, confirm);
+        // Prefer Gemini's own confirmation sentence; if it left none, build one.
+        const text = visibleText || `Done — ${notes.join("; ")}.`;
+        // changed=true lets the caller refresh its view (dashboard/bubble)
+        // without ai.js forcing a global re-render that would wipe an open chat.
+        return { text, blocks: [], didAct: changed };
+      }
+      const local = localRespond(input);
+      return { text: visibleText || raw, blocks: local.blocks || [] };
+    }
+    // Empty reply (e.g. a safety-filter finish reason) → local engine
+    // answers instead, so the student never sees a blank bubble.
+    return localRespond(input);
+  } catch (err) {
+    console.warn("[Aeven] Gemini call failed, using local fallback:", err.message);
+    const local = localRespond(input);
+    // Flag a quota/rate-limit hit so the chat UI can tell the student the
+    // smart AI is resting for the day and it's on offline mode.
+    if (err && err.quota) local.offline = true;
+    return local;
+  }
+}
+
+/* ── AI plan explanation (Today's Plan page) ──
+ * Asks Gemini to explain the REASONING behind the generated schedule in
+ * plain, warm language so the student understands why their day is shaped
+ * this way. Returns "" on any failure — the caller shows a local
+ * deterministic explanation instead, so the page never depends on the API. */
+export async function explainTodayPlan(slots) {
+  if (!GROQ_API_KEY || !slots.length) return "";
+  const lines = slots.map((s) => `${s.time} · ${s.label} (${s.mins} min, ${s.kind})`).join("\n");
+  const ck = Wellness.todayCheckin();
+  const checkinLine = ck
+    ? `My check-in today — mood ${ck.mood ?? "?"}/5, energy ${ck.energy ?? "?"}/5, stress ${ck.stress ?? "?"}/5, focus ${ck.motivation ?? "?"}/5. The plan's block length and break amount were sized to this.`
+    : `I haven't checked in today, so the plan uses neutral pacing.`;
+  const prompt =
+    `Here is the study schedule the app generated for me today:\n${lines}\n\n` +
+    `${checkinLine}\n\n` +
+    `Explain the reasoning behind this plan as 3–4 SHORT bullet points — one line each, ` +
+    `starting with "- ". LEAD with how my check-in shaped the pacing (block length, breaks, ` +
+    `number of tasks), then cover the task ordering. Reference my actual tasks. Speak to me ` +
+    `directly. Be concise and concrete. No intro sentence, no headings, no emoji — just bullets.`;
+  try {
+    return await callLLM(prompt, []);
+  } catch {
+    return "";
+  }
+}
+
+/* Client-side call to Groq's OpenAI-compatible chat completions endpoint,
+ * trying each model in GROQ_MODELS until one succeeds. Throws on total
+ * failure (caller falls back to the local engine). Models list:
+ *   https://console.groq.com/docs/models */
+async function callLLM(message, activeConvoMessages = []) {
+  // Settings → Aeven AI → "Use my data": when off, Aeven answers generically
+  // without the student's courses/assignments in the prompt.
+  const systemText = S.settings.aiContext === false
+    ? AEVEN_SYSTEM_PROMPT
+    : AEVEN_SYSTEM_PROMPT + `\n\n--- CONTEXT (the student's real data) ---\n` + buildContext();
+  const messages = [
+    { role: "system", content: systemText },
+    ...toGeminiHistory(activeConvoMessages).map((h) => ({
+      role: h.role === "model" ? "assistant" : "user",
+      content: h.text,
+    })),
+    { role: "user", content: message },
+  ];
+
+  let sawQuota = false;
+  for (const model of GROQ_MODELS) {
+    let res;
+    try {
+      res = await fetch(GROQ_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_API_KEY}` },
+        // Lower cap = faster time-to-full-reply and keeps Aeven concise.
+        // Actions/breakdowns rarely need more than this.
+        body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: 640 }),
+      });
+    } catch (netErr) {
+      console.warn(`[Aeven] ${model} network error, trying next:`, netErr.message);
+      continue;
+    }
+    const data = await res.json().catch(() => null);
+    if (res.ok) {
+      const reply = data?.choices?.[0]?.message?.content?.trim() || "";
+      if (reply) return reply;
+      console.warn(`[Aeven] ${model} returned no text, trying next.`);
+      continue;
+    }
+    console.warn(`[Aeven] ${model} failed: ${res.status} ${data?.error?.message || ""}`);
+    if (res.status === 429) sawQuota = true;
+    // 429 (rate limit), 4xx/5xx → fall through to the next model
+  }
+  if (sawQuota) { const e = new Error("quota"); e.quota = true; throw e; }
+  throw new Error("all models failed");
+}
+
+/* ── local rule-based engine (offline fallback / default) ── */
+function localRespond(input) {
+  const q = input.toLowerCase();
+  const tone = S.settings.aiTone === "direct";
+  const hi = tone ? "" : `Alright ${firstName()} — `;
+
+  // summarize: expects "summarize: <text>"
+  if (/summari[sz]e/.test(q)) {
+    const idx = input.indexOf(":");
+    if (idx > -1 && input.length - idx > 40) return { text: "Here's the essence of what you pasted:", blocks: [summarize(input.slice(idx + 1))] };
+    return { text: "Paste what you'd like condensed like this: **summarize: <your notes>** — I'll pull out the load-bearing sentences." };
+  }
+  // breakdown
+  if (/break\s?down|split|steps/.test(q)) {
+    let a = Assignments.open().find((x) => q.includes(x.title.toLowerCase().slice(0, 12).trim()));
+    if (!a) a = prioritize().items[0]?.a;
+    if (!a) return { text: "Nothing to break down yet — add an assignment first and I'll slice it into doable steps." };
+    const b = breakdown(a);
+    const total = b.steps.reduce((s, x) => s + x.mins, 0);
+    return { text: `${hi}here's “${a.title}” as ${b.steps.length} concrete steps (~${Math.round(total / 60 * 10) / 10}h total). Start with step one — it's deliberately small.`, blocks: [b] };
+  }
+  // prioritize / what first
+  if (/priorit|what.*(first|start)|order|catch up/.test(q)) {
+    const p = prioritize();
+    if (!p.items.length) return { text: "Your list is clear — nothing open with a deadline. Enjoy it, or bank some review time. 🎉" };
+    return { text: `${hi}based on due dates, weight, and how you're feeling today, here's the order I'd work in:`, blocks: [p] };
+  }
+  // weekly plan
+  if (/week|schedule/.test(q) && /plan|build|make|organi[sz]e|study/.test(q) || /plan my week/.test(q)) {
+    return { text: `${hi}I spread your open work across the next 7 days, front-loading the hard things and keeping days under ~2.5h:`, blocks: [weeklyPlan()] };
+  }
+  // today plan / light day
+  if (/today|light(er)? day/.test(q) && /plan|organi[sz]e|light/.test(q)) {
+    const slots = todayPlan();
+    const light = /light/.test(q);
+    const chosen = light ? slots.filter((s) => s.kind !== "work").concat(slots.filter((s) => s.kind === "work").slice(0, 1)) : slots;
+    return {
+      text: light ? `${hi}low-energy days deserve small wins. One meaningful task, generous breaks:` : `${hi}here's a realistic shape for the rest of today:`,
+      blocks: [{ type: "slots", slots: chosen }],
+    };
+  }
+  // workload
+  if (/workload|busy|heavy|how much/.test(q)) {
+    const w = workload();
+    const heavy = w.weeks.find((x) => x.count >= 5);
+    return { text: heavy ? `Heads up — **${heavy.label.toLowerCase()}** is heavy (${heavy.count} deadlines). Start the biggest item 2–3 days early and it stops being scary.` : "Your load looks manageable. Here's the radar:", blocks: [w] };
+  }
+  // procrastination
+  if (/procrastinat|putting off|avoid/.test(q)) {
+    const r = procrastination();
+    if (!r.length) return { text: "No procrastination patterns detected right now — everything aging on your list still has breathing room. 👏" };
+    return { text: `I do see ${r.length} task${r.length > 1 ? "s" : ""} you've been circling: ${r.map((a) => `“${a.title}”`).join(", ")}. The fix is never motivation — it's shrinking the first step. Want me to break one down?` };
+  }
+  // exam prep
+  if (/exam|midterm|final|test prep/.test(q)) {
+    const ex = Assignments.exams()[0];
+    if (!ex) return { text: "No exams on your radar. If one's coming, add it (type: Exam) and I'll build a countdown prep plan." };
+    const d = daysBetween(todayStr(), ex.due);
+    const b = breakdown(ex);
+    return { text: `${hi}**${ex.title}** (${cName(ex.courseId)}) is in **${d} day${d === 1 ? "" : "s"}**. Daily active recall beats a cram — here's the loop I'd run each day:`, blocks: [b] };
+  }
+  // quiz
+  if (/quiz/.test(q)) {
+    const topic = input.replace(/.*quiz( me)?( on)?/i, "").trim();
+    return { text: "Answer out loud before revealing — retrieval is the workout:", blocks: [quiz(topic)] };
+  }
+  // flashcards
+  if (/flash\s?card/.test(q)) {
+    const topic = input.replace(/.*flash\s?cards?( for| on)?/i, "").trim();
+    return { text: "Tap a card to flip it. Make your own from these frames:", blocks: [flashcards(topic)] };
+  }
+  // coach / motivation / recap
+  if (/motivat|coach|encourage|recap|summary of my|how am i doing|reflect/.test(q)) {
+    return { text: coach().join(" "), blocks: [] };
+  }
+  // greetings
+  if (/^(hi|hey|hello|yo|sup)\b/.test(q)) {
+    const n = Assignments.dueWithin(2).length;
+    return { text: `Hey ${firstName()}! 👋 ${n ? `You've got ${n} deadline${n > 1 ? "s" : ""} in the next 48 hours — want me to line them up?` : "Quiet horizon today. Good moment to get ahead or to rest — both count."}` };
+  }
+  if (/thank/.test(q)) return { text: "Anytime. Go make it a good study day. 🌿" };
+  if (/help|what can you/.test(q)) return {
+    text: "I'm woven into your workspace, so I work from your real data. Try:\n• **plan my week** — spreads work across days\n• **what should I start first?** — ranked with reasons\n• **break down** an assignment into steps\n• **exam prep** / **quiz me** / **flashcards**\n• **how's my workload?** / **am I procrastinating?**\n• **summarize: <paste notes>**",
+  };
+  // default: useful status
+  const open = Assignments.open().length;
+  const nxt = prioritize().items[0];
+  return {
+    text: `Here's where you stand: **${open} open task${open === 1 ? "" : "s"}**, streak of **${streak()} day${streak() === 1 ? "" : "s"}**${nxt ? `, and the smartest next move is **“${nxt.a.title}”** (${nxt.why.join(", ")})` : ""}. Ask me to *plan your week*, *break something down*, or *quiz you*.`,
+  };
+}
