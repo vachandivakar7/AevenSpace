@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AevenSpace</title>
-    <link rel="icon" type="image/png" href="../assets/favicon.png">
-    <link rel="apple-touch-icon" href="../assets/favicon.png">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Zilla+Slab:wght@500;600;700&family=Space+Mono:wght@400;700&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="app.css">
+    <link rel="stylesheet" href="/app/app.css">
 </head>
 <body>
     <div class="grain-overlay" aria-hidden="true"></div>
@@ -18,59 +18,7 @@
     <div id="boot">
         <span class="logo-badge boot-mark"></span>
         <span class="boot-word">AevenSpace</span>
-        <pre id="boot-diag" style="margin-top:1.5rem;font-size:11px;line-height:1.6;color:#888;max-width:90vw;white-space:pre-wrap;text-align:left;font-family:monospace"></pre>
     </div>
-
-    <script>
-      // Diagnostic overlay: runs BEFORE the module script, catches errors the
-      // module chain itself can't (e.g. an import that fails to even load),
-      // and writes visibly to the page — no DevTools needed to see it.
-      window.__diag = [];
-      window.__diagLog = function (msg) {
-        window.__diag.push(msg);
-        var el = document.getElementById("boot-diag");
-        if (el) el.textContent = window.__diag.join("\n");
-      };
-      window.__diagLog("[1] inline script running, " + new Date().toISOString());
-      window.addEventListener("error", function (e) {
-        window.__diagLog("[ERROR] " + e.message + " @ " + e.filename + ":" + e.lineno);
-      });
-      window.addEventListener("unhandledrejection", function (e) {
-        window.__diagLog("[UNHANDLED PROMISE] " + (e.reason && e.reason.message ? e.reason.message : String(e.reason)));
-      });
-      // If main.js never even STARTS executing within 5s, something failed to
-      // load the module at all (network, syntax error in an imported file, etc).
-      setTimeout(function () {
-        if (!window.__mainJsStarted) window.__diagLog("[TIMEOUT] main.js never started executing after 5s — a module import likely failed silently.");
-      }, 5000);
-    </script>
-
-    <script type="module">
-      // Isolates whether ES MODULES in general work in this browser at all,
-      // independent of main.js's own import chain — this has zero imports.
-      window.__diagLog?.("[1b] bare inline type=module script ran successfully — ES modules work in this browser.");
-    </script>
-    <script type="module">
-      // Now test a SINGLE static import in isolation, to see if the module
-      // graph resolution itself is the failure point.
-      window.__diagLog?.("[1c] about to import store.js in isolation…");
-      import("./js/store.js").then(function () {
-        window.__diagLog?.("[1d] store.js loaded successfully via dynamic import()");
-      }).catch(function (e) {
-        var details = "name=" + (e && e.name) + " message=" + (e && e.message) + " stack=" + (e && e.stack ? String(e.stack).slice(0, 300) : "none");
-        window.__diagLog?.("[1d-FAIL] store.js failed: " + details);
-        // Also try a plain fetch() of the same URL to see if THAT succeeds —
-        // isolates whether this is a network problem or a module-system-specific one.
-        fetch("./js/store.js").then(function (r) {
-          window.__diagLog?.("[1d-fetch-check] plain fetch() of store.js: status=" + r.status + " ok=" + r.ok + " type=" + r.headers.get("content-type"));
-          return r.text();
-        }).then(function (t) {
-          window.__diagLog?.("[1d-fetch-body] fetched " + t.length + " chars, first 60: " + JSON.stringify(t.slice(0, 60)));
-        }).catch(function (fe) {
-          window.__diagLog?.("[1d-fetch-FAIL] plain fetch() also failed: " + fe.message);
-        });
-      });
-    </script>
 
     <div id="shell">
         <aside id="sidebar" aria-label="Main navigation"></aside>
@@ -85,17 +33,6 @@
     <div id="toast-root"></div>
     <div id="palette-root"></div>
 
-    <script type="module" src="js/main.js"></script>
-    <script type="module">
-      // Explicit dynamic import of main.js itself, purely for diagnostics —
-      // this gives us a genuine catchable rejection if the static <script
-      // src> tag above is failing silently (a known cross-browser quirk).
-      window.__diagLog?.("[1e] attempting dynamic import of main.js as a cross-check…");
-      import("./js/main.js").then(function () {
-        window.__diagLog?.("[1f] dynamic import of main.js resolved (module graph is fine)");
-      }).catch(function (e) {
-        window.__diagLog?.("[1f-FAIL] dynamic import of main.js REJECTED: " + (e && e.message ? e.message : String(e)));
-      });
-    </script>
+    <script type="module" src="/app/js/main.js"></script>
 </body>
 </html>
