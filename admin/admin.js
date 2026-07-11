@@ -218,6 +218,23 @@ async function enterDashboard() {
   $("theme-btn").addEventListener("click", toggleTheme);
   $("refresh-btn").addEventListener("click", () => loadData(true).then(() => go(currentPage)));
 
+  // Mobile: the sidebar is off-canvas below 760px with no other way to open
+  // it, so wire the hamburger button + tap-outside-to-close.
+  $("menu-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    $("side").classList.toggle("open");
+  });
+  document.addEventListener("click", (e) => {
+    const side = $("side");
+    if (side.classList.contains("open") && !side.contains(e.target) && e.target !== $("menu-btn")) {
+      side.classList.remove("open");
+    }
+  });
+  // close the drawer automatically after picking a page on mobile
+  $("nav").addEventListener("click", (e) => {
+    if (e.target.closest(".nav-item") && window.innerWidth <= 760) $("side").classList.remove("open");
+  });
+
   await loadData();
   go("overview");
 }

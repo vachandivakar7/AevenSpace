@@ -153,11 +153,14 @@ export function openVoiceMode() {
   /* ══════════ THE ORB (canvas) ══════════ */
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const SIZE = 460; // CSS px stage; orb ~ third of it, glow needs headroom
+  // Responsive stage: 460px on desktop, but never wider than the viewport
+  // (with room for side padding) — phones would otherwise get an overflowing,
+  // oversized canvas that also wastes GPU work and causes visible lag.
+  const SIZE = Math.min(460, window.innerWidth - 64, window.innerHeight * 0.5);
   canvas.width = SIZE * dpr; canvas.height = SIZE * dpr;
   canvas.style.width = canvas.style.height = SIZE + "px";
   ctx.scale(dpr, dpr);
-  const CX = SIZE / 2, CY = SIZE / 2, R0 = 108;
+  const CX = SIZE / 2, CY = SIZE / 2, R0 = SIZE * 0.235; // proportional radius, was fixed 108 on the old 460 stage
 
   // particles: slow orbiting motes of the brand hues
   const parts = Array.from({ length: 14 }, (_, i) => ({

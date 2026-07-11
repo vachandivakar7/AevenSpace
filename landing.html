@@ -1655,11 +1655,25 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
             .hero-copy { text-align: center; }
             .hero-copy .hero-h1 { align-items: center; }
             .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: center; }
-            .hero-demo { max-width: 480px; margin: 0 auto; }
+            .hero-demo { max-width: 480px; margin: 0 auto; width: 100%; }
             .hd-window { transform: none; }
             .further-row, .further-row.reverse { grid-template-columns: 1fr; gap: 1.6rem; }
             .further-row.reverse .further-copy { order: 0; }
             .further-copy { text-align: center; }
+        }
+        /* Phones: the hero demo window shrinks proportionally instead of
+           keeping a fixed 440px height (which overflowed narrow screens and
+           kept every animation running at full desktop size/cost). */
+        @media (max-width: 560px) {
+            .hero-demo { max-width: 100%; }
+            .hd-body { height: 320px; }
+            .hd-side { width: 52px; }
+            .hd-side img, .hd-nav svg { width: 16px; height: 16px; }
+            .hd-screen { padding: 0.9rem 1rem; font-size: 0.8rem; }
+            .hd-topline b, .hd-head b { font-size: 1.05rem; }
+            .hd-stats { gap: 0.4rem; }
+            .hd-stat { padding: 0.5rem 0.5rem 0.55rem; }
+            .hd-stat b { font-size: 1.3rem; }
         }
 </style>
 </head>
@@ -2796,12 +2810,18 @@ document.addEventListener('DOMContentLoaded', () => {
     let w, h;
     let particleRaf;
 
+    // Phones/small screens: this canvas ran an uncapped requestAnimationFrame
+    // loop at full device pixel density with no throttle, which was a real,
+    // sustained source of lag on mobile (every frame, forever, whole visit).
+    // Treat narrow/touch devices the same as reduced-motion: skip entirely.
+    const IS_SMALL_SCREEN = window.innerWidth < 760 || !window.matchMedia('(hover: hover)').matches;
+
     const initParticles = () => {
         cancelAnimationFrame(particleRaf);
         w = canvas.width = window.innerWidth;
         h = canvas.height = window.innerHeight;
         particles = [];
-        if (REDUCED_MOTION) return;
+        if (REDUCED_MOTION || IS_SMALL_SCREEN) return;
 
         const count = Math.floor((w * h) / 18000);
         for (let i = 0; i < count; i++) {

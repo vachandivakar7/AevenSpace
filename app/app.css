@@ -1754,6 +1754,7 @@ body.focus-mode #view { padding-top: 3rem; }
     .tb-burger { display: flex; }
     .tb-search { width: 40px; padding: 0; justify-content: center; }
     .tb-search .s-hint, .tb-search .kbd { display: none; }
+    .g4 { grid-template-columns: 1fr 1fr; }
     .g3 { grid-template-columns: 1fr; }
     .g2 { grid-template-columns: 1fr; }
     .board { grid-template-columns: 1fr; }
@@ -2216,6 +2217,7 @@ body.focus-mode #view { padding-top: 3rem; }
 @media (max-width: 480px) {
     .ob-card { padding: 1.4rem 1.2rem 1.2rem; }
     .ob-title { font-size: 1.3rem; }
+    .g4 { grid-template-columns: 1fr; }
 }
 
 /* ══════════════════════════════════════════════
