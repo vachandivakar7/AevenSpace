@@ -19,7 +19,7 @@ export async function initSession() {
       new Promise((res) => { const off = onAuthStateChanged(auth, (u) => { off(); res(u); }); }),
       new Promise((_, rej) => setTimeout(() => rej(new Error("Firebase auth check timed out")), 8000)),
     ]);
-    if (!user) { location.replace("../auth/signin.html"); return { redirect: true }; }
+    if (!user) { location.replace("/auth/signin"); return { redirect: true }; }
     return { demo: false, user };
   } catch (e) {
     console.warn("[aeven] running in demo mode:", e?.message || e);
@@ -33,7 +33,7 @@ export async function signOutUser() {
     const { signOut } = await import(FB_AUTH);
     if (auth) await signOut(auth);
   } catch {}
-  location.href = "../auth/signin.html";
+  location.href = "/auth/signin";
 }
 
 export async function saveDisplayName(name) {

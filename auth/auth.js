@@ -16,7 +16,7 @@ import {
 import { auth, isConfigured } from "./firebase-config.js";
 
 /* Where to send the user after a successful sign-in / sign-up. */
-export const REDIRECT_AFTER_AUTH = "../app/index.html";
+export const REDIRECT_AFTER_AUTH = "/app";
 
 /* ── Friendly error messages ─────────────────────────────── */
 const ERROR_MESSAGES = {
