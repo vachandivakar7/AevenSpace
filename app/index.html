@@ -45,6 +45,22 @@
       }, 5000);
     </script>
 
+    <script type="module">
+      // Isolates whether ES MODULES in general work in this browser at all,
+      // independent of main.js's own import chain — this has zero imports.
+      window.__diagLog?.("[1b] bare inline type=module script ran successfully — ES modules work in this browser.");
+    </script>
+    <script type="module">
+      // Now test a SINGLE static import in isolation, to see if the module
+      // graph resolution itself is the failure point.
+      window.__diagLog?.("[1c] about to import store.js in isolation…");
+      import("./js/store.js").then(function () {
+        window.__diagLog?.("[1d] store.js loaded successfully via dynamic import()");
+      }).catch(function (e) {
+        window.__diagLog?.("[1d-FAIL] store.js failed to load: " + (e && e.message ? e.message : String(e)));
+      });
+    </script>
+
     <div id="shell">
         <aside id="sidebar" aria-label="Main navigation"></aside>
         <div id="main">
@@ -59,5 +75,16 @@
     <div id="palette-root"></div>
 
     <script type="module" src="js/main.js"></script>
+    <script type="module">
+      // Explicit dynamic import of main.js itself, purely for diagnostics —
+      // this gives us a genuine catchable rejection if the static <script
+      // src> tag above is failing silently (a known cross-browser quirk).
+      window.__diagLog?.("[1e] attempting dynamic import of main.js as a cross-check…");
+      import("./js/main.js").then(function () {
+        window.__diagLog?.("[1f] dynamic import of main.js resolved (module graph is fine)");
+      }).catch(function (e) {
+        window.__diagLog?.("[1f-FAIL] dynamic import of main.js REJECTED: " + (e && e.message ? e.message : String(e)));
+      });
+    </script>
 </body>
 </html>
