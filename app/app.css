@@ -314,8 +314,7 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
    the exact same 20px footprint as the SVG icons (a negative margin here
    would misalign its left edge against the other icons' column — scale
    the artwork up visually via transform instead, which doesn't touch layout). */
-.sb-brand-mark { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; position: relative; z-index: 1; transform: scale(1.35); transition: transform 0.22s var(--ease-spring); }
-.sb-item:hover .sb-brand-mark { transform: scale(1.5); }
+.sb-brand-mark { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; position: relative; z-index: 1; transform: scale(1.35); }
 .sb-item:hover { background: color-mix(in srgb, var(--tint, var(--acc)) 10%, transparent); color: var(--ink); }
 .sb-item.active { background: color-mix(in srgb, var(--tint, var(--acc)) 16%, transparent); color: var(--ink); font-weight: 700; }
 
