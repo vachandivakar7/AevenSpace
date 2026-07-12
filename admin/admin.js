@@ -168,9 +168,7 @@ async function handleSignedInUser(user) {
     }
     ME = { uid: user.uid, email: user.email, role: snap.data()?.role || "owner" };
     step("Access confirmed. Loading dashboard…");
-    console.log("[admin] about to call enterDashboard()");
     await withTimeout(enterDashboard(), 20000, "Loading the dashboard");
-    console.log("[admin] enterDashboard() returned successfully");
   } catch (e) {
     console.error("[admin] access check failed:", e);
     gateMessage("Couldn't verify access", (body) => {
@@ -201,7 +199,6 @@ const PAGES = [
 let currentPage = "overview";
 
 async function enterDashboard() {
-  gateMessage("Building dashboard shell…");
   $("gate").hidden = true;
   $("shell").hidden = false;
   $("who").textContent = "Admin";
@@ -238,11 +235,8 @@ async function enterDashboard() {
     if (e.target.closest(".nav-item") && window.innerWidth <= 760) $("side").classList.remove("open");
   });
 
-  console.log("[admin] shell built, gate hidden, calling loadData()…");
   await loadData();
-  console.log("[admin] loadData() resolved, calling go('overview')…");
   go("overview");
-  console.log("[admin] enterDashboard() fully complete");
 }
 
 function toggleTheme() {

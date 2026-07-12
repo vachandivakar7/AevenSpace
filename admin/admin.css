@@ -28,6 +28,11 @@ input, select, textarea { font: inherit; color: var(--ink); }
 
 /* ── gate ── */
 #gate { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 100; padding: 1.5rem; }
+/* CRITICAL: our explicit display values above beat the browser's built-in
+   [hidden] { display:none } rule (ID selector > UA attribute rule), so the
+   `hidden` attribute silently did nothing — the gate overlay stayed covering
+   the fully-loaded dashboard forever. Restore hidden's meaning explicitly. */
+#gate[hidden], #shell[hidden] { display: none !important; }
 .gate-card { width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--sh-md); padding: 2.2rem 2rem; text-align: center; }
 .gate-logo { width: 44px; height: 44px; object-fit: contain; margin-bottom: 0.9rem; }
 .gate-card h1 { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 0.35rem; }
