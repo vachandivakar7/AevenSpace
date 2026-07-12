@@ -136,6 +136,24 @@ tbody tr:last-child td { border-bottom: none; }
 .bar-row .br-fill { height: 100%; border-radius: 4px; background: var(--blue); transition: width 0.6s var(--ease); }
 .bar-row .br-val { width: 46px; text-align: right; font-variant-numeric: tabular-nums; color: var(--mut); font-size: 0.74rem; }
 
+/* funnel */
+.funnel { display: flex; flex-direction: column; gap: 0.9rem; }
+.funnel-step { }
+.funnel-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.3rem; }
+.funnel-label { font-size: 0.82rem; font-weight: 500; color: var(--ink); }
+.funnel-val { font-size: 0.76rem; color: var(--mut); font-variant-numeric: tabular-nums; }
+.funnel-track { height: 26px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+.funnel-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--blue), color-mix(in srgb, var(--blue) 70%, var(--violet))); transition: width 0.7s var(--ease); min-width: 2px; }
+.funnel-drop { font-size: 0.7rem; color: var(--amber); margin-top: 0.25rem; }
+
+/* mini ranked user list */
+.mini-list { display: flex; flex-direction: column; gap: 0.15rem; }
+.mini-row { display: flex; align-items: center; gap: 0.55rem; padding: 0.4rem 0.35rem; border-radius: var(--r-sm); cursor: pointer; transition: background 0.12s; }
+.mini-row:hover { background: var(--panel-2); }
+.mini-rank { width: 16px; text-align: center; font-size: 0.72rem; font-weight: 600; color: var(--mut-2); flex-shrink: 0; }
+.mini-name { flex: 1; min-width: 0; font-size: 0.82rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-val { font-size: 0.74rem; color: var(--mut); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+
 /* drawer (user detail) */
 .drawer-veil { position: fixed; inset: 0; background: rgba(0,0,0,0.32); z-index: 60; opacity: 0; transition: opacity 0.25s; }
 .drawer-veil.on { opacity: 1; }

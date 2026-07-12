@@ -185,6 +185,7 @@ const PAGES = [
   { sep: "Insights" },
   { id: "overview", label: "Overview", icon: "◈" },
   { id: "analytics", label: "Analytics", icon: "◔" },
+  { id: "engagement", label: "Engagement", icon: "◉" },
   { id: "ai", label: "AI Analytics", icon: "✦" },
   { id: "courses", label: "Courses", icon: "▤" },
   { id: "wellness", label: "Wellness", icon: "♡" },
@@ -299,10 +300,45 @@ function normalizeUser(uid, S) {
   const convos = S.convos || [];
   const integrations = S.integrations || {};
 
+  const today = todayStr();
   const activeDays = meta.activeDays ? Object.keys(meta.activeDays) : [];
   const doneCount = assignments.filter((a) => a.status === "done").length;
   const aiMsgs = convos.reduce((s, c) => s + (c.messages?.length || 0), 0);
   const studyMin = sessions.reduce((s, x) => s + (x.minutes || x.mins || 0), 0);
+
+  // academic depth
+  const byType = {};
+  assignments.forEach((a) => { const t = a.type || "assignment"; byType[t] = (byType[t] || 0) + 1; });
+  const overdue = assignments.filter((a) => a.status !== "done" && a.due && a.due < today).length;
+  const dueUpcoming = assignments.filter((a) => a.status !== "done" && a.due && a.due >= today).length;
+  const exams = assignments.filter((a) => a.type === "exam").length;
+  const highPrio = assignments.filter((a) => a.priority === "high").length;
+
+  // engagement funnel milestones (each is a boolean the user reached)
+  const usedAI = convos.length > 0;
+  const addedCourse = courses.length > 0;
+  const usedFocus = sessions.length > 0;
+  const checkedIn = checkins.length > 0;
+  const hasIntegration = Object.keys(integrations).some((k) => integrations[k]?.connected);
+
+  // days-to-first-action: from account creation to first recorded activity
+  const firstActiveDay = activeDays.length ? activeDays.slice().sort()[0] : null;
+  const daysToActive = (meta.createdAt && firstActiveDay)
+    ? Math.max(0, Math.round((new Date(firstActiveDay + "T00:00:00").getTime() - meta.createdAt) / 86400e3))
+    : null;
+
+  // wellness aggregates from THIS user's checkins
+  const ckAvg = (k) => checkins.length ? checkins.reduce((s, c) => s + (c[k] || 0), 0) / checkins.length : null;
+  const avgMood = ckAvg("mood"), avgStress = ckAvg("stress"), avgEnergy = ckAvg("energy");
+  // burnout risk heuristic: high stress + low mood + still grinding study time
+  const burnoutRisk = (avgStress != null && avgStress >= 3.5 && avgMood != null && avgMood <= 2.5);
+
+  // busiest hour (from assignment times + activity — rough signal from checkin/session dates isn't hour-precise; use assignment 'time')
+  const hours = {};
+  assignments.forEach((a) => { if (a.time) { const h = parseInt(a.time.split(":")[0], 10); if (!isNaN(h)) hours[h] = (hours[h] || 0) + 1; } });
+
+  // an engagement/activity score for ranking power users
+  const activityScore = doneCount * 3 + aiMsgs + sessions.length * 2 + checkins.length * 2 + courses.length;
 
   return {
     uid,
@@ -318,6 +354,8 @@ function normalizeUser(uid, S) {
     device: meta.device || {},
     lang: meta.lang || "",
     activeDays,
+    activeDayCount: activeDays.length,
+    daysToActive,
     // counts
     courses: courses.length,
     assignments: assignments.length,
@@ -328,12 +366,33 @@ function normalizeUser(uid, S) {
     aiConvos: convos.length,
     aiMsgs,
     checkins: checkins.length,
+    streak: S.streak || streakOf(sessions),
+    // academic depth
+    byType, overdue, dueUpcoming, exams, highPrio,
+    onTimeRate: (doneCount + overdue) > 0 ? doneCount / (doneCount + overdue) : null,
+    hours,
+    // funnel
+    usedAI, addedCourse, usedFocus, checkedIn, hasIntegration,
+    // wellness
+    avgMood, avgStress, avgEnergy, burnoutRisk,
+    // ranking
+    activityScore,
     // integrations
     integrations: Object.keys(integrations).filter((k) => integrations[k]?.connected),
     // wellness snapshot
     lastCheckin: checkins[checkins.length - 1] || null,
     _raw: S,
   };
+}
+
+/* derive a simple current study streak from session dates (consecutive days
+ * up to today), for stores that don't carry an explicit streak field. */
+function streakOf(sessions) {
+  if (!sessions?.length) return 0;
+  const days = new Set(sessions.map((s) => s.date).filter(Boolean));
+  let n = 0;
+  for (let i = 0; i < 365; i++) { const d = dayStr(-i); if (days.has(d)) n++; else if (i > 0) break; }
+  return n;
 }
 
 /* ══════════════ AGGREGATE STATS ══════════════ */
@@ -377,7 +436,53 @@ function stats() {
     avgCompletion: completionPool.length ? completionPool.reduce((s, u) => s + u.completionRate, 0) / completionPool.length : null,
     avgCheckins: avg((u) => u.checkins),
     avgConvoLen: (() => { const pool = USERS.filter((u) => u.aiConvos); return pool.length ? pool.reduce((s, u) => s + u.aiMsgs, 0) / pool.reduce((s, u) => s + u.aiConvos, 0) : null; })(),
+    // ── growth & engagement depth ──
+    stickiness: active(30) ? active(1) / active(30) : null, // DAU/MAU
+    signupsPrev7: USERS.filter((u) => u.createdAt && now - u.createdAt >= 7 * 86400e3 && now - u.createdAt < 14 * 86400e3).length,
+    activeToday: active(1),
+    // week-over-week growth of active users
+    wowGrowth: (() => {
+      const thisWk = active(7);
+      const prevWk = USERS.filter((u) => u.lastActive && now - u.lastActive >= 7 * 86400e3 && now - u.lastActive < 14 * 86400e3).length;
+      return prevWk ? (thisWk - prevWk) / prevWk : null;
+    })(),
+    // avg days from signup to first action
+    avgDaysToActive: (() => { const pool = USERS.filter((u) => u.daysToActive != null); return pool.length ? pool.reduce((s, u) => s + u.daysToActive, 0) / pool.length : null; })(),
+    // single-session / bounce: onboarded but only ever active 1 day
+    singleSession: USERS.filter((u) => u.activeDayCount === 1).length,
+    // at-risk: was active but now going quiet (last active 7–14d ago)
+    atRisk: USERS.filter((u) => u.lastActive && now - u.lastActive >= 7 * 86400e3 && now - u.lastActive < 14 * 86400e3).length,
+    // academic
+    totalOverdue: sum((u) => u.overdue),
+    totalExams: sum((u) => u.exams),
+    onTimeRate: (() => { const pool = USERS.filter((u) => u.onTimeRate != null); return pool.length ? pool.reduce((s, u) => s + u.onTimeRate, 0) / pool.length : null; })(),
+    // wellness
+    burnoutRisk: USERS.filter((u) => u.burnoutRisk).length,
+    avgMoodAll: (() => { const pool = USERS.filter((u) => u.avgMood != null); return pool.length ? pool.reduce((s, u) => s + u.avgMood, 0) / pool.length : null; })(),
+    avgStressAll: (() => { const pool = USERS.filter((u) => u.avgStress != null); return pool.length ? pool.reduce((s, u) => s + u.avgStress, 0) / pool.length : null; })(),
   };
+}
+
+/* onboarding/adoption funnel — each step is a count of users who reached it */
+function funnel() {
+  const total = USERS.length || 1;
+  const steps = [
+    { label: "Signed up", n: USERS.length },
+    { label: "Completed onboarding", n: USERS.filter((u) => u.onboarded).length },
+    { label: "Added a course", n: USERS.filter((u) => u.addedCourse).length },
+    { label: "Used Aeven AI", n: USERS.filter((u) => u.usedAI).length },
+    { label: "Ran a focus session", n: USERS.filter((u) => u.usedFocus).length },
+    { label: "Did a wellness check-in", n: USERS.filter((u) => u.checkedIn).length },
+  ];
+  return steps.map((s) => ({ ...s, pct: s.n / total }));
+}
+
+/* signups grouped by day-of-week (0=Sun) */
+function signupsByDow() {
+  const dow = [0, 0, 0, 0, 0, 0, 0];
+  USERS.forEach((u) => { if (u.createdAt) dow[new Date(u.createdAt).getDay()]++; });
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return dow.map((v, i) => ({ label: names[i], value: v }));
 }
 
 /* active-users-per-day for the last N days, from every user's activeDays map */
@@ -406,6 +511,17 @@ function kpi(label, val, sub) {
     el("span", { class: "k-label" }, label),
     el("span", { class: "k-val" }, val),
     sub ? el("span", { class: "k-sub", html: sub }) : null);
+}
+/* a "+12% vs prev wk" style delta string with up/down coloring */
+function signed(ratio) {
+  if (ratio == null || !isFinite(ratio)) return "—";
+  const pct = (ratio * 100).toFixed(0);
+  const cls = ratio >= 0 ? "up" : "down";
+  return `<span class="${cls}">${ratio >= 0 ? "▲" : "▼"} ${Math.abs(pct)}%</span>`;
+}
+function trendSub(cur, prev, note) {
+  if (prev == null || prev === 0) return `${fmt.n(cur)} this wk`;
+  return `${signed((cur - prev) / prev)} ${note}`;
 }
 function panel(title, sub, ...body) {
   return el("div", { class: "card" },
@@ -446,6 +562,39 @@ function distribution(field, { top = 8 } = {}) {
   USERS.forEach((u) => { const v = typeof field === "function" ? field(u) : u[field]; (Array.isArray(v) ? v : [v]).forEach((x) => { if (x) counts[x] = (counts[x] || 0) + 1; }); });
   return Object.entries(counts).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, top);
 }
+/* funnel: each step a full-width bar sized by % of total, with drop-off note */
+function funnelChart(steps) {
+  const wrap = el("div", { class: "funnel" });
+  steps.forEach((s, i) => {
+    const dropFromPrev = i > 0 && steps[i - 1].n ? 1 - s.n / steps[i - 1].n : 0;
+    wrap.append(el("div", { class: "funnel-step" },
+      el("div", { class: "funnel-head" },
+        el("span", { class: "funnel-label" }, s.label),
+        el("span", { class: "funnel-val" }, `${fmt.n(s.n)} · ${fmt.pct(s.pct)}`)),
+      el("div", { class: "funnel-track" }, el("div", { class: "funnel-fill", style: `width:${(s.pct * 100).toFixed(1)}%` })),
+      i > 0 && dropFromPrev > 0.001
+        ? el("div", { class: "funnel-drop" }, `↓ ${fmt.pct(dropFromPrev)} drop-off from previous step`)
+        : null));
+  });
+  return wrap;
+}
+/* horizontal mini bar chart (SVG columns) for day-of-week / hour distributions */
+function columnChart(rows, { color = "var(--blue)", height = 130 } = {}) {
+  const W = 560, H = height, pad = 22, n = rows.length;
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  const bw = (W - pad * 2) / n * 0.6;
+  const gap = (W - pad * 2) / n;
+  let bars = "", labels = "";
+  rows.forEach((r, i) => {
+    const bh = (r.value / max) * (H - pad * 2);
+    const x = pad + i * gap + (gap - bw) / 2;
+    const yy = H - pad - bh;
+    bars += `<rect x="${x}" y="${yy}" width="${bw}" height="${bh}" rx="3" fill="${color}"/>`;
+    bars += `<text x="${x + bw / 2}" y="${yy - 4}" text-anchor="middle" font-size="9">${r.value}</text>`;
+    labels += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${r.label}</text>`;
+  });
+  return el("div", { html: `<svg viewBox="0 0 ${W} ${H}" class="chart" preserveAspectRatio="none" style="height:${H}px">${bars}${labels}</svg>` });
+}
 
 /* ══════════════ PAGES ══════════════ */
 const RENDER = {};
@@ -461,10 +610,15 @@ RENDER.overview = (page) => {
       kpi("Active this week", fmt.n(s.wau), "WAU"),
       kpi("Active this month", fmt.n(s.mau), "MAU")),
     el("div", { class: "grid c4", style: "margin-top:0.9rem" },
-      kpi("New signups · 30d", fmt.n(s.signups30)),
+      kpi("New signups · 30d", fmt.n(s.signups30), trendSub(s.signups7, s.signupsPrev7, "vs prev wk")),
       kpi("Returning users", fmt.n(s.returning)),
       kpi("Retention", fmt.pct(s.retention), "active ≤7d of 8–30d cohort"),
       kpi("Churn rate", fmt.pct(s.churn), "idle &gt;30d")),
+    el("div", { class: "grid c4", style: "margin-top:0.9rem" },
+      kpi("Stickiness", fmt.pct(s.stickiness), "DAU / MAU"),
+      kpi("WoW active growth", s.wowGrowth == null ? "—" : signed(s.wowGrowth), "vs previous week"),
+      kpi("At-risk users", fmt.n(s.atRisk), "active, now going quiet"),
+      kpi("Avg days to first use", s.avgDaysToActive == null ? "—" : s.avgDaysToActive.toFixed(1) + "d")),
     el("div", { class: "section-t" }, "Product"),
     el("div", { class: "grid c4" },
       kpi("Courses connected", fmt.n(s.courses)),
@@ -510,6 +664,58 @@ RENDER.analytics = (page) => {
       "Traffic sources, bounce rate, and countries need a client-side analytics SDK (e.g. Plausible/GA) — this dashboard reports only first-party product data stored in Firestore."));
 };
 
+RENDER.engagement = (page) => {
+  const s = stats();
+  const now = Date.now();
+  // power users: top 8 by activity score
+  const power = USERS.slice().sort((a, b) => b.activityScore - a.activityScore).slice(0, 8)
+    .filter((u) => u.activityScore > 0);
+  // at-risk list: active 7–14d ago, sorted by how recently
+  const atRisk = USERS.filter((u) => u.lastActive && now - u.lastActive >= 7 * 86400e3 && now - u.lastActive < 14 * 86400e3)
+    .sort((a, b) => b.lastActive - a.lastActive).slice(0, 8);
+  // streak leaderboard
+  const streaks = USERS.filter((u) => u.streak > 0).sort((a, b) => b.streak - a.streak).slice(0, 8);
+
+  page.append(
+    el("div", { class: "grid c4" },
+      kpi("Onboarding completion", fmt.pct(USERS.length ? USERS.filter((u) => u.onboarded).length / USERS.length : null)),
+      kpi("Single-session users", fmt.n(s.singleSession), "active only 1 day"),
+      kpi("At-risk", fmt.n(s.atRisk), "active, now quiet 7–14d"),
+      kpi("Avg active days / user", (() => { const p = USERS.filter((u) => u.activeDayCount); return p.length ? (p.reduce((a, u) => a + u.activeDayCount, 0) / p.length).toFixed(1) : "—"; })())),
+    el("div", { class: "section-t" }, "Adoption funnel"),
+    panel("Onboarding & feature funnel", "share of all users who reached each step", funnelChart(funnel())),
+    el("div", { class: "grid c2", style: "margin-top:1.4rem" },
+      panel("Feature adoption", "% of all users", barList([
+        { label: "Onboarded", value: USERS.filter((u) => u.onboarded).length },
+        { label: "Added a course", value: USERS.filter((u) => u.addedCourse).length },
+        { label: "Used Aeven AI", value: USERS.filter((u) => u.usedAI).length },
+        { label: "Focus sessions", value: USERS.filter((u) => u.usedFocus).length },
+        { label: "Wellness check-in", value: USERS.filter((u) => u.checkedIn).length },
+        { label: "Connected an integration", value: USERS.filter((u) => u.hasIntegration).length },
+      ].sort((a, b) => b.value - a.value), { color: "var(--green)" })),
+      panel("Signups by day of week", "when people join", columnChart(signupsByDow(), { color: "var(--violet)" }))),
+    el("div", { class: "grid c3", style: "margin-top:1.4rem" },
+      panel("Power users", "top by activity", miniUserList(power, (u) => `${u.activityScore} pts`)),
+      panel("Streak leaders", "current study streak", miniUserList(streaks, (u) => `${u.streak}d`)),
+      panel("At-risk", "reach out?", miniUserList(atRisk, (u) => fmt.ago(u.lastActive)))));
+};
+
+/* compact ranked user list for the engagement panels */
+function miniUserList(users, valueFn) {
+  const wrap = el("div", { class: "mini-list" });
+  if (!users.length) { wrap.append(el("div", { class: "empty-note" }, "No users yet.")); return wrap; }
+  users.forEach((u, i) => {
+    const row = el("div", { class: "mini-row" },
+      el("span", { class: "mini-rank" }, `${i + 1}`),
+      el("span", { class: "avatar-sm", style: u.avatar ? `background-image:url(${u.avatar})` : "" }, u.avatar ? "" : (u.name[0] || "?").toUpperCase()),
+      el("span", { class: "mini-name" }, u.name),
+      el("span", { class: "mini-val" }, valueFn(u)));
+    row.addEventListener("click", () => openUser(u, () => {}));
+    wrap.append(row);
+  });
+  return wrap;
+}
+
 RENDER.ai = (page) => {
   const s = stats();
   const est = s.aiMsgs * 700 / 1e6 * 0.6; // ~700 tok/msg, blended $0.60/M — rough
@@ -533,29 +739,58 @@ RENDER.ai = (page) => {
       kpi("Fallback engine", "Local", "offline replies")),
     el("div", { class: "grid c2", style: "margin-top:1.4rem" },
       panel("Common prompt keywords", "from first message of each chat", barList(topWords, { color: "var(--violet)" })),
+      panel("AI usage per user", "how heavily individuals use it", barList([
+        { label: "Never used", value: USERS.filter((u) => !u.aiConvos).length },
+        { label: "1–5 msgs", value: USERS.filter((u) => u.aiMsgs >= 1 && u.aiMsgs <= 5).length },
+        { label: "6–20 msgs", value: USERS.filter((u) => u.aiMsgs > 5 && u.aiMsgs <= 20).length },
+        { label: "21–50 msgs", value: USERS.filter((u) => u.aiMsgs > 20 && u.aiMsgs <= 50).length },
+        { label: "50+ msgs", value: USERS.filter((u) => u.aiMsgs > 50).length },
+      ], { color: "var(--blue)" }))),
+    el("div", { class: "grid c2", style: "margin-top:1.4rem" },
+      panel("Top AI users", "most messages sent", miniUserList(
+        USERS.filter((u) => u.aiMsgs).sort((a, b) => b.aiMsgs - a.aiMsgs).slice(0, 8), (u) => `${fmt.n(u.aiMsgs)} msgs`)),
       panel("Notes", null,
         el("p", { style: "font-size:0.82rem;color:var(--mut);line-height:1.7" },
           "Response time, per-request token counts, error rates and live rate-limit headroom aren't stored client-side — surfacing them accurately needs a small logging proxy in front of Groq (also the right place to move the API key off the client). Cost above is a heuristic from message counts."))));
 };
 
 RENDER.courses = (page) => {
+  const s = stats();
+  // assignment type distribution across all users
+  const typeCounts = {};
+  USERS.forEach((u) => Object.entries(u.byType || {}).forEach(([t, n]) => { typeCounts[t] = (typeCounts[t] || 0) + n; }));
+  const typeRows = Object.entries(typeCounts).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+  const withAssign = USERS.filter((u) => u.assignments);
   page.append(
     el("div", { class: "grid c4" },
-      kpi("Total courses", fmt.n(stats().courses)),
-      kpi("Total assignments", fmt.n(stats().assignments)),
-      kpi("Canvas users", fmt.n(stats().canvas)),
-      kpi("Classroom users", fmt.n(stats().classroom))),
+      kpi("Total courses", fmt.n(s.courses)),
+      kpi("Total assignments", fmt.n(s.assignments)),
+      kpi("Avg course load", withAssign.length ? (s.assignments / withAssign.length).toFixed(1) + " / user" : "—"),
+      kpi("Total exams tracked", fmt.n(s.totalExams))),
+    el("div", { class: "grid c4", style: "margin-top:0.9rem" },
+      kpi("On-time completion", fmt.pct(s.onTimeRate), "done vs done+overdue"),
+      kpi("Currently overdue", fmt.n(s.totalOverdue), "across all users"),
+      kpi("Canvas users", fmt.n(s.canvas)),
+      kpi("Classroom users", fmt.n(s.classroom))),
     el("div", { class: "grid c2", style: "margin-top:1.4rem" },
-      panel("Top schools", "by connected students", barList(distribution("school", { top: 10 }), { color: "var(--blue)" })),
+      panel("Assignment types", "across all students", barList(typeRows, { color: "var(--violet)" })),
       panel("Integrations", "connected accounts", barList([
-        { label: "Canvas", value: stats().canvas, color: "#E2373B" },
-        { label: "Google Classroom", value: stats().classroom, color: "#1A73E8" },
-        { label: "Calendar (.ics)", value: stats().ics, color: "var(--green)" },
-        { label: "Todoist", value: stats().todoist, color: "#E44332" },
+        { label: "Canvas", value: s.canvas, color: "#E2373B" },
+        { label: "Google Classroom", value: s.classroom, color: "#1A73E8" },
+        { label: "Calendar (.ics)", value: s.ics, color: "var(--green)" },
+        { label: "Todoist", value: s.todoist, color: "#E44332" },
       ].sort((a, b) => b.value - a.value)))),
     el("div", { class: "grid c2", style: "margin-top:1.4rem" },
+      panel("Top schools", "by connected students", barList(distribution("school", { top: 10 }), { color: "var(--blue)" })),
+      panel("Grades / years", null, barList(distribution("grade", { top: 8 })))),
+    el("div", { class: "grid c2", style: "margin-top:1.4rem" },
       panel("Most common courses", "across all students", barList(distribution((u) => (u._raw.courses || []).map((c) => c.name), { top: 12 }), { color: "var(--amber)" })),
-      panel("Grades / years", null, barList(distribution("grade", { top: 8 })))));
+      panel("Completion distribution", "how much users finish", barList([
+        { label: "0% done", value: USERS.filter((u) => u.completionRate === 0).length },
+        { label: "1–49%", value: USERS.filter((u) => u.completionRate > 0 && u.completionRate < 0.5).length },
+        { label: "50–99%", value: USERS.filter((u) => u.completionRate >= 0.5 && u.completionRate < 1).length },
+        { label: "100% done", value: USERS.filter((u) => u.completionRate === 1).length },
+      ], { color: "var(--green)" }))));
 };
 
 RENDER.wellness = (page) => {
@@ -567,22 +802,30 @@ RENDER.wellness = (page) => {
     if (!c.date) return; (byDay[c.date] = byDay[c.date] || []).push(c);
   }));
   const trend = (k) => { const out = []; for (let i = 13; i >= 0; i--) { const ds = dayStr(-i); const arr = byDay[ds] || []; out.push({ day: ds, count: arr.length ? arr.reduce((s, c) => s + (c[k] || 0), 0) / arr.length : 0 }); } return out; };
+  const s = stats();
+  const burnout = USERS.filter((u) => u.burnoutRisk).sort((a, b) => (b.avgStress || 0) - (a.avgStress || 0));
   page.append(
     el("div", { class: "grid c4" },
       kpi("Users checking in", fmt.n(withCk.length)),
-      kpi("Total check-ins", fmt.n(stats().checkins)),
-      kpi("Avg mood", avgOf("mood") ? avgOf("mood").toFixed(1) + " / 5" : "—"),
-      kpi("Avg energy", avgOf("energy") ? avgOf("energy").toFixed(1) + " / 5" : "—")),
+      kpi("Total check-ins", fmt.n(s.checkins)),
+      kpi("Avg mood (all)", s.avgMoodAll ? s.avgMoodAll.toFixed(1) + " / 5" : "—"),
+      kpi("Avg stress (all)", s.avgStressAll ? s.avgStressAll.toFixed(1) + " / 5" : "—")),
+    el("div", { class: "grid c4", style: "margin-top:0.9rem" },
+      kpi("Burnout-risk users", fmt.n(s.burnoutRisk), "high stress + low mood"),
+      kpi("Avg energy", avgOf("energy") ? avgOf("energy").toFixed(1) + " / 5" : "—"),
+      kpi("Check-in rate", fmt.pct(USERS.length ? withCk.length / USERS.length : null), "of all users"),
+      kpi("Avg check-ins / user", s.avgCheckins ? s.avgCheckins.toFixed(1) : "—")),
     el("div", { class: "grid c2", style: "margin-top:1.4rem" },
       panel("Mood trend", "14-day average", lineChart(trend("mood"), { color: "var(--green)", height: 140 })),
       panel("Stress trend", "14-day average", lineChart(trend("stress"), { color: "var(--amber)", height: 140 }))),
-    el("div", { style: "margin-top:1.4rem" },
-      panel("Engagement", "check-ins per user", barList([
+    el("div", { class: "grid c2", style: "margin-top:1.4rem" },
+      panel("Check-in engagement", "check-ins per user", barList([
         { label: "0 check-ins", value: USERS.filter((u) => !u.checkins).length },
         { label: "1–4", value: USERS.filter((u) => u.checkins >= 1 && u.checkins < 5).length },
         { label: "5–14", value: USERS.filter((u) => u.checkins >= 5 && u.checkins < 15).length },
         { label: "15+", value: USERS.filter((u) => u.checkins >= 15).length },
-      ]))));
+      ])),
+      panel("Burnout watchlist", "high stress + low mood", miniUserList(burnout.slice(0, 8), (u) => `stress ${u.avgStress?.toFixed(1)} · mood ${u.avgMood?.toFixed(1)}`))));
 };
 
 /* ── USERS: searchable, filterable, paginated table + detail drawer ── */
