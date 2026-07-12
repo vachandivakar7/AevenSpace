@@ -6,7 +6,7 @@ import { initSession, signOutUser } from "./session.js";
 import { stampUsage, enforceRemoteFlags } from "./appFlags.js";
 import { pageVines, pageSketches, pageGrass, mountCornerSky } from "./decor.js";
 import { mountAevenBubble, unmountAevenBubble } from "./aevenBubble.js";
-import { showOnboarding } from "./onboarding.js";
+import { showOnboarding, showAddCoursesPrompt } from "./onboarding.js";
 import { showTour } from "./tour.js";
 import { showDailyCheckin } from "./dailyCheckin.js";
 import { onTick, toggle } from "./timer.js";
@@ -309,6 +309,7 @@ async function boot() {
       if (!demoMode && sess.user && !S.profile.onboarded) {
         await showOnboarding();
         await showTour(); // product walkthrough right after the survey
+        await showAddCoursesPrompt(); // nudge them to add their real classes
       }
       // Returning first-timers who saw onboarding but not the tour (e.g. it was
       // added later) still get it once.

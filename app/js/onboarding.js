@@ -174,3 +174,33 @@ export function showOnboarding() {
     render();
   });
 }
+
+/** First-run nudge to add real courses, shown once after onboarding + tour.
+ *  Offers browsing the catalog or adding a course manually. Resolves when the
+ *  user picks an action or dismisses. Reuses the .ob-overlay styling. */
+export function showAddCoursesPrompt() {
+  return new Promise((resolve) => {
+    const name = (S.profile.name || "").trim().split(/\s+/)[0] || "there";
+    const root = h("div", { class: "ob-overlay" });
+    const card = h("div", { class: "ob-card", style: "text-align:center" });
+    root.append(card);
+    document.body.append(root);
+    requestAnimationFrame(() => root.classList.add("on"));
+
+    const done = (hash) => {
+      root.classList.remove("on");
+      setTimeout(() => root.remove(), 260);
+      if (hash) location.hash = hash;
+      resolve();
+    };
+
+    card.append(
+      h("div", { class: "ac-icon" }, iconEl("book", 26)),
+      h("h2", { class: "ob-title" }, `Add your classes, ${name}`),
+      h("p", { class: "ob-sub" }, "Add the courses you're taking and everything else falls into place — assignments, deadlines, grades, and study plans all organize around them."),
+      h("div", { class: "ac-actions" },
+        h("button", { class: "btn primary", onClick: () => done("#/learning/catalog") }, iconEl("grid", 15), "Browse course catalog"),
+        h("button", { class: "btn", onClick: () => done("#/course-edit") }, iconEl("plus", 15), "Add one manually")),
+      h("button", { class: "ob-skip", style: "margin-top:1rem", onClick: () => done(null) }, "Maybe later"));
+  });
+}
