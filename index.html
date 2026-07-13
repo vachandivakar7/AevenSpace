@@ -291,46 +291,117 @@ input, select, textarea { font-family: 'Inter', sans-serif; }
 .glass-nav {
     position: fixed; top: 0; width: 100%;
     height: var(--nav-height);
-    background: rgba(247,247,244,0.80);
+    background: rgba(247,247,244,0.72);
     backdrop-filter: blur(22px) saturate(1.6);
     -webkit-backdrop-filter: blur(22px) saturate(1.6);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid transparent;
     z-index: 100;
-    transition: background var(--transition), box-shadow var(--transition);
+    transition: background var(--transition), box-shadow var(--transition), border-color var(--transition);
 }
 .glass-nav.scrolled {
-    background: rgba(247,247,244,0.96);
-    box-shadow: var(--shadow-sm);
+    background: rgba(247,247,244,0.94);
+    border-bottom-color: var(--border);
+    box-shadow: 0 1px 0 rgba(26,34,56,0.02), var(--shadow-xs);
 }
 .nav-content {
-    max-width: 1140px; margin: 0 auto; height: 100%;
+    max-width: 1180px; margin: 0 auto; height: 100%;
     display: flex; justify-content: space-between; align-items: center;
     padding: 0 2rem;
 }
 .logo {
-    font-weight: 700; font-size: 1.1rem; letter-spacing: -0.4px;
-    color: var(--ink); display: flex; align-items: center; gap: 0.5rem;
+    font-weight: 700; font-size: 1.05rem; letter-spacing: -0.3px;
+    color: var(--ink); display: flex; align-items: center; gap: 0.55rem;
 }
 .logo-mark {
-    width: 30px; height: 30px;
+    width: 28px; height: 28px;
     background: url("assets/aeven-logo-greenorange.png") center/contain no-repeat;
     display: inline-block; flex-shrink: 0;
+    filter: drop-shadow(0 1px 2px rgba(26,34,56,0.1));
+    transition: transform var(--transition);
 }
-.nav-links { display: flex; gap: 0.15rem; }
+.logo:hover .logo-mark { transform: scale(1.06) rotate(-3deg); }
+
+/* Pill-shaped nav rail: links float inside one soft frosted capsule so the
+   bar reads as a single considered object rather than loose header text. */
+.nav-links {
+    display: flex; gap: 0.1rem;
+    padding: 0.3rem; border-radius: var(--radius-pill);
+    background: rgba(26,34,56,0.035);
+    border: 1px solid rgba(26,34,56,0.05);
+}
 .nav-links a {
-    color: var(--slate); font-size: 0.88rem; font-weight: 500;
-    padding: 0.4rem 0.85rem; border-radius: var(--radius-pill);
-    transition: color var(--transition), background var(--transition);
+    position: relative;
+    color: var(--slate); font-size: 0.84rem; font-weight: 600;
+    padding: 0.44rem 0.95rem; border-radius: var(--radius-pill);
+    transition: color var(--transition);
 }
-.nav-links a:hover { color: var(--ink); background: rgba(26,34,56,0.05); }
+.nav-links a::before {
+    content: '';
+    position: absolute; inset: 0; border-radius: inherit;
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+    opacity: 0; transform: scale(0.9);
+    transition: opacity var(--transition), transform var(--transition);
+    z-index: -1;
+}
+.nav-links a:hover { color: var(--ink); }
+.nav-links a:hover::before { opacity: 0.7; transform: scale(1); }
+.nav-links a.active { color: var(--ink); }
+.nav-links a.active::before { opacity: 1; transform: scale(1); }
+
+.nav-right { display: flex; align-items: center; gap: 0.7rem; }
 .nav-cta {
+    display: inline-flex; align-items: center; gap: 0.4rem;
     background: var(--ink); color: var(--paper); border: none;
-    padding: 0.5rem 1.2rem; border-radius: var(--radius-pill);
-    font-size: 0.86rem; font-weight: 600;
-    transition: background var(--transition), box-shadow var(--transition);
+    padding: 0.55rem 1.3rem; border-radius: var(--radius-pill);
+    font-size: 0.84rem; font-weight: 600;
+    transition: background var(--transition), box-shadow var(--transition), transform var(--transition);
     font-family: var(--font-display);
 }
-.nav-cta:hover { background: var(--sky-deep); box-shadow: 0 6px 20px rgba(155,203,75,0.35); }
+.nav-cta svg { opacity: 0.7; transition: transform var(--transition); }
+.nav-cta:hover { background: var(--sky-deep); box-shadow: 0 6px 20px rgba(155,203,75,0.32); }
+.nav-cta:hover svg { transform: translateX(2px); opacity: 1; }
+
+/* Mobile menu toggle — hidden on desktop, becomes the only way to reach the
+   nav links once the pill rail collapses below 640px. */
+.nav-burger {
+    display: none; width: 38px; height: 38px; border-radius: var(--radius-pill);
+    align-items: center; justify-content: center;
+    background: transparent; border: 1px solid var(--border-strong);
+    color: var(--ink); flex-shrink: 0;
+}
+.nav-burger span, .nav-burger span::before, .nav-burger span::after {
+    content: ''; display: block; width: 15px; height: 1.6px; background: currentColor;
+    border-radius: 2px; position: relative; transition: transform 0.28s var(--ease-out-smooth), opacity 0.2s;
+}
+.nav-burger span::before { position: absolute; top: -5px; left: 0; }
+.nav-burger span::after { position: absolute; top: 5px; left: 0; }
+.glass-nav.menu-open .nav-burger span { background: transparent; }
+.glass-nav.menu-open .nav-burger span::before { transform: translateY(5px) rotate(45deg); }
+.glass-nav.menu-open .nav-burger span::after { transform: translateY(-5px) rotate(-45deg); }
+
+/* Mobile drop panel: the same links, presented as one clean sheet */
+.nav-mobile-panel {
+    display: none;
+    position: fixed; top: var(--nav-height); left: 0.7rem; right: 0.7rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow-lg);
+    padding: 0.6rem; z-index: 99;
+    opacity: 0; transform: translateY(-8px);
+    pointer-events: none;
+    transition: opacity 0.22s var(--ease-out-smooth), transform 0.22s var(--ease-out-smooth);
+}
+.glass-nav.menu-open .nav-mobile-panel { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.nav-mobile-panel a {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.85rem 1rem; border-radius: var(--radius-sm);
+    color: var(--ink-soft); font-size: 0.95rem; font-weight: 600;
+    transition: background var(--transition), color var(--transition);
+}
+.nav-mobile-panel a:hover, .nav-mobile-panel a.active { background: var(--paper-2); color: var(--ink); }
+.nav-mobile-panel a svg { opacity: 0.35; }
+.nav-mobile-cta { margin: 0.4rem 0.3rem 0.2rem; }
+.nav-mobile-cta .nav-cta { width: 100%; justify-content: center; }
 
 /* ─── Buttons ────────────────────────────────────────── */
 .btn-primary {
@@ -1128,6 +1199,8 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
     .hero-h1 { letter-spacing: 0.5px; }
     .cta-form { flex-direction: column; }
     .nav-links { display: none; }
+    .nav-burger { display: flex; }
+    .nav-mobile-panel { display: block; }
     .footer-bottom { flex-direction: column; gap: 0.5rem; text-align: center; }
 }
 
@@ -2080,10 +2153,10 @@ body::after {
     <!-- NAV -->
     <nav class="glass-nav" id="main-nav">
         <div class="nav-content">
-            <div class="logo">
+            <a href="#hero" class="logo" id="nav-logo">
                 <span class="logo-mark"></span>
                 AevenSpace
-            </div>
+            </a>
             <div class="nav-links" id="nav-links">
                 <a href="#hero" id="nav-home" data-section="hero">Home</a>
                 <a href="/impact">Impact</a>
@@ -2091,7 +2164,23 @@ body::after {
                 <a href="/about">About us</a>
                 <a href="/faqs">FAQs</a>
             </div>
-            <a href="/auth/signin" class="nav-cta magnetic" data-magnetic>Sign In</a>
+            <div class="nav-right">
+                <a href="/auth/signin" class="nav-cta magnetic" data-magnetic>
+                    <span>Sign In</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+                <button class="nav-burger" id="nav-burger" aria-label="Open menu" aria-expanded="false"><span></span></button>
+            </div>
+        </div>
+        <div class="nav-mobile-panel" id="nav-mobile-panel">
+            <a href="#hero" data-section="hero">Home <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></a>
+            <a href="/impact">Impact <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></a>
+            <a href="/mission">Mission <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></a>
+            <a href="/about">About us <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></a>
+            <a href="/faqs">FAQs <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></a>
+            <div class="nav-mobile-cta">
+                <a href="/auth/signin" class="nav-cta">Sign In</a>
+            </div>
         </div>
     </nav>
 
@@ -3246,12 +3335,30 @@ document.addEventListener('DOMContentLoaded', () => {
     document.head.appendChild(shakeStyle);
 
     // ─────────────────────────────────────────────────────────
-    // 11. HOME NAV LINK
+    // 11. HOME NAV LINK (+ logo) + MOBILE MENU
     // ─────────────────────────────────────────────────────────
-    document.getElementById('nav-home')?.addEventListener('click', (e) => {
+    const scrollHome = (e) => {
         e.preventDefault();
         document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' });
-    });
+    };
+    document.getElementById('nav-home')?.addEventListener('click', scrollHome);
+    document.getElementById('nav-logo')?.addEventListener('click', scrollHome);
+
+    const burger = document.getElementById('nav-burger');
+    const mobilePanel = document.getElementById('nav-mobile-panel');
+    if (burger && mobilePanel && nav) {
+        const closeMenu = () => {
+            nav.classList.remove('menu-open');
+            burger.setAttribute('aria-expanded', 'false');
+        };
+        burger.addEventListener('click', () => {
+            const open = nav.classList.toggle('menu-open');
+            burger.setAttribute('aria-expanded', String(open));
+        });
+        mobilePanel.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+        window.addEventListener('scroll', closeMenu, { passive: true });
+    }
 
     // ─────────────────────────────────────────────────────────
     // 12. "See the features" button → scroll to the animated feature demos
