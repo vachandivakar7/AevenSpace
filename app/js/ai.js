@@ -506,6 +506,42 @@ export async function aevenRespond(input, activeConvoMessages = [], opts = {}) {
  * plain, warm language so the student understands why their day is shaped
  * this way. Returns "" on any failure — the caller shows a local
  * deterministic explanation instead, so the page never depends on the API. */
+
+/* ── Unit quizzes (Learn pages) ──
+ * Generates a multiple-choice quiz for a Khan Academy course unit. Returns
+ * [{q, options:[4], correct:<index>, why}] or throws — the Learn page shows
+ * a friendly error and the Khan Academy practice link as fallback. */
+export async function generateUnitQuiz(courseName, unitName, count = 5) {
+  if (!GROQ_API_KEY) throw new Error("AI is offline");
+  const prompt =
+    `Write a ${count}-question multiple-choice quiz for a high-school student studying ` +
+    `"${unitName}" in the course "${courseName}" (Khan Academy curriculum). ` +
+    `Reply with ONLY a JSON array, no prose, no markdown fences. Each item: ` +
+    `{"q":"question","options":["A","B","C","D"],"correct":<0-3>,"why":"one-sentence explanation"}. ` +
+    `Questions must test real subject knowledge (not trivia about Khan Academy), ` +
+    `increase slightly in difficulty, and have exactly one correct option.`;
+  for (const model of GROQ_MODELS) {
+    let res;
+    try {
+      res = await fetch(GROQ_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_API_KEY}` },
+        body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], temperature: 0.5, max_tokens: 1400 }),
+      });
+    } catch { continue; }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) continue;
+    const raw = data?.choices?.[0]?.message?.content?.trim() || "";
+    const jsonText = raw.replace(/^```(?:json)?\s*|\s*```$/g, "");
+    try {
+      const arr = JSON.parse(jsonText.slice(jsonText.indexOf("["), jsonText.lastIndexOf("]") + 1));
+      const clean = arr.filter((x) => x && x.q && Array.isArray(x.options) && x.options.length >= 2 && Number.isInteger(x.correct) && x.correct >= 0 && x.correct < x.options.length);
+      if (clean.length >= 3) return clean.slice(0, count);
+    } catch { /* malformed JSON — try next model */ }
+  }
+  throw new Error("Couldn't build a quiz right now");
+}
+
 export async function explainTodayPlan(slots) {
   if (!GROQ_API_KEY || !slots.length) return "";
   const lines = slots.map((s) => `${s.time} · ${s.label} (${s.mins} min, ${s.kind})`).join("\n");
