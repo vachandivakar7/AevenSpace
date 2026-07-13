@@ -126,103 +126,83 @@ function canvasConnect(rerender) {
   });
 }
 
-/* ═══════════════ Google Classroom (real browser OAuth via GIS) ═══════════════
- * Uses Google Identity Services' token client — the official way to do OAuth
- * from a pure browser app (no client secret involved). Requires a free OAuth
- * Client ID from console.cloud.google.com with this site as an authorized
- * JavaScript origin. */
-const CLASSROOM_SCOPES = "https://www.googleapis.com/auth/classroom.courses.readonly https://www.googleapis.com/auth/classroom.coursework.me.readonly";
-function loadGis() {
-  return new Promise((res, rej) => {
-    if (window.google?.accounts?.oauth2) return res();
-    const s = document.createElement("script");
-    s.src = "https://accounts.google.com/gsi/client";
-    s.onload = () => res();
-    s.onerror = () => rej(new Error("Couldn't load Google sign-in — check your connection"));
-    document.head.append(s);
-  });
-}
-async function classroomToken(clientId) {
-  await loadGis();
-  return new Promise((res, rej) => {
-    let settled = false;
-    const done = (fn, v) => { if (!settled) { settled = true; fn(v); } };
-    try {
-      const tc = window.google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: CLASSROOM_SCOPES,
-        callback: (t) => t?.access_token ? done(res, t.access_token) : done(rej, new Error(t?.error || "Google didn't return a token")),
-        error_callback: (e) => done(rej, new Error(e?.message || "Google sign-in was closed")),
-      });
-      tc.requestAccessToken();
-    } catch (e) { done(rej, e); }
-  });
-}
-async function gapi(token, url) {
-  const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-  if (r.status === 401 || r.status === 403) throw new Error("Google Classroom denied access — reconnect and approve the permissions");
-  if (!r.ok) throw new Error(`Classroom error ${r.status}`);
-  return r.json();
-}
+/* ═══════════════ Google Classroom (via Google Calendar iCal feeds) ═══════════════
+ * Google Classroom automatically publishes every class's coursework and due
+ * dates to a Google Calendar. Each of those calendars has a "Secret address
+ * in iCal format" that any student can copy in 30 seconds — no OAuth setup,
+ * no Cloud console, works for school accounts. Feeds are fetched through the
+ * same pipeline as the Calendar-feed card (direct → our /api/ics relay). */
 async function classroomSync() {
   const c = conns().classroom;
-  if (!c?.clientId) throw new Error("Classroom connection is missing its Client ID — reconnect");
-  const token = await classroomToken(c.clientId); // silent if still authorized, popup otherwise
-  const { courses = [] } = await gapi(token, "https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE&pageSize=30");
-  const today = todayISO();
-  const lists = await Promise.all(courses.map(async (course) => {
-    try {
-      const { courseWork = [] } = await gapi(token, `https://classroom.googleapis.com/v1/courses/${course.id}/courseWork?pageSize=50`);
-      return courseWork
-        .map((w) => ({
-          title: w.title,
-          course: course.name,
-          due: w.dueDate ? `${w.dueDate.year}-${String(w.dueDate.month).padStart(2, "0")}-${String(w.dueDate.day).padStart(2, "0")}` : null,
-          points: w.maxPoints,
-        }))
-        .filter((a) => !a.due || a.due >= today);
-    } catch { return []; }
+  const urls = c?.feeds || [];
+  if (!urls.length) throw new Error("Classroom connection has no calendar links — reconnect");
+  let firstErr = null;
+  const lists = await Promise.all(urls.map(async (u) => {
+    try { return icsItems(await icsFetch(u), "Google Classroom"); }
+    catch (e) { firstErr = firstErr || e; return null; }
   }));
-  return lists.flat();
+  if (lists.every((l) => l === null)) throw firstErr; // every feed failed
+  return lists.filter(Boolean).flat();
 }
 function classroomConnect(rerender) {
-  const idInp = h("input", { class: "input", placeholder: "xxxxxxxx.apps.googleusercontent.com", value: conns().classroom?.clientId || "" });
-  const btn = h("button", { class: "btn primary" }, iconEl("plus", 13), "Sign in with Google");
+  const area = h("textarea", {
+    class: "input", rows: 4,
+    placeholder: "https://calendar.google.com/calendar/ical/…/basic.ics\n(one link per class)",
+    style: "resize:vertical;min-height:84px;font-size:0.8rem",
+  });
+  area.value = (conns().classroom?.feeds || []).join("\n");
+  const btn = h("button", { class: "btn primary" }, iconEl("plus", 13), "Connect");
   btn.addEventListener("click", async () => {
-    const clientId = idInp.value.trim();
-    if (!clientId.endsWith(".apps.googleusercontent.com")) { toast("That doesn't look like an OAuth Client ID", "error"); return; }
+    const urls = [...new Set(area.value.split(/\s+/).map((u) => u.trim()).filter((u) => /^(https?|webcal):\/\//i.test(u)))];
+    if (!urls.length) { toast("Paste at least one calendar link", "error"); return; }
     btn.classList.add("loading"); btn.disabled = true;
     try {
-      const token = await classroomToken(clientId); // real consent popup
-      await gapi(token, "https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE&pageSize=1"); // verify scope works
-      setConnected("classroom", { clientId });
-      closeModal(); toast("Google Classroom connected"); rerender();
+      await icsFetch(urls[0]); // verify at least the first feed loads + parses
+      setConnected("classroom", { feeds: urls });
+      closeModal();
+      toast(`Google Classroom connected (${urls.length} calendar${urls.length === 1 ? "" : "s"}) — press Sync now`);
+      rerender();
     } catch (e) { toast(e.message, "error"); }
     finally { btn.classList.remove("loading"); btn.disabled = false; }
   });
   openModal({
     title: "Connect Google Classroom",
     body: h("div", { class: "stack", style: "gap:0.8rem" },
-      h("p", { class: "int-help" }, "One-time setup: at ", h("b", null, "console.cloud.google.com"), " create a free ", h("b", null, "OAuth Client ID"), " (type: Web application) with this site as an authorized JavaScript origin, and enable the Classroom API. Paste the Client ID below, then sign in — Google shows the real consent screen."),
-      h("div", { class: "field" }, h("label", null, "OAuth Client ID"), idInp)),
+      h("p", { class: "int-help" }, "Classroom publishes each class's coursework to Google Calendar. Open ", h("b", null, "calendar.google.com"), " → gear ", h("b", null, "Settings"), " → under “Settings for my calendars” click a ", h("b", null, "class calendar"), " → ", h("b", null, "Integrate calendar"), " → copy the ", h("b", null, "Secret address in iCal format"), ". Paste one link per class below."),
+      h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "The secret address is read-only and stays on this device — it never touches a third-party service."),
+      h("div", { class: "field" }, h("label", null, "Secret iCal address(es)"), area)),
     footer: [h("button", { class: "btn", onClick: () => closeModal() }, "Cancel"), btn],
   });
 }
 
-/* ═══════════════ Todoist (real REST v2 API, token auth) ═══════════════ */
+/* ═══════════════ Todoist (unified API v1, token auth) ═══════════════
+ * Todoist sunset REST v2 (410 Gone) — the unified /api/v1 endpoints return
+ * paginated { results, next_cursor } payloads. */
 async function todoistApi(token, path) {
   let r;
   try {
-    r = await fetch(`https://api.todoist.com/rest/v2${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    r = await fetch(`https://api.todoist.com/api/v1${path}`, { headers: { Authorization: `Bearer ${token}` } });
   } catch { throw new Error("Couldn't reach Todoist — are you online?"); }
   if (r.status === 401 || r.status === 403) throw new Error("Todoist rejected the token — copy it again from Settings → Integrations");
   if (!r.ok) throw new Error(`Todoist error ${r.status}`);
   return r.json();
 }
+// collect every page of a paginated v1 listing (safety-capped at 5 pages)
+async function todoistAll(token, path) {
+  const sep = path.includes("?") ? "&" : "?";
+  let out = [], cursor = null;
+  for (let i = 0; i < 5; i++) {
+    const page = await todoistApi(token, `${path}${sep}limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    out = out.concat(page.results || []);
+    cursor = page.next_cursor;
+    if (!cursor) break;
+  }
+  return out;
+}
 async function todoistSync() {
   const c = conns().todoist;
   if (!c?.token) throw new Error("Todoist connection is missing its token — reconnect");
-  const [tasks, projects] = await Promise.all([todoistApi(c.token, "/tasks"), todoistApi(c.token, "/projects")]);
+  const [tasks, projects] = await Promise.all([todoistAll(c.token, "/tasks"), todoistAll(c.token, "/projects")]);
   const projName = new Map(projects.map((p) => [p.id, p.name]));
   return tasks
     .filter((t) => t.due?.date)
@@ -279,11 +259,8 @@ async function fetchTimeout(url, ms) {
   finally { clearTimeout(t); }
 }
 async function icsFetch(url) {
-  // Try the feed directly first. Most LMS hosts (incl. Canvas feeds) don't
-  // send CORS headers, so when the browser blocks it we retry through a
-  // public CORS relay — read-only, but the feed URL does transit the relay.
-  // Note: some hosts (Instructure/Canvas) also block relay servers entirely,
-  // in which case the only path is downloading the file and uploading it.
+  url = url.trim().replace(/^webcal:\/\//i, "https://"); // webcal links are just https
+  // 1) Try the feed directly — free when the host sends CORS headers.
   try {
     const r = await fetchTimeout(url, 6000);
     if (!r.ok) throw new Error(`Feed error ${r.status} — check the URL`);
@@ -291,13 +268,28 @@ async function icsFetch(url) {
   } catch (e) {
     if (/Feed error/.test(e.message)) throw e; // real HTTP error, not CORS
   }
+  // 2) Our own same-origin relay (/api/ics on Vercel) — no CORS, no third
+  //    parties, and it validates the response is really a calendar.
   let text = "";
   try {
-    const r = await fetchTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`, 8000);
+    const r = await fetchTimeout(`/api/ics?url=${encodeURIComponent(url)}`, 12000);
     if (r.ok) text = await r.text();
-  } catch { /* relay slow/blocked — fall through */ }
+    else {
+      const { error } = await r.json().catch(() => ({}));
+      if (error) throw new Error(error);
+    }
+  } catch (e) {
+    if (e.message && !/aborted|fetch/i.test(e.message) && e.name !== "AbortError") throw e;
+  }
+  // 3) Public relay — only matters in local dev where /api doesn't exist.
   if (!/BEGIN:VCALENDAR/i.test(text)) {
-    throw new Error("This feed's host blocks web-app access — use \"Upload a .ics file\" instead (open the feed link in a new tab to download it)");
+    try {
+      const r = await fetchTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`, 8000);
+      if (r.ok) text = await r.text();
+    } catch { /* fall through */ }
+  }
+  if (!/BEGIN:VCALENDAR/i.test(text)) {
+    throw new Error("Couldn't load that feed — check the URL, or download the .ics file and upload it instead");
   }
   return text;
 }
@@ -357,10 +349,10 @@ function icsConnect(rerender) {
   openModal({
     title: "Connect a calendar feed",
     body: h("div", { class: "stack", style: "gap:0.8rem" },
-      h("p", { class: "int-help" }, "Works with any ", h("b", null, ".ics"), " link: Canvas (Calendar → Calendar Feed), Schoology, Moodle, Blackboard, PowerSchool, or a Google Calendar's secret iCal address. If a URL won't load, download the file and upload it."),
+      h("p", { class: "int-help" }, "Works with any ", h("b", null, ".ics"), " link: Canvas (Calendar → Calendar Feed), Schoology, Moodle, Blackboard, PowerSchool, or a Google Calendar's secret iCal address. Feeds sync live through AevenSpace's own relay."),
       h("div", { class: "field" }, h("label", null, "Feed URL"), urlInp),
       h("div", { style: "text-align:center;font-size:0.75rem;color:var(--slate-light)" }, "— or —"),
-      h("p", { class: "int-help", style: "font-size:0.78rem" }, "Some hosts (like Canvas) block web-app access to feeds. If connecting fails: ",
+      h("p", { class: "int-help", style: "font-size:0.78rem" }, "If a URL still won't load: ",
         h("a", { href: "#", style: "color:var(--acc-deep);font-weight:600", onClick: (e) => { e.preventDefault(); const u = urlInp.value.trim(); if (u) window.open(u, "_blank"); else toast("Paste the feed URL first", "error"); } }, "open the feed link"),
         " (it downloads the file), then upload it here:"),
       h("button", { class: "btn", style: "width:100%", onClick: () => file.click() }, iconEl("plus", 13), "Upload a .ics file"),
@@ -379,8 +371,9 @@ const PROVIDERS = [
   },
   {
     id: "classroom", name: "Google Classroom", tint: "#1A73E8", iconName: "grid",
-    blurb: "Real Google sign-in that imports coursework and deadlines from your active classes. Needs a free OAuth Client ID (one-time setup).",
+    blurb: "Imports coursework and due dates from your classes via each class's Google Calendar link — a 30-second copy-paste, no sign-in needed.",
     connect: classroomConnect, sync: classroomSync,
+    detail: (c) => c.feeds?.length ? `${c.feeds.length} class calendar${c.feeds.length === 1 ? "" : "s"}` : null,
   },
   {
     id: "todoist", name: "Todoist", tint: "#E44332", iconName: "checkSquare",
