@@ -1005,6 +1005,101 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 .cat-empty { padding: 2.5rem 1rem; text-align: center; }
 .cat-empty[hidden] { display: none !important; }
 .cat-empty p { font-family: var(--font-serif); color: var(--slate); font-size: 0.9rem; }
+
+/* watchable cards open the in-app Khan Academy course */
+.catc.watchable { cursor: pointer; }
+.catc-watch {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    font-size: 0.72rem; font-weight: 600;
+    color: color-mix(in srgb, var(--tint) 72%, var(--ink));
+    margin: -0.1rem 0 0.15rem;
+}
+.catc-play {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+    color: #fff; background: var(--tint);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--tint) 45%, transparent);
+    transition: transform 0.25s var(--ease-out);
+}
+.catc-play svg { margin-left: 1px; }
+.catc.watchable:hover .catc-play { transform: scale(1.15); }
+
+/* ══════════════════════════════════════════════
+   LEARN — in-app Khan Academy course player
+══════════════════════════════════════════════ */
+.learn-hero {
+    position: relative; overflow: hidden;
+    border-radius: 20px; padding: 1.6rem 1.7rem 1.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid color-mix(in srgb, var(--tint) 30%, var(--border-strong));
+    background:
+        radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--tint) 16%, transparent), transparent 55%),
+        linear-gradient(180deg, rgba(255,255,255,0.5), transparent 50%),
+        var(--surface);
+    display: flex; flex-direction: column; gap: 0.8rem;
+}
+[data-theme="space"] .learn-hero {
+    background:
+        radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--tint) 22%, transparent), transparent 55%),
+        var(--surface);
+}
+.learn-back {
+    align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    font-size: 0.78rem; font-weight: 600; color: var(--slate);
+    background: transparent; border: none; padding: 0;
+    transition: color var(--transition);
+}
+.learn-back:hover { color: var(--ink); }
+.learn-subject {
+    font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.16em;
+    text-transform: uppercase; color: color-mix(in srgb, var(--tint) 75%, var(--ink));
+}
+.learn-title { font-family: var(--font-hero); text-transform: uppercase; letter-spacing: 0.5px; font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1; color: var(--ink); margin: 0.2rem 0 0.35rem; }
+.learn-sub { font-family: var(--font-serif); font-size: 0.88rem; color: var(--slate); max-width: 40rem; line-height: 1.65; }
+.learn-hero-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.learn-units { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.learn-unit {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-size: 0.78rem; font-weight: 600; color: var(--slate);
+    padding: 0.42rem 0.9rem 0.42rem 0.5rem; border-radius: var(--radius-pill);
+    background: var(--surface); border: 1px solid var(--border-strong);
+    transition: all var(--transition);
+}
+.learn-unit-n {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    font-family: var(--font-mono); font-size: 0.66rem;
+    color: var(--slate); background: var(--paper-2);
+    transition: all var(--transition);
+}
+.learn-unit:hover { border-color: color-mix(in srgb, var(--tint) 45%, transparent); color: var(--ink); transform: translateY(-1px); }
+.learn-unit.on {
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--tint) 55%, transparent);
+    background: color-mix(in srgb, var(--tint) 10%, var(--surface));
+    box-shadow: var(--shadow-xs);
+}
+.learn-unit.on .learn-unit-n { color: #fff; background: var(--tint, var(--acc-deep)); }
+
+.learn-stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    border-radius: 18px; overflow: hidden;
+    background: #0B1020;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+}
+.learn-player { position: absolute; inset: 0; width: 100%; height: 100%; border: none; }
+
+.learn-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+.learn-tools { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.learn-credit { font-family: var(--font-serif); font-size: 0.76rem; color: var(--slate-light); line-height: 1.6; max-width: 30rem; }
+.learn-credit a { color: var(--acc-deep); font-weight: 600; }
+@media (max-width: 620px) {
+    .learn-hero { padding: 1.2rem 1.1rem; }
+    .learn-stage { border-radius: 12px; }
+}
 /* Khan help button on the course detail hero */
 .cd-khan-btn { color: #14867a; }
 [data-theme="space"] .cd-khan-btn { color: #4fd6c6; }

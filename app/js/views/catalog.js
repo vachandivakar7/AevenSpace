@@ -8,6 +8,7 @@
 import { S, Courses } from "../store.js";
 import { h, icon, iconEl, toast, pageHead } from "../ui.js";
 import { catalogForState } from "../catalog.js";
+import { learnFor } from "../learnContent.js";
 
 const LEVEL_SWATCH = ["#9BCB4B", "#6FB7E8", "#E8A33D", "#B48CE0", "#E57B9A", "#5BC9B1", "#E5744B", "#8A9BB8"];
 
@@ -24,19 +25,28 @@ function courseCard(entry, group, onAdd) {
     title: added ? "Already in your courses" : "Add to my courses",
   }, added ? iconEl("check", 14) : iconEl("plus", 14), added ? "Added" : "Add");
 
-  const card = h("div", { class: "catc", style: `--tint:${group.tint}` },
+  const hasLearn = !!learnFor(entry.name);
+  const card = h("div", { class: "catc" + (hasLearn ? " watchable" : ""), style: `--tint:${group.tint}` },
     h("span", { class: "catc-wm", html: icon(group.icon, 64) }),
     h("div", { class: "catc-top" },
       h("span", { class: "catc-subject" }, group.subject),
       entry.level === "ap" ? h("span", { class: "catc-badge ap" }, "AP") : null,
       entry.stateReq ? h("span", { class: "catc-badge state" }, "State req.") : null),
     h("div", { class: "catc-name" }, entry.name),
+    hasLearn ? h("div", { class: "catc-watch" }, h("span", { class: "catc-play", html: icon("play", 11) }), "Watch the full course here") : null,
     h("div", { class: "catc-foot" },
-      h("a", { class: "catc-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Open the matching Khan Academy course" },
-        iconEl("book", 13), "Khan Academy"),
+      hasLearn
+        ? h("a", { class: "catc-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Exercises & quizzes on khanacademy.org" }, iconEl("edit", 13), "Practice")
+        : h("a", { class: "catc-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Open the matching Khan Academy course" }, iconEl("book", 13), "Khan Academy"),
       addBtn));
 
-  if (!added) addBtn.addEventListener("click", () => onAdd(entry, addBtn));
+  if (!added) addBtn.addEventListener("click", (e) => { e.stopPropagation(); onAdd(entry, addBtn); });
+  card.querySelector(".catc-khan").addEventListener("click", (e) => e.stopPropagation());
+  if (hasLearn) {
+    card.setAttribute("role", "link");
+    card.title = `Open ${entry.name} — Khan Academy course inside AevenSpace`;
+    card.addEventListener("click", () => (location.hash = `#/learn?c=${encodeURIComponent(entry.name)}`));
+  }
   card.dataset.name = entry.name.toLowerCase();
   return card;
 }
