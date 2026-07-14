@@ -86,6 +86,10 @@ async function canvasApi(base, token, path) {
 }
 async function canvasSync() {
   const c = conns().canvas;
+  // Feed-based connection (no token) — pull everything from the Canvas
+  // Calendar Feed .ics, which lists every assignment due date across all
+  // enrolled courses. Reuses the same relay + parser as the Calendar card.
+  if (c?.feedUrl) return icsItems(await icsFetch(c.feedUrl), "Canvas");
   if (!c?.baseUrl || !c?.token) throw new Error("Canvas connection is missing its token — reconnect");
   const courses = await canvasApi(c.baseUrl, c.token, "/courses?enrollment_state=active&per_page=50");
   const today = todayISO();
@@ -100,28 +104,77 @@ async function canvasSync() {
   return lists.flat();
 }
 function canvasConnect(rerender) {
-  const urlInp = h("input", { class: "input", placeholder: "https://yourschool.instructure.com", value: conns().canvas?.baseUrl || "" });
+  /* Two ways to connect Canvas:
+   *   1. Access token  — full REST API (assignments, points, live sync)
+   *   2. Calendar feed — paste the Canvas Calendar Feed .ics link; imports
+   *      every assignment due date with no token, for schools that block
+   *      access tokens. Same pipeline as the Calendar-feed card. */
+  const existing = conns().canvas || {};
+  let mode = existing.feedUrl ? "feed" : "token"; // default to token; keep prior choice
+
+  // — token pane —
+  const urlInp = h("input", { class: "input", placeholder: "https://yourschool.instructure.com", value: existing.baseUrl || "" });
   const tokInp = h("input", { class: "input", type: "password", placeholder: "Paste your access token" });
+  const tokenPane = h("div", { class: "stack", style: "gap:0.8rem" },
+    h("p", { class: "int-help" }, "In Canvas go to ", h("b", null, "Account → Settings"), ", scroll to Approved Integrations and click ", h("b", null, "+ New Access Token"), ". Copy the token here — it stays on this device."),
+    h("div", { class: "field" }, h("label", null, "Your school's Canvas URL"), urlInp),
+    h("div", { class: "field" }, h("label", null, "Access token"), tokInp));
+
+  // — calendar-feed pane —
+  const feedInp = h("input", { class: "input", placeholder: "https://…instructure.com/feeds/calendars/….ics", value: existing.feedUrl || "" });
+  const feedPane = h("div", { class: "stack", style: "gap:0.8rem" },
+    h("p", { class: "int-help" }, "No token needed. In Canvas open ", h("b", null, "Calendar"), " (left sidebar) → scroll to the bottom-right and click ", h("b", null, "Calendar Feed"), ". Copy that link and paste it below — it includes every assignment due date across all your courses."),
+    h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "The feed link is read-only and stays on this device. It syncs live, so new assignments appear each time you press Sync."),
+    h("div", { class: "field" }, h("label", null, "Canvas Calendar Feed link"), feedInp));
+
+  // — segmented toggle between the two —
+  const seg = h("div", { class: "seg", style: "display:flex;gap:0.3rem;background:var(--acc-glow);padding:0.25rem;border-radius:10px;margin-bottom:0.2rem" });
+  const mkTab = (val, label) => {
+    const b = h("button", { class: "btn sm", type: "button", style: "flex:1;border:none" }, label);
+    const paint = () => { b.classList.toggle("primary", mode === val); };
+    b.addEventListener("click", () => {
+      mode = val;
+      tokenPane.style.display = mode === "token" ? "" : "none";
+      feedPane.style.display = mode === "feed" ? "" : "none";
+      tabs.forEach((t) => t.paint());
+    });
+    b.paint = paint;
+    return b;
+  };
+  const tabToken = mkTab("token", "Access token");
+  const tabFeed = mkTab("feed", "Calendar feed link");
+  const tabs = [tabToken, tabFeed];
+  seg.append(tabToken, tabFeed);
+  tokenPane.style.display = mode === "token" ? "" : "none";
+  feedPane.style.display = mode === "feed" ? "" : "none";
+  tabs.forEach((t) => t.paint());
+
   const btn = h("button", { class: "btn primary" }, iconEl("plus", 13), "Connect");
   btn.addEventListener("click", async () => {
-    const base = canvasBase(urlInp.value);
-    const token = tokInp.value.trim();
-    if (!base || !token) { toast("Both the Canvas URL and a token are needed", "error"); return; }
     btn.classList.add("loading"); btn.disabled = true;
     try {
-      const me = await canvasApi(base, token, "/users/self"); // verify before saving
-      setConnected("canvas", { baseUrl: base, token, account: me.name || me.login_id || "" });
-      closeModal(); toast(`Canvas connected as ${me.name || "you"}`); rerender();
+      if (mode === "feed") {
+        const url = feedInp.value.trim();
+        if (!url) { toast("Paste your Canvas Calendar Feed link", "error"); return; }
+        const items = icsItems(await icsFetch(url), "Canvas"); // verify it loads + parses
+        setConnected("canvas", { feedUrl: url, account: "" });
+        closeModal();
+        toast(items.length ? `Canvas feed connected (${items.length} upcoming) — press Sync now` : "Canvas feed connected (no upcoming assignments yet)");
+        rerender();
+      } else {
+        const base = canvasBase(urlInp.value);
+        const token = tokInp.value.trim();
+        if (!base || !token) { toast("Both the Canvas URL and a token are needed", "error"); return; }
+        const me = await canvasApi(base, token, "/users/self"); // verify before saving
+        setConnected("canvas", { baseUrl: base, token, account: me.name || me.login_id || "" });
+        closeModal(); toast(`Canvas connected as ${me.name || "you"}`); rerender();
+      }
     } catch (e) { toast(e.message, "error"); }
     finally { btn.classList.remove("loading"); btn.disabled = false; }
   });
   openModal({
     title: "Connect Canvas",
-    body: h("div", { class: "stack", style: "gap:0.8rem" },
-      h("p", { class: "int-help" }, "In Canvas go to ", h("b", null, "Account → Settings"), ", scroll to Approved Integrations and click ", h("b", null, "+ New Access Token"), ". Copy the token here — it stays on this device."),
-      h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem" }, "School blocks access tokens? Use the ", h("b", null, "Calendar feed"), " card instead — in Canvas open ", h("b", null, "Calendar → Calendar Feed"), " (bottom right) and copy that link. It includes all your assignment due dates and every student has it."),
-      h("div", { class: "field" }, h("label", null, "Your school's Canvas URL"), urlInp),
-      h("div", { class: "field" }, h("label", null, "Access token"), tokInp)),
+    body: h("div", { class: "stack", style: "gap:0.8rem" }, seg, tokenPane, feedPane),
     footer: [h("button", { class: "btn", onClick: () => closeModal() }, "Cancel"), btn],
   });
 }
@@ -365,9 +418,9 @@ function icsConnect(rerender) {
 const PROVIDERS = [
   {
     id: "canvas", name: "Canvas", tint: "#E2373B", iconName: "book",
-    blurb: "Live-sync assignments, due dates and points from your active Canvas courses using a personal access token.",
+    blurb: "Live-sync assignments, due dates and points from your active Canvas courses — with an access token, or just paste your Canvas Calendar Feed link (no token needed).",
     connect: canvasConnect, sync: canvasSync,
-    detail: (c) => c.account ? `Connected as ${c.account}` : null,
+    detail: (c) => c.account ? `Connected as ${c.account}` : (c.feedUrl ? "Connected via Calendar Feed" : (c.token ? "Connected via access token" : null)),
   },
   {
     id: "classroom", name: "Google Classroom", tint: "#1A73E8", iconName: "grid",
