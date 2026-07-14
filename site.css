@@ -316,16 +316,46 @@ button { cursor: pointer; }
     border: 1px solid rgba(206,138,36,0.5); border-radius: 2px;
 }
 
-/* ─── Team (About) ─── */
-.team-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem 1.5rem; margin-top: 1.5rem; }
-.member { text-align: center; }
-.member-avatar {
-    width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 0.8rem;
-    border: 1.5px solid var(--border-strong);
+/* ─── Founder (About) ─── */
+.founder {
+    display: flex; gap: 2rem; align-items: flex-start;
+    margin-top: 1.8rem; max-width: 760px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 2rem 2.2rem;
+    box-shadow: 0 1px 3px rgba(26,34,56,0.05), 0 12px 32px rgba(26,34,56,0.06);
 }
-.member h4 { font-size: 1.05rem; letter-spacing: 0.5px; }
-.member span { color: var(--slate); font-size: 0.85rem; }
-@media (max-width: 720px) { .team-grid { grid-template-columns: 1fr 1fr; } }
+.founder-avatar {
+    flex-shrink: 0;
+    width: 96px; height: 96px; border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-hero, 'Abolition', sans-serif);
+    font-size: 2.2rem; letter-spacing: 1px; color: #fff;
+    background: linear-gradient(135deg, var(--sky) 0%, var(--sky-deep) 55%, var(--amber) 130%);
+    box-shadow: 0 8px 22px rgba(91,138,46,0.32), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.founder-body { flex: 1; min-width: 0; }
+.founder-name { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.founder-name h3 { font-size: 1.35rem; letter-spacing: 0.5px; color: var(--ink); margin: 0; }
+.founder-role {
+    font-family: 'Space Mono', monospace; font-size: 0.66rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--sky-deep); background: rgba(155,203,75,0.14);
+    border: 1px solid rgba(155,203,75,0.3);
+    padding: 0.2rem 0.6rem; border-radius: 999px;
+}
+.founder-body p {
+    color: var(--slate); font-size: 0.98rem; line-height: 1.8;
+    margin: 0 0 1rem;
+}
+.founder-body p:last-child { margin-bottom: 0; }
+.founder-body p em { color: var(--ink); font-style: italic; }
+@media (max-width: 620px) {
+    .founder { flex-direction: column; gap: 1.3rem; padding: 1.6rem 1.4rem; align-items: center; text-align: center; }
+    .founder-name { justify-content: center; }
+    .founder-body p { text-align: left; }
+}
 
 /* ─── FAQ accordion ─── */
 .faq-list { border-top: 1px solid var(--border); margin-top: 1.5rem; }
