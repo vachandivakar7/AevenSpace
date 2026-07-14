@@ -10,8 +10,6 @@ import {
   sendPasswordResetEmail,
   signInWithPopup,
   GoogleAuthProvider,
-  GithubAuthProvider,
-  OAuthProvider,
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { auth, isConfigured } from "./firebase-config.js";
 
@@ -86,8 +84,6 @@ export async function emailSignUp(name, email, password) {
 
 const PROVIDER_FACTORIES = {
   google: () => new GoogleAuthProvider(),
-  github: () => new GithubAuthProvider(),
-  apple: () => new OAuthProvider("apple.com"),
 };
 
 export function providerSignIn(key) {
