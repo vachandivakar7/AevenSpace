@@ -8,7 +8,9 @@
  * model orchestrate them — the return shape ({text, blocks}) already
  * renders rich cards in the chat UI.
  */
-import { S, Assignments, Courses, Wellness, Goals, streak, completionRate, hoursByDay, todayStr, addDaysStr, daysBetween, minutesOn, letterFromPercent } from "./store.js";
+import { S, Assignments, Courses, Wellness, Goals, save, logFocus, streak, completionRate, hoursByDay, todayStr, addDaysStr, daysBetween, minutesOn, letterFromPercent } from "./store.js";
+import { applyPrefs } from "./views/account.js";
+import { setAevenVoice, AEVEN_VOICES } from "./voice.js";
 
 const cName = (id) => Courses.get(id)?.name || "General";
 const firstName = () => (S.profile.name || "there").split(" ")[0];
@@ -278,6 +280,29 @@ const AEVEN_SYSTEM_PROMPT =
   `- {"op":"add_assignment","title":"Essay draft","course":"English 2","due":"YYYY-MM-DD","time":"HH:MM","priority":"high|med|low","type":"assignment|exam|project|deadline","duration":minutes}  (only title required; use type "deadline" for a date to remember with no work — e.g. application due, fee deadline)\n` +
   `- {"op":"update_assignment","match":"essay draft","title":"...","due":"YYYY-MM-DD","time":"HH:MM","priority":"...","status":"todo|doing|done"}  (match is current title; include only changes)\n` +
   `- {"op":"delete_assignment","match":"essay draft"}\n` +
+  `You ALSO control the whole app (everything EXCEPT the password and account — ` +
+  `never claim to change those). Use these ops for app control:\n` +
+  `- {"op":"set_setting","key":"theme","value":"space"}  — change ANY app setting. Common keys & allowed values:\n` +
+  `    theme: light | sky | space | forest | sunset\n` +
+  `    accent: meadow | sky | amber | lavender  (color accent)\n` +
+  `    aiTone: friendly | direct   (how you talk)\n` +
+  `    navPosition: left | bottom\n` +
+  `    density: compact | cozy | roomy\n` +
+  `    timeFormat: 12 | 24 ,  weekStart: sunday | monday ,  defaultCalView: month | week | day\n` +
+  `    reduceMotion / largeText / autoSpeak / aiContext / sounds / autoStartBreaks: true | false\n` +
+  `    fontScale: 85-125 (number) ,  focusMin / shortBreakMin / longBreakMin: minutes (number)\n` +
+  `    dayStart / dayEnd: "HH:MM"\n` +
+  `- {"op":"set_voice","name":"George"}  — change Aeven's spoken voice. Choices: Sarah, Jessica, Alice, George, Brian, Chris, River.\n` +
+  `- {"op":"navigate","to":"wellness"}  — take the student to a page. Valid destinations: dashboard, today, aeven, assignments, courses, calendar, wellness, catalog, learn, integrations.\n` +
+  `- {"op":"check_in","mood":1-5,"energy":1-5,"stress":1-5,"motivation":1-5}  — log today's wellness check-in (include only the values the student gave).\n` +
+  `- {"op":"add_goal","title":"Read 20 min daily","scope":"today|week|term"}  — add a goal.\n` +
+  `- {"op":"log_focus","minutes":25}  — log a completed focus session.\n` +
+  `When the student asks for any of these (e.g. "switch to space theme", "make ` +
+  `it dark", "use a deeper voice", "take me to my wellness page", "log that I ` +
+  `focused 30 minutes", "set my energy to 4 today"), EMIT the matching action — ` +
+  `do not just claim you did it. If they ask to change their password or ` +
+  `account/email, tell them that's the one thing you can't touch and point them ` +
+  `to Settings → Profile.\n` +
   `Rules for actions: resolve relative dates yourself into YYYY-MM-DD using ` +
   `today's date from CONTEXT (e.g. "Friday", "next Monday", "in 3 days"). ` +
   `For the "course" field on an assignment, you MUST copy one of the exact ` +
@@ -367,6 +392,54 @@ const VALID_GRADE = { A: 1, B: 1, C: 1, D: 1, F: 1 };
 const VALID_PRIO = { high: 1, med: 1, low: 1 };
 const VALID_TYPE = { assignment: 1, exam: 1, project: 1, deadline: 1 };
 const VALID_STATUS = { todo: 1, doing: 1, done: 1 };
+
+/* Which app settings Aeven is allowed to change, and how to validate each value.
+ * Deliberately excludes anything account/password related (those aren't in
+ * S.settings anyway). Each spec: coerce(raw) → a clean value, or undefined if
+ * the value is invalid. `say` formats it for the confirmation sentence. */
+const oneOf = (...opts) => (v) => (opts.includes(String(v).toLowerCase()) ? String(v).toLowerCase() : undefined);
+const asBool = (v) => {
+  if (v === true || v === false) return v;
+  const s = String(v).toLowerCase();
+  if (["true", "on", "yes", "1", "enable", "enabled"].includes(s)) return true;
+  if (["false", "off", "no", "0", "disable", "disabled"].includes(s)) return false;
+  return undefined;
+};
+const asNum = (min, max) => (v) => { const n = Math.round(+v); return isNaN(n) ? undefined : Math.max(min, Math.min(max, n)); };
+const asTime = (v) => (/^\d{1,2}:\d{2}$/.test(String(v)) ? String(v).padStart(5, "0") : undefined);
+const SETTING_SPECS = {
+  theme:          { label: "theme", coerce: oneOf("light", "sky", "space", "forest", "sunset") },
+  accent:         { label: "accent color", coerce: oneOf("meadow", "sky", "amber", "lavender") },
+  aiTone:         { label: "my tone", coerce: oneOf("friendly", "direct") },
+  navPosition:    { label: "nav position", coerce: oneOf("left", "bottom") },
+  density:        { label: "density", coerce: oneOf("compact", "cozy", "roomy") },
+  timeFormat:     { label: "time format", coerce: oneOf("12", "24"), say: (v) => `${v}-hour` },
+  weekStart:      { label: "week start", coerce: oneOf("sunday", "monday") },
+  defaultCalView: { label: "calendar view", coerce: oneOf("month", "week", "day") },
+  reduceMotion:   { label: "reduce motion", coerce: asBool, say: (v) => (v ? "on" : "off") },
+  largeText:      { label: "larger text", coerce: asBool, say: (v) => (v ? "on" : "off") },
+  autoSpeak:      { label: "read-aloud", coerce: asBool, say: (v) => (v ? "on" : "off") },
+  aiContext:      { label: "use-my-data", coerce: asBool, say: (v) => (v ? "on" : "off") },
+  sounds:         { label: "sounds", coerce: asBool, say: (v) => (v ? "on" : "off") },
+  autoStartBreaks:{ label: "auto-start breaks", coerce: asBool, say: (v) => (v ? "on" : "off") },
+  fontScale:      { label: "text size", coerce: asNum(85, 125), say: (v) => `${v}%` },
+  focusMin:       { label: "focus length", coerce: asNum(5, 120), say: (v) => `${v} min` },
+  shortBreakMin:  { label: "short break", coerce: asNum(1, 60), say: (v) => `${v} min` },
+  longBreakMin:   { label: "long break", coerce: asNum(1, 90), say: (v) => `${v} min` },
+  dayStart:       { label: "day start", coerce: asTime },
+  dayEnd:         { label: "day end", coerce: asTime },
+};
+/* Run a side effect (theme apply, navigation) AFTER the chat has rendered the
+ * confirmation reply. The caller shows the reply on a ≤200ms timer, so 260ms
+ * reliably lands the visual change just after the words appear. */
+const defer = (fn) => setTimeout(() => { try { fn(); } catch (e) { console.warn("[Aeven] deferred action failed:", e); } }, 260);
+/* Hash routes Aeven may navigate to (never a course/assignment edit or auth). */
+const NAV_TARGETS = {
+  dashboard: "#/dashboard", today: "#/today", aeven: "#/aeven",
+  assignments: "#/assignments", courses: "#/courses", calendar: "#/calendar",
+  wellness: "#/wellness", catalog: "#/catalog", learn: "#/learn",
+  integrations: "#/integrations",
+};
 
 // Pull the actions array out of the reply, returning { visibleText, actions }.
 function extractActions(text) {
@@ -489,6 +562,59 @@ async function runAction(a, confirm) {
       if (!ok) return `kept “${t.title}” (delete cancelled)`;
       Assignments.remove(t.id);
       return `deleted “${t.title}”`;
+    }
+    case "set_setting": {
+      const key = String(a.key || "").trim();
+      const spec = SETTING_SPECS[key];
+      if (!spec) throw new Error(`I can't change “${key}”.`);
+      const val = spec.coerce(a.value);
+      if (val === undefined) throw new Error(`“${a.value}” isn't a valid value for ${spec.label}.`);
+      S.settings[key] = val;
+      save();
+      // Apply theme/accent/motion/etc. on the next tick so the reply that
+      // confirms the change is delivered to the chat BEFORE applyPrefs() may
+      // fire a global re-render (which would otherwise land mid-reply).
+      defer(() => applyPrefs());
+      return `set ${spec.label} to ${spec.say ? spec.say(val) : val}`;
+    }
+    case "set_voice": {
+      const name = String(a.name || a.value || "").trim().toLowerCase();
+      const v = AEVEN_VOICES.find((x) => x.name.toLowerCase() === name)
+        || AEVEN_VOICES.find((x) => x.name.toLowerCase().includes(name) && name);
+      if (!v) throw new Error(`I don't have a voice called “${a.name || a.value}”.`);
+      S.settings.aiVoice = v.id;
+      setAevenVoice(v.id);
+      save();
+      return `switched my voice to ${v.name}`;
+    }
+    case "navigate": {
+      const to = String(a.to || a.value || "").trim().toLowerCase();
+      if (!NAV_TARGETS[to]) throw new Error(`I can't find a “${to}” page.`);
+      // Defer the hash change so the confirmation reply is shown first.
+      if (typeof window !== "undefined") defer(() => { window.location.hash = NAV_TARGETS[to]; });
+      return `opened your ${to === "aeven" ? "Aeven AI" : to} page`;
+    }
+    case "check_in": {
+      const data = {};
+      for (const k of ["mood", "energy", "stress", "motivation"]) {
+        if (a[k] != null && !isNaN(a[k])) data[k] = Math.max(1, Math.min(5, Math.round(+a[k])));
+      }
+      if (!Object.keys(data).length) throw new Error("Tell me how you're doing (mood, energy, or stress 1–5) and I'll log it.");
+      Wellness.saveCheckin(data);
+      return `logged today's check-in (${Object.entries(data).map(([k, v]) => `${k} ${v}/5`).join(", ")})`;
+    }
+    case "add_goal": {
+      const title = String(a.title || "").trim();
+      if (!title) throw new Error("I need the goal itself to add it.");
+      const scope = ["today", "week", "term"].includes(a.scope) ? a.scope : "week";
+      Goals.add(title, scope);
+      return `added the ${scope} goal “${title}”`;
+    }
+    case "log_focus": {
+      const mins = Math.round(+a.minutes);
+      if (!mins || isNaN(mins) || mins < 1) throw new Error("How many minutes did you focus?");
+      logFocus(mins);
+      return `logged a ${mins}-minute focus session`;
     }
     default:
       throw new Error(`I don't know how to do that yet.`);
