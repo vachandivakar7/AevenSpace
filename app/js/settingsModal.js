@@ -7,6 +7,7 @@ import { h, icon, iconEl, toast, switchEl, seg, confirmModal, closeModal } from 
 import { applyPrefs } from "./views/account.js";
 import { mountCornerSky } from "./decor.js";
 import { signOutUser, changePassword, saveDisplayName } from "./session.js";
+import { AEVEN_VOICES, setAevenVoice, speak, stopSpeaking } from "./voice.js";
 
 const US_STATES = ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
 const initials = (name) => { const n = (name || "You").trim().split(/\s+/); return ((n[0]?.[0] || "A") + (n[1]?.[0] || "")).toUpperCase(); };
@@ -187,9 +188,33 @@ function paneCalendar(st) {
 
 function paneAeven(st) {
   const sw = (key) => switchEl(st[key], (v) => { st[key] = v; save(); });
+
+  // Voice picker: a dropdown of real ElevenLabs voices + a Preview button that
+  // actually speaks a sample in the selected voice so the choice is verifiable.
+  const curVoice = st.aiVoice || AEVEN_VOICES[0].id;
+  const voiceSel = selectCtl(
+    curVoice,
+    AEVEN_VOICES.map((v) => [v.id, `${v.name} — ${v.desc}`]),
+    (v) => { st.aiVoice = v; setAevenVoice(v); save(); }
+  );
+  const previewBtn = h("button", { class: "btn sm", type: "button" }, iconEl("play", 13), "Preview");
+  previewBtn.addEventListener("click", () => {
+    setAevenVoice(voiceSel.value); // ensure the just-picked voice is active
+    stopSpeaking();
+    const name = AEVEN_VOICES.find((v) => v.id === voiceSel.value)?.name || "Aeven";
+    previewBtn.disabled = true;
+    const ok = speak(`Hi, I'm ${name}. This is how I'll sound when we talk.`, {
+      onEnd: () => { previewBtn.disabled = false; },
+    });
+    if (!ok) { previewBtn.disabled = false; toast("Voice isn't available in this browser", "error"); }
+  });
+  const voiceRow = h("div", { class: "sm-voice-row", style: "display:flex;gap:0.5rem;align-items:center" }, voiceSel, previewBtn);
+
   return h("div", null,
     group("Personality",
       row("Tone", "How Aeven talks to you", seg([{ label: "Friendly", value: "friendly" }, { label: "Direct", value: "direct" }], st.aiTone, (v) => { st.aiTone = v; save(); }))),
+    group("Voice",
+      row("Aeven's voice", "The voice used in voice mode and read-aloud replies", voiceRow)),
     group("Behavior",
       row("Use my data", "Let Aeven reference your real courses & deadlines", sw("aiContext")),
       row("Speak replies aloud", "Aeven reads answers out loud by default", sw("autoSpeak"))));

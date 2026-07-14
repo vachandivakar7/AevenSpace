@@ -22,10 +22,31 @@ const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRec
  *   2. ELEVENLABS_VOICE_ID — the voice's ID from your ElevenLabs Voices page.
  */
 const ELEVENLABS_API_KEY = "sk_360f33f31c40f383a42f0d6cc14a3c7432143a3740dff45e";      // ⚠️ public if set — use a restricted TTS-only key
-const ELEVENLABS_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";     // Sarah (free-tier premade; "Mark" needs a paid plan)
 const ELEVENLABS_MODEL = "eleven_turbo_v2_5"; // fast + natural; good for chat
 
-const useElevenLabs = () => !!ELEVENLABS_API_KEY && !!ELEVENLABS_VOICE_ID;
+/* Selectable voices — all verified working ElevenLabs premade voices.
+ * The user picks one in Settings → Aeven AI → Voice; the choice is stored in
+ * S.settings.aiVoice (a voice id). `DEFAULT_VOICE` is used until they choose. */
+export const AEVEN_VOICES = [
+  { id: "EXAVITQu4vr4xnSDxMaL", name: "Sarah", desc: "Warm · female" },
+  { id: "cgSgspJ2msm6clMCkdW9", name: "Jessica", desc: "Bright · female" },
+  { id: "Xb7hH8MSUJpSbSDYk0k2", name: "Alice", desc: "Clear · British female" },
+  { id: "JBFqnCBsd6RMkjVDRZzb", name: "George", desc: "Storyteller · British male" },
+  { id: "nPczCjzI2devNBz1zQrb", name: "Brian", desc: "Deep · male" },
+  { id: "iP95p4xoKVk53GoZ742B", name: "Chris", desc: "Down-to-earth · male" },
+  { id: "SAz9YHcvj6GT2YYXdXww", name: "River", desc: "Neutral · calm" },
+];
+const DEFAULT_VOICE = "EXAVITQu4vr4xnSDxMaL"; // Sarah
+
+let activeVoiceId = DEFAULT_VOICE;
+/** Set the active TTS voice (called from settings). Falls back to default if
+ *  the id isn't one we know. */
+export function setAevenVoice(id) {
+  activeVoiceId = AEVEN_VOICES.some((v) => v.id === id) ? id : DEFAULT_VOICE;
+}
+export function getAevenVoice() { return activeVoiceId; }
+
+const useElevenLabs = () => !!ELEVENLABS_API_KEY && !!activeVoiceId;
 
 export const canListen = () => !!SpeechRecognitionCtor;
 export const canSpeak = () => useElevenLabs() || "speechSynthesis" in window;
@@ -166,7 +187,7 @@ export function speak(text, { onEnd } = {}) {
 function speakEleven(text, onEnd) {
   // optimize_streaming_latency=3 tells ElevenLabs to prioritise fast first-byte
   // over marginal quality — noticeably quicker time-to-speech for short replies.
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?optimize_streaming_latency=3&output_format=mp3_44100_64`;
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${activeVoiceId}?optimize_streaming_latency=3&output_format=mp3_44100_64`;
   fetch(url, {
     method: "POST",
     headers: { "xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json", Accept: "audio/mpeg" },

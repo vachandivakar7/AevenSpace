@@ -4,6 +4,7 @@
  *  boot and the modal share one code path. */
 import { S } from "../store.js";
 import { mountThemeDecor } from "../decor.js";
+import { setAevenVoice } from "../voice.js";
 
 // Valid theme ids. "light" is the default (no data-theme). "dusk" is retired —
 // migrate any lingering users to light.
@@ -12,6 +13,7 @@ let lastTheme = null;
 
 export function applyPrefs() {
   const st = S.settings;
+  if (st.aiVoice) setAevenVoice(st.aiVoice); // apply the chosen Aeven voice
   let theme = st.theme || "light";
   if (theme === "dusk" || !THEMES.includes(theme)) { theme = "light"; st.theme = "light"; }
   document.documentElement.dataset.theme = theme === "light" ? "" : theme;
