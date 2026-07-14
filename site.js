@@ -1,11 +1,41 @@
 /* AevenSpace — shared subpage interactions (nav, reveal, FAQ accordion) */
 document.addEventListener('DOMContentLoaded', () => {
-    // Nav scrolled state
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const nav = document.getElementById('main-nav');
-    if (nav) {
-        const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 40);
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
+    const pageHero = document.querySelector('.page-hero');
+    const wantHeroFade = pageHero && !prefersReduced && window.innerWidth >= 760;
+
+    // Nav scrolled-state + page-header fade, batched into ONE rAF-throttled
+    // scroll handler so style writes happen at most once per frame.
+    let ticking = false;
+    const onFrame = () => {
+        const y = window.scrollY;
+        if (nav) nav.classList.toggle('scrolled', y > 40);
+        if (wantHeroFade) {
+            const p = clamp(y / (window.innerHeight * 0.6), 0, 1);
+            pageHero.style.opacity = (1 - p).toFixed(3);
+            pageHero.style.transform = `translate3d(0, ${p * -36}px, 0)`;
+        }
+        ticking = false;
+    };
+    window.addEventListener('scroll', () => {
+        if (!ticking) { ticking = true; requestAnimationFrame(onFrame); }
+    }, { passive: true });
+    onFrame();
+
+    // Mobile menu toggle (burger + drop panel) — same behaviour as landing
+    const burger = document.getElementById('nav-burger');
+    const mobilePanel = document.getElementById('nav-mobile-panel');
+    if (nav && burger && mobilePanel) {
+        const closeMenu = () => { nav.classList.remove('menu-open'); burger.setAttribute('aria-expanded', 'false'); };
+        burger.addEventListener('click', () => {
+            const open = nav.classList.toggle('menu-open');
+            burger.setAttribute('aria-expanded', String(open));
+        });
+        mobilePanel.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+        window.addEventListener('scroll', closeMenu, { passive: true });
     }
 
     // Scroll reveal
@@ -15,20 +45,6 @@ document.addEventListener('DOMContentLoaded', () => {
             entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); } });
         }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
         revealEls.forEach(el => io.observe(el));
-    }
-
-    // Page header fades out smoothly as you scroll past it
-    const pageHero = document.querySelector('.page-hero');
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (pageHero && !prefersReduced) {
-        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-        const onHero = () => {
-            const p = clamp(window.scrollY / (window.innerHeight * 0.6), 0, 1);
-            pageHero.style.opacity = (1 - p).toFixed(3);
-            pageHero.style.transform = `translateY(${p * -36}px)`;
-        };
-        window.addEventListener('scroll', onHero, { passive: true });
-        onHero();
     }
 
     // FAQ accordion (one open at a time)
