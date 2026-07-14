@@ -8,284 +8,144 @@
     <link rel="apple-touch-icon" href="assets/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.cdnfonts.com/css/abolition" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,600&family=Inter:wght@400;450;500;600;650&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
 /* ============================================================
    AevenSpace — Premium AI Student OS
    Meadow Green #9BCB4B · Deep Navy #1A2238 · Warm White #F7F7F4
    ============================================================ */
 
+/* ============================================================
+   AevenSpace design tokens — warm editorial system
+   ONE accent (green). Everything else neutral ink & paper.
+   Refined scale, restrained shadows, editorial serif display.
+   ============================================================ */
 :root {
-    --paper: #F7F7F4;
-    --paper-2: #F0F0EC;
-    --surface: #FFFFFF;
-    --ink: #1A2238;
-    --ink-soft: #313B5C;
-    --slate: #6B7280;
-    --slate-light: #9CA3AF;
-    --sky: #9BCB4B;
-    --sky-deep: #5B8A2E;
-    --sky-glow: rgba(155,203,75, 0.12);
-    --sky-glow-strong: rgba(155,203,75, 0.22);
-    --amber: #E8A33D;
-    --amber-deep: #CE8A24;
-    --green: #22a06b;
-    --red: #e5534b;
-    --border: rgba(26, 34, 56, 0.07);
-    --border-strong: rgba(26, 34, 56, 0.13);
-    --shadow-xs: 0 1px 2px rgba(26,34,56,0.06);
-    --shadow-sm: 0 1px 4px rgba(26,34,56,0.08), 0 4px 12px rgba(26,34,56,0.05);
-    --shadow-md: 0 4px 16px rgba(26,34,56,0.10), 0 12px 32px rgba(26,34,56,0.06);
-    --shadow-lg: 0 8px 32px rgba(26,34,56,0.12), 0 24px 64px rgba(26,34,56,0.08);
-    --nav-height: 64px;
-    --radius: 16px;
-    --radius-sm: 10px;
-    --radius-xs: 6px;
+    /* Neutrals — warm paper, near-black ink */
+    --paper:        #FAF9F5;
+    --paper-2:      #F3F1EA;
+    --surface:      #FFFFFF;
+    --ink:          #1C1E26;   /* near-black, faint warmth */
+    --ink-soft:     #3A3D47;
+    --slate:        #6A6E78;
+    --slate-light:  #9A9DA6;
+
+    /* The single accent — green, used functionally not decoratively */
+    --accent:       #4E7C33;   /* deep, legible green for text/links */
+    --accent-hover: #3E6427;
+    --accent-tint:  #EEF3E7;   /* faint green wash for subtle fills */
+    --accent-line:  rgba(78,124,51,0.22);
+
+    /* Status colors — ONLY for real status, never decoration */
+    --red:   #C0473F;
+    --amber: #B77A1E;
+
+    /* Hairlines & shadows — quiet, tight */
+    --border:        rgba(28,30,38,0.09);
+    --border-strong: rgba(28,30,38,0.15);
+    --shadow-xs: 0 1px 2px rgba(28,30,38,0.04);
+    --shadow-sm: 0 1px 3px rgba(28,30,38,0.05), 0 2px 8px rgba(28,30,38,0.04);
+    --shadow-md: 0 4px 12px rgba(28,30,38,0.06), 0 10px 28px rgba(28,30,38,0.05);
+    --shadow-lg: 0 8px 24px rgba(28,30,38,0.08), 0 20px 48px rgba(28,30,38,0.06);
+
+    --nav-height: 60px;
+    --radius:    12px;
+    --radius-sm: 8px;
+    --radius-xs: 5px;
     --radius-pill: 999px;
-    --transition: 0.25s cubic-bezier(0.22,1,0.36,1);
-    --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif;
-    --font-hero: 'Abolition', 'Anton', 'Bebas Neue', var(--font-display);
-    --font-serif: 'Fraunces', 'Georgia', 'Times New Roman', serif;
+
+    /* Content measure */
+    --measure: 68ch;
+    --maxw: 1120px;
+
+    --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --font-mono: 'Space Mono', ui-monospace, 'SF Mono', monospace;
+
+    /* Type scale (major-third-ish, tuned) */
+    --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.9rem);
+    --step-0:  clamp(1rem, 0.96rem + 0.2vw, 1.08rem);
+    --step-1:  clamp(1.2rem, 1.12rem + 0.4vw, 1.35rem);
+    --step-2:  clamp(1.45rem, 1.32rem + 0.65vw, 1.7rem);
+    --step-3:  clamp(1.85rem, 1.6rem + 1.2vw, 2.35rem);
+    --step-4:  clamp(2.4rem, 2rem + 2vw, 3.4rem);
+    --step-5:  clamp(3rem, 2.4rem + 3vw, 4.4rem);
+
+    /* ── Compatibility aliases ──
+       Older sections referenced a multi-color palette (sky/amber/purple/blue)
+       and several easing/duration tokens. We deliberately collapse ALL of
+       them onto the single green accent + neutral ink so the whole page obeys
+       one restrained system. Decorative accent colors become the accent;
+       status stays functional. This is intentional, not a fallback. */
+    --sky: var(--accent);
+    --sky-deep: var(--accent);
+    --sky-glow: var(--accent-tint);
+    --sky-glow-strong: var(--accent-tint);
+    --amber: var(--accent);
+    --amber-deep: var(--accent);
+    --green: var(--accent);
+    --ink-soft-alias: var(--ink-soft);
+
+    --dur-fast: 0.15s;
+    --dur-base: 0.22s;
+    --dur-slow: 0.4s;
+    --ease-out-smooth: var(--ease);
+    --ease-in-out-smooth: var(--ease);
+    --ease-out-expo: var(--ease);
+    --ease-spring: var(--ease);
+
+    --font-hero: var(--font-serif);
+    --font-display: var(--font-sans);
 }
 
 /* ─── Reset ──────────────────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; font-size: 16px; }
+html { scroll-behavior: smooth; font-size: 16px; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
     position: relative;
     background-color: var(--paper);
     color: var(--ink-soft);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-sans);
+    font-size: var(--step-0);
     overflow-x: hidden;
-    line-height: 1.7;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
 }
 
-/* All headers use the big condensed display face (like the hero) */
-h1,h2,h3,h4,h5 {
-    font-family: var(--font-hero);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-weight: 400;
-    line-height: 1.04;
+/* Editorial serif display headings — refined, not shouty (no all-caps) */
+h1, h2, h3, h4, h5 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    text-wrap: balance;
 }
-.logo, button { font-family: var(--font-display); }
-.logo { letter-spacing: -0.022em; }
-/* Gray / body copy uses the elegant serif */
-p { font-family: var(--font-serif); }
+h1 { font-size: var(--step-5); line-height: 1.04; letter-spacing: -0.02em; }
+h2 { font-size: var(--step-4); }
+h3 { font-size: var(--step-2); }
+
+.logo { font-family: var(--font-sans); font-weight: 650; letter-spacing: -0.02em; }
+button { font-family: var(--font-sans); cursor: pointer; }
+p { font-family: var(--font-sans); color: var(--slate); }
 a { text-decoration: none; color: inherit; }
-button { cursor: pointer; }
-input, select, textarea { font-family: 'Inter', sans-serif; }
+input, select, textarea { font-family: var(--font-sans); }
 
 :focus-visible {
-    outline: 2px solid var(--sky);
-    outline-offset: 3px;
-    border-radius: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 3px;
 }
 
-/* ─── Scroll progress ────────────────────────────────── */
-.scroll-progress {
-    position: fixed; top: 0; left: 0;
-    width: 0%; height: 2px;
-    background: linear-gradient(90deg, var(--sky), var(--sky-deep));
-    z-index: 1001;
-    transition: width 0.06s linear;
-    border-radius: 0 2px 2px 0;
-}
+/* (decorative background layers removed — clouds/sun/planes/orbs/spotlight/particles/grain) */
 
-/* ─── Spotlight ──────────────────────────────────────── */
-.spotlight {
-    position: fixed; inset: 0;
-    pointer-events: none; z-index: 0;
-}
-
-/* ─── Particles ──────────────────────────────────────── */
-#particles-canvas {
-    position: fixed; top: 0; left: 0;
-    width: 100%; height: 100vh;
-    pointer-events: none; z-index: 0; opacity: 0.45;
-}
-
-/* ─── Clouds ─────────────────────────────────────────── */
-.clouds-layer {
-    position: fixed; inset: 0;
-    pointer-events: none; z-index: 0;
-    overflow: hidden;
-}
-
-.cloud {
-    position: absolute;
-    opacity: 0.04;
-    will-change: transform;
-}
-
-.cloud-1 {
-    width: 520px; top: 5vh; left: -80px;
-    animation: cloudDrift1 55s ease-in-out infinite;
-    opacity: 0.05;
-}
-.cloud-2 {
-    width: 400px; top: 28vh; right: -60px;
-    animation: cloudDrift2 70s ease-in-out infinite;
-    opacity: 0.035;
-}
-.cloud-3 {
-    width: 340px; top: 55vh; left: 20%;
-    animation: cloudDrift3 62s ease-in-out infinite;
-    opacity: 0.04;
-}
-.cloud-4 {
-    width: 380px; bottom: 25vh; right: 8%;
-    animation: cloudDrift2 80s ease-in-out infinite reverse;
-    opacity: 0.03;
-}
-.cloud-5 {
-    width: 460px; bottom: 5vh; left: -40px;
-    animation: cloudDrift1 90s ease-in-out infinite reverse;
-    opacity: 0.03;
-}
-
-@keyframes cloudDrift1 {
-    0%,100%{transform:translateX(0) translateY(0)}
-    33%{transform:translateX(28px) translateY(-10px)}
-    66%{transform:translateX(-14px) translateY(8px)}
-}
-@keyframes cloudDrift2 {
-    0%,100%{transform:translateX(0) translateY(0)}
-    40%{transform:translateX(-22px) translateY(12px)}
-    70%{transform:translateX(18px) translateY(-6px)}
-}
-@keyframes cloudDrift3 {
-    0%,100%{transform:translateX(0) translateY(0)}
-    50%{transform:translateX(16px) translateY(-14px)}
-}
-
-/* ─── Doodle clouds — hand-drawn, gently bob in place ─── */
-.doodle-clouds { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-.doodle-cloud {
-    position: absolute;
-    color: var(--sky-deep);
-    opacity: 0.18;
-    will-change: transform;
-    filter: drop-shadow(0 3px 5px rgba(26,34,56,0.05));
-}
-.dc-1 { width: 132px; top: 16vh;  left: 8vw;   animation: cloudBob 7s  ease-in-out infinite; }
-.dc-2 { width: 104px; top: 30vh;  right: 12vw; color: var(--amber-deep); opacity: 0.15; animation: cloudBob 9s  ease-in-out infinite 0.6s; }
-.dc-3 { width: 150px; top: 58vh;  left: 16vw;  opacity: 0.14; animation: cloudBob 8s  ease-in-out infinite 1.1s; }
-.dc-4 { width: 92px;  top: 74vh;  right: 18vw; opacity: 0.16; animation: cloudBob 10s ease-in-out infinite 0.3s; }
-.dc-5 { width: 120px; bottom: 10vh; left: 45vw; opacity: 0.13; animation: cloudBob 8.5s ease-in-out infinite 1.6s; }
-@keyframes cloudBob {
-    0%,100% { transform: translateY(0) rotate(-1deg); }
-    50%     { transform: translateY(-14px) rotate(1.5deg); }
-}
-@media (max-width: 700px) { .dc-2, .dc-4 { display: none; } .doodle-cloud { opacity: 0.12; } }
-
-/* ─── Sun — fixed top-left, glows brighter as you scroll ─── */
-.sun-wrap {
-    position: fixed;
-    top: -14vw; left: -14vw;
-    width: 34vw; height: 34vw;
-    max-width: 560px; max-height: 560px;
-    min-width: 260px; min-height: 260px;
-    pointer-events: none; z-index: 0;
-    will-change: transform, opacity;
-    transition: transform 0.4s var(--ease-out-smooth, ease), opacity 0.4s ease;
-}
-.sun-rays {
-    position: absolute; inset: -18%;
-    border-radius: 50%;
-    background: repeating-conic-gradient(rgba(255,214,90,0.16) 0deg 4deg, transparent 4deg 26deg);
-    animation: sunRotate 70s linear infinite;
-    opacity: 0.75;
-}
-.sun-glow {
-    position: absolute; inset: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,224,120,0.6) 0%, rgba(255,196,50,0.28) 38%, transparent 72%);
-    filter: blur(38px);
-    animation: sunPulse 6s ease-in-out infinite;
-}
-.sun-core {
-    position: absolute; top: 37%; left: 37%; width: 26%; height: 26%;
-    border-radius: 50%;
-    background: radial-gradient(circle, #FFF6CE 0%, #FFD23F 52%, rgba(255,200,50,0) 76%);
-    filter: blur(1px);
-    box-shadow: 0 0 80px 16px rgba(255,205,70,0.45);
-    animation: sunPulse 6s ease-in-out infinite;
-}
-@keyframes sunRotate { to { transform: rotate(360deg); } }
-@keyframes sunPulse {
-    0%,100% { transform: scale(1); opacity: 0.92; }
-    50%     { transform: scale(1.05); opacity: 1; }
-}
-@media (max-width: 700px) {
-    .sun-wrap { width: 62vw; height: 62vw; top: -22vw; left: -22vw; }
-}
-
-/* STUDY SKETCHES — tiny book/pencil doodles scattered down the whole page.
-   Outline = accent, fill = page background. Absolute (not fixed) so they
-   spread across the full scroll height, not just one screenful. */
-.study-sketch {
-    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
-    pointer-events: none; z-index: 1; overflow: visible;
-    --sketch-line: var(--sky-deep);
-    --sketch-fill: var(--paper);
-}
-.sketch-spot {
-    position: absolute; width: 60px; height: 60px;
-    transform: translate(-50%, -50%);
-    opacity: 0.4;
-}
-.sketch-spot svg { width: 100%; height: 100%; overflow: visible; display: block; animation: sketchBreathe 9s ease-in-out infinite alternate; }
-.sketch-spot:nth-of-type(3n+2) svg { animation-delay: -3s; }
-.sketch-spot:nth-of-type(3n) svg { animation-delay: -6s; }
-@keyframes sketchBreathe { from { opacity: 0.68; } to { opacity: 1; } }
-@media (max-width: 700px) {
-    .sketch-spot:nth-of-type(n+8) { display: none; }
-}
-
-/* ─── Airplanes — drift gently across the page ─── */
-.planes-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-.plane {
-    position: absolute;
-    color: var(--sky-deep);
-    opacity: 0.28;
-    will-change: transform;
-    filter: drop-shadow(0 4px 6px rgba(26,34,56,0.10));
-}
-.plane svg { display: block; }
-.plane-1 { top: 18vh; left: -8%; animation: planeFly1 34s linear infinite; }
-.plane-2 { top: 46vh; left: -8%; color: var(--amber-deep); opacity: 0.22; animation: planeFly2 46s linear infinite; animation-delay: 8s; }
-.plane-3 { top: 72vh; left: -8%; opacity: 0.2; animation: planeFly3 40s linear infinite; animation-delay: 18s; }
-
-@keyframes planeFly1 {
-    0%   { transform: translate(0, 0) rotate(-4deg); }
-    50%  { transform: translate(58vw, -6vh) rotate(-1deg); }
-    100% { transform: translate(120vw, 3vh) rotate(-4deg); }
-}
-@keyframes planeFly2 {
-    0%   { transform: translate(0, 0) rotate(2deg); }
-    50%  { transform: translate(55vw, 7vh) rotate(5deg); }
-    100% { transform: translate(120vw, -4vh) rotate(2deg); }
-}
-@keyframes planeFly3 {
-    0%   { transform: translate(0, 0) rotate(-2deg); }
-    50%  { transform: translate(60vw, -5vh) rotate(-5deg); }
-    100% { transform: translate(120vw, 2vh) rotate(-2deg); }
-}
-
-@media (max-width: 700px) {
-    .plane-2 { display: none; }
-    .plane svg { width: 32px; height: 32px; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .sun-rays, .sun-glow, .sun-core { animation: none; }
-    .planes-layer { display: none; }
-    .doodle-cloud { animation: none; }
-}
 
 /* ─── Navigation ───────────────────────────────────────
    Reference language: Linear / Vercel / Stripe marketing bars — very quiet
@@ -295,85 +155,73 @@ input, select, textarea { font-family: 'Inter', sans-serif; }
 .glass-nav {
     position: fixed; top: 0; width: 100%;
     height: var(--nav-height);
-    background: rgba(247,247,244,0.62);
-    backdrop-filter: blur(16px) saturate(1.4);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    background: color-mix(in srgb, var(--paper) 80%, transparent);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
     border-bottom: 1px solid transparent;
     z-index: 100;
-    transition: background var(--transition), box-shadow var(--transition), border-color var(--transition);
+    transition: background var(--transition), border-color var(--transition);
 }
 .glass-nav.scrolled {
-    background: rgba(247,247,244,0.92);
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
     border-bottom-color: var(--border);
-    box-shadow: 0 1px 0 rgba(26,34,56,0.03);
 }
 .nav-content {
-    max-width: 1180px; margin: 0 auto; height: 100%;
+    max-width: var(--maxw); margin: 0 auto; height: 100%;
     display: flex; justify-content: space-between; align-items: center;
-    padding: 0 1.75rem;
+    padding: 0 1.5rem;
 }
 .logo {
-    font-weight: 600; font-size: 0.95rem; letter-spacing: -0.01em;
-    color: var(--ink); display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.95rem; color: var(--ink);
+    display: flex; align-items: center; gap: 0.5rem;
 }
 .logo-mark {
-    width: 22px; height: 22px;
+    width: 20px; height: 20px;
     background: url("assets/aeven-logo-greenorange.png") center/contain no-repeat;
     display: inline-block; flex-shrink: 0;
 }
 
-/* Plain, tight link row — weight + a thin underline carry the state, no
-   background pills, no shadows. This is the single biggest lever for
-   "expensive vs. templated": doing less, more precisely. */
-.nav-links {
-    display: flex; align-items: center; gap: 2rem;
-}
+/* Quiet link row — weight + a thin underline carry state, no pills */
+.nav-links { display: flex; align-items: center; gap: 2rem; }
 .nav-links a {
     position: relative;
-    color: var(--slate); font-size: 0.83rem; font-weight: 500;
-    letter-spacing: -0.005em;
+    color: var(--slate); font-size: var(--step--1); font-weight: 450;
     padding: 0.2rem 0;
-    transition: color 0.15s var(--ease-out-smooth);
+    transition: color 0.15s var(--ease);
 }
 .nav-links a::after {
-    content: '';
-    position: absolute; left: 0; right: 0; bottom: -21px;
-    height: 2px;
-    background: var(--ink);
+    content: ''; position: absolute; left: 0; right: 0; bottom: -20px;
+    height: 2px; background: var(--accent);
     transform: scaleX(0); transform-origin: center;
-    transition: transform 0.25s var(--ease-out-smooth);
+    transition: transform 0.25s var(--ease);
 }
 .nav-links a:hover { color: var(--ink); }
-.nav-links a.active { color: var(--ink); font-weight: 600; }
+.nav-links a.active { color: var(--ink); font-weight: 500; }
 .nav-links a.active::after { transform: scaleX(1); }
 
-.nav-right { display: flex; align-items: center; gap: 1.5rem; }
+.nav-right { display: flex; align-items: center; gap: 1.25rem; }
 .nav-cta {
     display: inline-flex; align-items: center; gap: 0.4rem;
-    background: linear-gradient(135deg, #2A3556 0%, var(--ink) 70%);
-    color: var(--paper); border: none;
-    padding: 0.55rem 1.15rem; border-radius: 10px;
-    font-size: 0.82rem; font-weight: 700; letter-spacing: -0.005em;
-    transition: background 0.2s var(--ease-out-smooth), transform 0.15s var(--ease-out-smooth), box-shadow 0.2s var(--ease-out-smooth);
-    font-family: var(--font-display);
-    box-shadow: 0 2px 10px rgba(26,34,56,0.2);
+    background: var(--ink); color: var(--paper); border: none;
+    padding: 0.5rem 1rem; border-radius: var(--radius-sm);
+    font-size: var(--step--1); font-weight: 500;
+    transition: background 0.15s var(--ease), transform 0.1s var(--ease);
 }
-.nav-cta svg { opacity: 0.7; transition: transform 0.2s var(--ease-out-smooth); }
-.nav-cta:hover { background: linear-gradient(135deg, #6BAF3A 0%, var(--sky-deep) 100%); box-shadow: 0 6px 20px rgba(91,138,46,0.35); }
+.nav-cta svg { opacity: 0.7; transition: transform 0.2s var(--ease); }
+.nav-cta:hover { background: var(--ink-soft); }
 .nav-cta:hover svg { transform: translateX(2px); opacity: 1; }
-.nav-cta:active { transform: scale(0.97); }
+.nav-cta:active { transform: translateY(1px); }
 
-/* Mobile menu toggle — hidden on desktop, becomes the only way to reach the
-   nav links once the link row collapses below 640px. */
+/* Mobile menu toggle */
 .nav-burger {
-    display: none; width: 34px; height: 34px; border-radius: 8px;
+    display: none; width: 34px; height: 34px; border-radius: var(--radius-sm);
     align-items: center; justify-content: center;
     background: transparent; border: none;
     color: var(--ink); flex-shrink: 0; margin: -0.4rem -0.4rem -0.4rem 0;
 }
 .nav-burger span, .nav-burger span::before, .nav-burger span::after {
-    content: ''; display: block; width: 15px; height: 1.5px; background: currentColor;
-    border-radius: 2px; position: relative; transition: transform 0.28s var(--ease-out-smooth), opacity 0.2s;
+    content: ''; display: block; width: 16px; height: 1.5px; background: currentColor;
+    border-radius: 2px; position: relative; transition: transform 0.28s var(--ease), opacity 0.2s;
 }
 .nav-burger span::before { position: absolute; top: -5px; left: 0; }
 .nav-burger span::after { position: absolute; top: 5px; left: 0; }
@@ -381,122 +229,76 @@ input, select, textarea { font-family: 'Inter', sans-serif; }
 .glass-nav.menu-open .nav-burger span::before { transform: translateY(5px) rotate(45deg); }
 .glass-nav.menu-open .nav-burger span::after { transform: translateY(-5px) rotate(-45deg); }
 
-/* Mobile drop panel: plain list, no card chrome beyond a hairline border */
 .nav-mobile-panel {
     display: none;
     position: fixed; top: var(--nav-height); left: 0; right: 0;
-    background: rgba(247,247,244,0.98);
-    backdrop-filter: blur(16px);
+    background: var(--paper);
     border-bottom: 1px solid var(--border);
-    padding: 0.5rem 1.75rem 1rem; z-index: 99;
+    padding: 0.5rem 1.5rem 1rem; z-index: 99;
     opacity: 0; transform: translateY(-6px);
     pointer-events: none;
-    transition: opacity 0.2s var(--ease-out-smooth), transform 0.2s var(--ease-out-smooth);
+    transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
 }
 .glass-nav.menu-open .nav-mobile-panel { opacity: 1; transform: translateY(0); pointer-events: auto; }
 .nav-mobile-panel a {
     display: flex; align-items: center; justify-content: space-between;
     padding: 0.85rem 0.1rem;
     border-bottom: 1px solid var(--border);
-    color: var(--ink-soft); font-size: 0.92rem; font-weight: 500;
+    color: var(--ink-soft); font-size: 0.95rem; font-weight: 450;
 }
 .nav-mobile-panel a:last-of-type { border-bottom: none; }
-.nav-mobile-panel a.active { color: var(--ink); font-weight: 600; }
+.nav-mobile-panel a.active { color: var(--ink); font-weight: 500; }
 .nav-mobile-panel a svg { opacity: 0.3; }
 .nav-mobile-cta { margin-top: 0.7rem; }
 .nav-mobile-cta .nav-cta { width: 100%; justify-content: center; padding: 0.7rem; }
 
-/* ─── Buttons ──────────────────────────────────────────
-   Vivid gradient-filled, squared (not pill) CTAs with a saturated glow. */
+/* ─── Buttons — one solid ink primary, one hairline ghost ─── */
 .btn-primary {
-    display: inline-flex; align-items: center; gap: 0.5rem;
-    background: linear-gradient(135deg, #2A3556 0%, var(--ink) 60%);
-    color: var(--paper); border: none;
-    padding: 0.9rem 2rem; border-radius: 12px;
-    font-size: 0.975rem; font-weight: 700;
-    font-family: var(--font-display); letter-spacing: -0.01em;
-    transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
-    box-shadow: 0 4px 14px rgba(26,34,56,0.25), inset 0 1px 0 rgba(255,255,255,0.12);
-    position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    background: var(--ink); color: var(--paper); border: 1px solid var(--ink);
+    padding: 0.7rem 1.35rem; border-radius: var(--radius-sm);
+    font-size: var(--step-0); font-weight: 500;
+    transition: background 0.15s var(--ease), transform 0.1s var(--ease);
 }
-.btn-primary:hover {
-    background: linear-gradient(135deg, #6BAF3A 0%, var(--sky-deep) 100%);
-    box-shadow: 0 12px 34px rgba(91,138,46,0.45), inset 0 1px 0 rgba(255,255,255,0.2);
-    transform: translateY(-3px);
-}
-.btn-primary:active { transform: translateY(-1px); transition-duration: 0.08s; }
+.btn-primary svg { transition: transform 0.2s var(--ease); }
+.btn-primary:hover { background: var(--ink-soft); border-color: var(--ink-soft); }
+.btn-primary:hover svg { transform: translateX(2px); }
+.btn-primary:active { transform: translateY(1px); }
 
 .btn-ghost {
-    display: inline-flex; align-items: center; gap: 0.55rem;
-    background: transparent; color: var(--ink-soft);
-    border: 1.5px solid var(--border-strong);
-    padding: 0.875rem 1.6rem; border-radius: var(--radius-sm);
-    font-size: 0.975rem; font-weight: 500;
-    font-family: var(--font-display);
-    transition: border-color var(--transition), background var(--transition), transform var(--transition);
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: transparent; color: var(--ink);
+    border: 1px solid var(--border-strong);
+    padding: 0.7rem 1.25rem; border-radius: var(--radius-sm);
+    font-size: var(--step-0); font-weight: 500;
+    transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
 }
-.btn-ghost:hover {
-    border-color: var(--sky); background: var(--sky-glow);
-    transform: translateY(-1px);
-}
+.btn-ghost:hover { border-color: var(--ink); background: var(--paper-2); }
 
 .btn-ghost-sm {
     background: transparent; color: var(--slate); border: 1px solid var(--border-strong);
     padding: 0.4rem 0.85rem; border-radius: var(--radius-xs);
-    font-size: 0.8rem; font-weight: 500;
-    transition: border-color var(--transition), color var(--transition);
+    font-size: var(--step--1); font-weight: 500;
+    transition: border-color 0.15s var(--ease), color 0.15s var(--ease);
 }
-.btn-ghost-sm:hover { border-color: var(--sky-deep); color: var(--sky-deep); }
+.btn-ghost-sm:hover { border-color: var(--accent); color: var(--accent); }
 
-.play-icon {
-    width: 26px; height: 26px; border-radius: 50%;
-    background: var(--ink); display: flex; align-items: center; justify-content: center;
-    color: var(--paper); flex-shrink: 0; padding-left: 2px;
-}
-
-/* ─── Chip ───────────────────────────────────────────── */
-.chip {
-    display: inline-flex; align-items: center; gap: 0.4rem;
-    padding: 0.32rem 0.85rem; border-radius: var(--radius-pill);
-    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-    background: linear-gradient(135deg, rgba(155,203,75,0.16), rgba(111,152,240,0.12));
-    color: var(--sky-deep);
-    border: 1px solid rgba(155,203,75,0.3);
-    box-shadow: 0 2px 12px rgba(155,203,75,0.14);
-    font-family: 'Space Mono', monospace; margin-bottom: 1.25rem;
-}
-.chip::before {
-    content: ""; width: 6px; height: 6px; border-radius: 50%;
-    background: var(--sky); box-shadow: 0 0 8px var(--sky);
-    animation: chipPulse 2s ease-in-out infinite;
-}
-@keyframes chipPulse { 50% { opacity: 0.4; transform: scale(0.8); } }
-.chip-light {
-    background: rgba(255,255,255,0.12); color: rgba(247,247,244,0.82);
-    border-color: rgba(255,255,255,0.18);
+/* ─── Eyebrow (replaces the glowing chip) — quiet mono label ─── */
+.chip, .eyebrow {
+    display: inline-block;
+    font-family: var(--font-mono); font-size: var(--step--1);
+    font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1.1rem;
 }
 
 /* ─── Section header ─────────────────────────────────── */
-.section-header { text-align: center; margin-bottom: 4.5rem; }
-.section-header h2 {
-    font-size: clamp(2rem,3.5vw,2.75rem); margin-bottom: 0.9rem;
-    color: var(--ink); font-weight: 600; letter-spacing: 0.5px; line-height: 1.05;
-}
-.section-header h2 em {
-    font-style: normal;
-    background: linear-gradient(100deg, #6BAF3A, #E8A33D 60%, #6F98F0);
-    -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent;
-}
-.section-header p { color: var(--slate); font-size: 1rem; max-width: 460px; margin: 0 auto; line-height: 1.7; }
+.section-header { text-align: center; margin-bottom: 4rem; max-width: 40rem; margin-left: auto; margin-right: auto; }
+.section-header h2 { margin-bottom: 1rem; }
+.section-header h2 em { font-style: italic; color: var(--accent); }
+.section-header p { color: var(--slate); font-size: var(--step-1); max-width: 34rem; margin: 0 auto; line-height: 1.6; }
 
-/* ─── Magnetic ───────────────────────────────────────────
-   will-change permanently promotes an element to its own GPU layer; only
-   worth it where the JS magnetic pull actually runs (hover devices). On
-   touch it's pure layer-memory waste, so scope it. */
-@media (hover: hover) and (pointer: fine) {
-    .magnetic { will-change: transform; }
-}
+/* Magnetic disabled — restraint over gimmick; keep class as a no-op */
+.magnetic { will-change: auto; }
 
 /* ─── Reveal ─────────────────────────────────────────── */
 .reveal-section {
@@ -509,119 +311,52 @@ input, select, textarea { font-family: 'Inter', sans-serif; }
 .tilt-card { transform-style: preserve-3d; }
 
 /* ═══════════════════════════════════════════════════════
-   HERO
+   HERO — restrained, editorial, product-first
 ═══════════════════════════════════════════════════════ */
 .hero {
-    position: relative; min-height: 100vh;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    padding: var(--nav-height) 2rem 4rem;
-    overflow: hidden;
-    background-image:
-        radial-gradient(circle, rgba(26,34,56,0.05) 1px, transparent 1.6px);
-    background-size: 26px 26px;
+    position: relative;
+    padding: calc(var(--nav-height) + 5.5rem) 2rem 4.5rem;
+    max-width: var(--maxw); margin: 0 auto;
 }
-/* Vivid aurora wash behind everything — layered color that makes the whole
-   hero feel alive instead of flat paper. */
-.hero::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-    background:
-        radial-gradient(60% 55% at 12% 8%, rgba(155,203,75,0.28), transparent 60%),
-        radial-gradient(50% 50% at 92% 18%, rgba(111,152,240,0.22), transparent 62%),
-        radial-gradient(55% 55% at 82% 92%, rgba(232,163,61,0.20), transparent 60%),
-        radial-gradient(45% 45% at 20% 95%, rgba(180,140,224,0.18), transparent 62%);
+.hero-split {
+    display: grid; grid-template-columns: 1.05fr 1fr;
+    gap: 4rem; align-items: center;
 }
-
-/* Orbs: the soft radial gradients ARE the blur, so no expensive blur() filter
-   or mix-blend-mode is used (animating a blurred layer is the single worst
-   perf pattern on mobile). Only transform is animated, which stays on the
-   GPU compositor and is cheap. */
-.orb {
-    position: absolute; border-radius: 50%;
-    pointer-events: none; will-change: transform; z-index: 0;
+.hero-copy { max-width: 34rem; }
+.hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-size: var(--step--1); font-weight: 500; color: var(--accent);
+    margin-bottom: 1.4rem; letter-spacing: 0.01em;
 }
-.orb-1 {
-    width: 620px; height: 620px;
-    background: radial-gradient(circle, rgba(155,203,75,0.30) 0%, rgba(111,183,232,0.10) 42%, transparent 68%);
-    top: -140px; left: -160px;
-    animation: driftA 26s ease-in-out infinite;
+.hero-eyebrow::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
 }
-.orb-2 {
-    width: 480px; height: 480px;
-    background: radial-gradient(circle, rgba(232,163,61,0.24) 0%, rgba(229,122,108,0.10) 46%, transparent 68%);
-    bottom: -80px; right: -90px;
-    animation: driftB 32s ease-in-out infinite;
-}
-.orb-3 {
-    width: 400px; height: 400px;
-    background: radial-gradient(circle, rgba(125,86,172,0.20) 0%, rgba(111,152,240,0.09) 48%, transparent 70%);
-    top: 32%; right: 10%;
-    animation: driftC 24s ease-in-out infinite;
-}
-@keyframes driftA { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(50px,32px,0) scale(1.06)} }
-@keyframes driftB { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(-40px,-34px,0) scale(1.05)} }
-@keyframes driftC { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(22px,-18px,0) scale(1.08)} }
-
-.hero-copy-center {
-    position: relative; z-index: 1;
-    text-align: center; max-width: 1100px; margin: 0 auto;
-}
-
 .hero-h1 {
-    font-family: 'Dancing Script', 'Fraunces', cursive;
-    font-size: clamp(2rem, 4vw, 3.4rem);
-    line-height: 1.05; letter-spacing: 0;
-    color: var(--ink); font-weight: 700;
-    text-transform: none;
-    margin-bottom: 1.5rem;
-    display: flex; flex-direction: column; align-items: center;
+    font-family: var(--font-serif);
+    font-size: var(--step-5);
+    line-height: 1.02; letter-spacing: -0.025em;
+    color: var(--ink); font-weight: 500;
+    margin-bottom: 1.3rem;
 }
-
-.reveal-line { display: block; overflow: hidden; padding: 0.04em 0.08em; white-space: nowrap; }
-.reveal-line span {
-    display: block; opacity: 0; transform: translateY(28%); filter: blur(6px);
-    animation: heroLineReveal 0.95s var(--ease-out-smooth) forwards;
-}
-.hero-h1 .reveal-line:nth-child(1) span { animation-delay: 0.15s; }
-.hero-h1 .reveal-line:nth-child(2) span { animation-delay: 0.26s; }
-
-.accent-line span {
-    background: linear-gradient(100deg, #6BAF3A 0%, #E8A33D 45%, #6F98F0 100%);
-    background-size: 200% auto;
-    -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent;
-    animation: heroLineReveal 0.95s var(--ease-out-smooth) forwards, gradientShift 8s ease-in-out infinite 1s;
-}
-@keyframes gradientShift { 0%,100%{background-position:0% center} 50%{background-position:100% center} }
-
-@keyframes heroLineReveal { to { opacity:1; transform:translateY(0); filter: blur(0); } }
-@keyframes heroFadeBlur  { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity:1; transform:translateY(0); filter: blur(0); } }
-
+.hero-h1 em { font-style: italic; color: var(--accent); font-weight: 500; }
 .hero-sub {
-    color: var(--slate); font-size: 1.1rem; max-width: 560px; margin: 0 auto 2.5rem;
-    line-height: 1.75; opacity: 0; animation: heroFadeBlur 0.85s var(--ease-out-smooth) forwards 0.42s;
+    color: var(--slate); font-size: var(--step-1);
+    line-height: 1.6; max-width: 30rem; margin-bottom: 2rem;
 }
-.hero-sub strong { color: var(--sky-deep); font-weight: 600; }
-
 .hero-actions {
-    display: flex; gap: 0.875rem; align-items: center; justify-content: center;
-    margin-bottom: 2rem; opacity: 0; animation: heroFadeBlur 0.85s var(--ease-out-smooth) forwards 0.56s;
+    display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;
+    margin-bottom: 1.75rem;
 }
-
 .hero-meta {
-    display: flex; align-items: center; gap: 0.75rem; justify-content: center;
-    flex-wrap: wrap;
-    opacity: 0; animation: heroFadeBlur 0.85s var(--ease-out-smooth) forwards 0.7s;
+    display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
 }
 .hero-meta-item {
-    display: flex; align-items: center; gap: 0.35rem;
-    font-size: 0.8rem; color: var(--slate-light);
+    display: flex; align-items: center; gap: 0.4rem;
+    font-size: var(--step--1); color: var(--slate);
 }
-.hero-meta-item svg { color: var(--sky-deep); flex-shrink: 0; }
-.hero-meta-sep {
-    width: 3px; height: 3px; border-radius: 50%;
-    background: var(--border-strong); flex-shrink: 0;
-}
+.hero-meta-item svg { color: var(--accent); flex-shrink: 0; }
+.hero-meta-sep { display: none; }
 
 .scroll-hint {
     position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
@@ -2078,128 +1813,6 @@ body::after {
 </head>
 <body>
 
-    <div class="scroll-progress" id="scroll-progress"></div>
-    <div class="spotlight" id="spotlight"></div>
-    <div class="grain-overlay" aria-hidden="true"></div>
-
-    <!-- CLOUDS -->
-    <div class="clouds-layer" aria-hidden="true">
-        <svg class="cloud cloud-1" viewBox="0 0 260 90" xmlns="http://www.w3.org/2000/svg">
-            <ellipse cx="130" cy="58" rx="125" ry="32" fill="white"/>
-            <ellipse cx="88"  cy="48" rx="65"  ry="32" fill="white"/>
-            <ellipse cx="172" cy="46" rx="60"  ry="28" fill="white"/>
-            <ellipse cx="130" cy="40" rx="78"  ry="30" fill="white"/>
-        </svg>
-        <svg class="cloud cloud-2" viewBox="0 0 220 80" xmlns="http://www.w3.org/2000/svg">
-            <ellipse cx="110" cy="50" rx="105" ry="30" fill="white"/>
-            <ellipse cx="75"  cy="42" rx="55"  ry="28" fill="white"/>
-            <ellipse cx="145" cy="40" rx="50"  ry="25" fill="white"/>
-            <ellipse cx="110" cy="35" rx="65"  ry="25" fill="white"/>
-        </svg>
-        <svg class="cloud cloud-3" viewBox="0 0 180 65" xmlns="http://www.w3.org/2000/svg">
-            <ellipse cx="90"  cy="42" rx="86"  ry="23" fill="white"/>
-            <ellipse cx="60"  cy="35" rx="42"  ry="22" fill="white"/>
-            <ellipse cx="120" cy="33" rx="40"  ry="20" fill="white"/>
-            <ellipse cx="90"  cy="28" rx="52"  ry="20" fill="white"/>
-        </svg>
-        <svg class="cloud cloud-4" viewBox="0 0 200 70" xmlns="http://www.w3.org/2000/svg">
-            <ellipse cx="100" cy="46" rx="96"  ry="24" fill="white"/>
-            <ellipse cx="68"  cy="38" rx="50"  ry="24" fill="white"/>
-            <ellipse cx="132" cy="36" rx="46"  ry="22" fill="white"/>
-            <ellipse cx="100" cy="31" rx="60"  ry="22" fill="white"/>
-        </svg>
-        <svg class="cloud cloud-5" viewBox="0 0 240 85" xmlns="http://www.w3.org/2000/svg">
-            <ellipse cx="120" cy="55" rx="115" ry="30" fill="white"/>
-            <ellipse cx="80"  cy="44" rx="60"  ry="30" fill="white"/>
-            <ellipse cx="160" cy="43" rx="55"  ry="26" fill="white"/>
-            <ellipse cx="120" cy="38" rx="72"  ry="28" fill="white"/>
-        </svg>
-    </div>
-
-    <!-- DOODLE CLOUDS — hand-drawn, float in place -->
-    <div class="doodle-clouds" aria-hidden="true">
-        <svg class="doodle-cloud dc-1" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 46 C6 46 4 32 16 30 C14 18 30 12 38 20 C42 8 62 8 66 20 C74 12 90 16 88 28 C102 26 106 44 92 46 Z"/>
-        </svg>
-        <svg class="doodle-cloud dc-2" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 44 C8 44 8 30 20 30 C18 20 32 14 40 22 C46 10 64 12 66 24 C76 16 92 22 88 32 C100 32 100 44 88 44 Z"/>
-        </svg>
-        <svg class="doodle-cloud dc-3" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 46 C4 44 6 30 18 30 C16 18 34 12 40 22 C48 12 64 14 66 24 C78 18 92 24 88 34 C100 34 100 46 88 46 Z"/>
-        </svg>
-        <svg class="doodle-cloud dc-4" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 46 C6 46 4 32 16 30 C14 18 30 12 38 20 C42 8 62 8 66 20 C74 12 90 16 88 28 C102 26 106 44 92 46 Z"/>
-        </svg>
-        <svg class="doodle-cloud dc-5" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 44 C8 44 8 30 20 30 C18 20 32 14 40 22 C46 10 64 12 66 24 C76 16 92 22 88 32 C100 32 100 44 88 44 Z"/>
-        </svg>
-    </div>
-
-    <canvas id="particles-canvas"></canvas>
-
-    <!-- SUN — fixed top-left, glows as you scroll -->
-    <div class="sun-wrap" id="sun-wrap" aria-hidden="true">
-        <div class="sun-rays"></div>
-        <div class="sun-glow"></div>
-        <div class="sun-core"></div>
-    </div>
-
-    <!-- STUDY SKETCHES — tiny book/pencil line-art doodles scattered down
-         the whole page. Outline = accent, fill = page background, so they
-         read as hand-sketched notebook doodles rather than solid icons.
-         Defined once as <symbol>s, then reused via <use> at many spots. -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-        <defs>
-            <symbol id="sk-book" viewBox="-20 -14 40 28">
-                <path d="M-16 -6 C -10 -10, -3 -9, 0 -6 C 3 -9, 10 -10, 16 -6 L16 9 C 10 6, 3 7, 0 10 C -3 7, -10 6, -16 9 Z" fill="var(--sketch-fill)" stroke="var(--sketch-line)" stroke-width="1.4" stroke-linejoin="round"/>
-                <path d="M0 -6 L0 10" stroke="var(--sketch-line)" stroke-width="1.1"/>
-                <path d="M-11 -3 L-4 -2.4 M-11 0.5 L-4 1 M-11 4 L-4 4.4" stroke="var(--sketch-line)" stroke-width="0.9" opacity="0.55" fill="none" stroke-linecap="round"/>
-                <path d="M11 -3 L4 -2.4 M11 0.5 L4 1 M11 4 L4 4.4" stroke="var(--sketch-line)" stroke-width="0.9" opacity="0.55" fill="none" stroke-linecap="round"/>
-            </symbol>
-            <symbol id="sk-stack" viewBox="-16 -14 32 28">
-                <rect x="-14" y="2" width="28" height="7" rx="1.6" fill="var(--sketch-fill)" stroke="var(--sketch-line)" stroke-width="1.3"/>
-                <rect x="-11" y="-5.5" width="24" height="7" rx="1.6" fill="var(--sketch-fill)" stroke="var(--sketch-line)" stroke-width="1.3"/>
-                <rect x="-8" y="-12.5" width="18" height="6.6" rx="1.6" fill="var(--sketch-fill)" stroke="var(--sketch-line)" stroke-width="1.3"/>
-                <path d="M-5 -12 L-5 -6.2 M-2.5 -5.7 L-2.5 1.2 M-4 2.4 L-4 8.6" stroke="var(--sketch-line)" stroke-width="0.9" opacity="0.5"/>
-            </symbol>
-            <symbol id="sk-pencil" viewBox="-8 -22 16 44">
-                <path d="M-3.4 -20 L3.4 -20 L3.4 12 L0 19 L-3.4 12 Z" fill="var(--sketch-fill)" stroke="var(--sketch-line)" stroke-width="1.3" stroke-linejoin="round"/>
-                <path d="M-3.4 -20 L3.4 -20 L3.4 -15 L-3.4 -15 Z" fill="var(--sketch-fill)" stroke="var(--sketch-line)" stroke-width="1.3" stroke-linejoin="round"/>
-                <path d="M-1.6 12.4 L0 19 L1.6 12.4 Z" fill="var(--sketch-line)" opacity="0.85"/>
-                <path d="M-3.4 -8 L3.4 -8 M-3.4 -1 L3.4 -1 M-3.4 6 L3.4 6" stroke="var(--sketch-line)" stroke-width="0.7" opacity="0.4"/>
-            </symbol>
-        </defs>
-    </svg>
-    <div class="study-sketch" aria-hidden="true">
-        <div class="sketch-spot" style="left:5%;top:6%"><svg viewBox="-20 -14 40 28"><use href="#sk-book" transform="rotate(-8)"/></svg></div>
-        <div class="sketch-spot" style="left:93%;top:4%"><svg viewBox="-16 -14 32 28"><use href="#sk-stack" transform="rotate(10)"/></svg></div>
-        <div class="sketch-spot" style="left:50%;top:3%"><svg viewBox="-8 -22 16 44"><use href="#sk-pencil" transform="rotate(-14)"/></svg></div>
-        <div class="sketch-spot" style="left:3%;top:20%"><svg viewBox="-8 -22 16 44"><use href="#sk-pencil" transform="rotate(18)"/></svg></div>
-        <div class="sketch-spot" style="left:96%;top:22%"><svg viewBox="-20 -14 40 28"><use href="#sk-book" transform="rotate(12)"/></svg></div>
-        <div class="sketch-spot" style="left:6%;top:38%"><svg viewBox="-16 -14 32 28"><use href="#sk-stack" transform="rotate(-6)"/></svg></div>
-        <div class="sketch-spot" style="left:94%;top:40%"><svg viewBox="-8 -22 16 44"><use href="#sk-pencil" transform="rotate(-20)"/></svg></div>
-        <div class="sketch-spot" style="left:4%;top:55%"><svg viewBox="-20 -14 40 28"><use href="#sk-book" transform="rotate(14)"/></svg></div>
-        <div class="sketch-spot" style="left:92%;top:57%"><svg viewBox="-16 -14 32 28"><use href="#sk-stack" transform="rotate(8)"/></svg></div>
-        <div class="sketch-spot" style="left:8%;top:70%"><svg viewBox="-8 -22 16 44"><use href="#sk-pencil" transform="rotate(10)"/></svg></div>
-        <div class="sketch-spot" style="left:95%;top:72%"><svg viewBox="-20 -14 40 28"><use href="#sk-book" transform="rotate(-16)"/></svg></div>
-        <div class="sketch-spot" style="left:3%;top:86%"><svg viewBox="-16 -14 32 28"><use href="#sk-stack" transform="rotate(4)"/></svg></div>
-        <div class="sketch-spot" style="left:93%;top:88%"><svg viewBox="-8 -22 16 44"><use href="#sk-pencil" transform="rotate(-10)"/></svg></div>
-        <div class="sketch-spot" style="left:50%;top:96%"><svg viewBox="-20 -14 40 28"><use href="#sk-book" transform="rotate(6)"/></svg></div>
-    </div>
-
-    <!-- AIRPLANES — drift across the page -->
-    <div class="planes-layer" aria-hidden="true">
-        <div class="plane plane-1">
-            <svg viewBox="0 0 64 64" width="52" height="52"><path d="M2 38l60-24-16 44-11-15-8 10-2-14-23-1z" fill="currentColor"/><path d="M27 47l19-33-25 27z" fill="rgba(0,0,0,0.12)"/></svg>
-        </div>
-        <div class="plane plane-2">
-            <svg viewBox="0 0 64 64" width="40" height="40"><path d="M2 38l60-24-16 44-11-15-8 10-2-14-23-1z" fill="currentColor"/><path d="M27 47l19-33-25 27z" fill="rgba(0,0,0,0.12)"/></svg>
-        </div>
-        <div class="plane plane-3">
-            <svg viewBox="0 0 64 64" width="34" height="34"><path d="M2 38l60-24-16 44-11-15-8 10-2-14-23-1z" fill="currentColor"/><path d="M27 47l19-33-25 27z" fill="rgba(0,0,0,0.12)"/></svg>
-        </div>
-    </div>
-
     <!-- NAV -->
     <nav class="glass-nav" id="main-nav">
         <div class="nav-content">
@@ -2234,42 +1847,26 @@ body::after {
 
     <!-- HERO -->
     <header class="hero" id="hero">
-        <div class="orb orb-1"></div>
-        <div class="orb orb-2"></div>
-        <div class="orb orb-3"></div>
         <div class="hero-split">
             <div class="hero-copy">
-                <h1 class="hero-h1">
-                    <span class="reveal-line"><span>Be. Even.</span></span>
-                    <span class="reveal-line accent-line"><span>With AevenSpace.</span></span>
-                </h1>
-                <p class="hero-sub">Break down any assignment with <strong>Aeven AI</strong>, stay in flow with adaptive focus sessions, and let your well-being shape your schedule — all in one calm, intelligent space. Free, forever.</p>
+                <span class="hero-eyebrow">A workspace for school</span>
+                <h1 class="hero-h1">Everything you're<br>studying, in <em>one calm place</em>.</h1>
+                <p class="hero-sub">AevenSpace keeps your assignments, schedule, and focus in one place — and Aeven AI turns any task into clear, timed steps. Free for every student.</p>
                 <div class="hero-actions">
-                    <a href="/auth/signup" class="btn-primary magnetic" data-magnetic>
-                        Get Started
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <a href="/auth/signup" class="btn-primary">
+                        Get started free
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                     </a>
-                    <button class="btn-ghost" id="demo-btn">
-                        <span class="play-icon">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
-                        </span>
-                        See the features
-                    </button>
+                    <button class="btn-ghost" id="demo-btn">See how it works</button>
                 </div>
                 <div class="hero-meta">
                     <span class="hero-meta-item">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        Always free
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        Always free for students
                     </span>
-                    <span class="hero-meta-sep"></span>
                     <span class="hero-meta-item">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        Aeven AI built in
-                    </span>
-                    <span class="hero-meta-sep"></span>
-                    <span class="hero-meta-item">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        No ads, no clutter
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        No ads, no data selling
                     </span>
                 </div>
             </div>
@@ -3066,62 +2663,15 @@ document.addEventListener('DOMContentLoaded', () => {
         navSections.forEach(s => sectionObserver.observe(s.el));
     }
 
-    // ─────────────────────────────────────────────────────────
-    // 2. SCROLL PROGRESS BAR
-    // ─────────────────────────────────────────────────────────
-    // maxScroll is cached (reading scrollHeight per-scroll forces a layout);
-    // it's only recomputed on resize, when page height can actually change.
-    const progressBar = document.getElementById('scroll-progress');
-    let maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const updateProgress = (y) => {
-        progressBar.style.width = `${maxScroll > 0 ? (y / maxScroll) * 100 : 0}%`;
-    };
 
-    // ── ONE rAF-throttled scroll handler drives nav + progress ──
+    // ── Nav scrolled-state + active-section, rAF-throttled ──
     let navTicking = false;
     window.addEventListener('scroll', () => {
         if (navTicking) return;
         navTicking = true;
-        requestAnimationFrame(() => {
-            const y = window.scrollY;
-            updateNav(y);
-            updateProgress(y);
-            navTicking = false;
-        });
-    }, { passive: true });
-    window.addEventListener('resize', () => {
-        maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        requestAnimationFrame(() => { updateNav(window.scrollY); navTicking = false; });
     }, { passive: true });
     updateNav(window.scrollY);
-    updateProgress(window.scrollY);
-
-    // ─────────────────────────────────────────────────────────
-    // 3. SPOTLIGHT + CURSOR GLOW (soft, additive, desktop only)
-    // ─────────────────────────────────────────────────────────
-    const spotlight = document.getElementById('spotlight');
-    let mouseX = -9999, mouseY = -9999;
-    let glowX = -9999, glowY = -9999;
-
-    // Desktop-only, and the loop parks itself when the glow has caught up to
-    // the cursor instead of running (and repainting a full-viewport gradient)
-    // every frame forever.
-    if (!REDUCED_MOTION && window.innerWidth >= 1024 && window.matchMedia('(hover: hover)').matches) {
-        let spotRaf = null;
-        const spotlightLoop = () => {
-            glowX = lerp(glowX, mouseX, 0.12);
-            glowY = lerp(glowY, mouseY, 0.12);
-            spotlight.style.background =
-                `radial-gradient(circle 550px at ${glowX}px ${glowY}px, rgba(155,203,75, 0.045), transparent 40%)`;
-            if (Math.abs(glowX - mouseX) > 0.5 || Math.abs(glowY - mouseY) > 0.5) {
-                spotRaf = requestAnimationFrame(spotlightLoop);
-            } else { spotRaf = null; }
-        };
-        document.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX; mouseY = e.clientY;
-            if (glowX < -9998) { glowX = mouseX; glowY = mouseY; }
-            if (!spotRaf) spotRaf = requestAnimationFrame(spotlightLoop);
-        }, { passive: true });
-    }
 
     // ─────────────────────────────────────────────────────────
     // 4. SCROLL-BASED REVEAL
@@ -3153,155 +2703,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ─────────────────────────────────────────────────────────
-    // 5. SCROLL-LINKED DECOR (sun drift + hero fade)
-    //    Both are cosmetic; skipped entirely on phones/reduced-motion, and
-    //    batched into ONE rAF-throttled scroll handler so style writes
-    //    happen at most once per frame instead of per scroll event.
-    // ─────────────────────────────────────────────────────────
-    const sunWrap = document.getElementById('sun-wrap');
-    const heroCopy = document.querySelector('.hero-copy-center');
-    const wantScrollDecor = !REDUCED_MOTION && window.innerWidth >= 760;
-    if (wantScrollDecor && (sunWrap || heroCopy)) {
-        let scrollTicking = false;
-        const applyScrollDecor = () => {
-            const y = window.scrollY;
-            if (sunWrap) {
-                const p = clamp(y / 900, 0, 1);
-                sunWrap.style.opacity = (0.75 + p * 0.35).toFixed(3);
-                sunWrap.style.transform = `translate3d(${p * 30}px, ${p * -18}px, 0) scale(${1 + p * 0.22})`;
-            }
-            if (heroCopy) {
-                const p = clamp(y / (window.innerHeight * 0.75), 0, 1);
-                heroCopy.style.opacity = (1 - p).toFixed(3);
-                heroCopy.style.transform = `translate3d(0, ${p * -40}px, 0)`;
-            }
-            scrollTicking = false;
-        };
-        window.addEventListener('scroll', () => {
-            if (!scrollTicking) { scrollTicking = true; requestAnimationFrame(applyScrollDecor); }
-        }, { passive: true });
-        applyScrollDecor();
-    }
-
-    // ─────────────────────────────────────────────────────────
-    // 6. CARD DEPTH SYSTEM — tilt, shadow interpolation, lighting
-    //    Physical feel via rAF-smoothed rotation instead of raw
-    //    mousemove -> instant transform.
-    // ─────────────────────────────────────────────────────────
-    const initTiltCards = () => {
-        const cards = document.querySelectorAll('.benefit-feature-card, .feature-card');
-        if (REDUCED_MOTION) return;
-
-        cards.forEach(card => {
-            const cardState = { rx: 0, ry: 0, tx: 0, ty: 0 };
-            const cardTarget = { rx: 0, ry: 0, tx: 0, ty: 0 };
-            let hovering = false;
-            let rafId = null;
-
-            const tick = () => {
-                cardState.rx = lerp(cardState.rx, cardTarget.rx, 0.18);
-                cardState.ry = lerp(cardState.ry, cardTarget.ry, 0.18);
-                cardState.ty = lerp(cardState.ty, cardTarget.ty, 0.18);
-
-                card.style.transform =
-                    `perspective(900px) rotateX(${cardState.rx}deg) rotateY(${cardState.ry}deg) translateY(${cardState.ty}px) scale3d(1,1,1)`;
-
-                const settled = Math.abs(cardState.rx - cardTarget.rx) < 0.02 && Math.abs(cardState.ry - cardTarget.ry) < 0.02;
-                if (!settled || hovering) {
-                    rafId = requestAnimationFrame(tick);
-                } else {
-                    rafId = null;
-                }
-            };
-
-            const ensureLoop = () => { if (!rafId) rafId = requestAnimationFrame(tick); };
-
-            card.addEventListener('mousemove', (e) => {
-                const rect = card.getBoundingClientRect();
-                const cx = rect.width / 2, cy = rect.height / 2;
-                const x = e.clientX - rect.left - cx;
-                const y = e.clientY - rect.top - cy;
-                cardTarget.rx = clamp((y / cy) * -5, -5, 5);
-                cardTarget.ry = clamp((x / cx) * 5, -5, 5);
-                cardTarget.ty = -3;
-                hovering = true;
-                ensureLoop();
-
-                // Light position for ::before radial highlight (showcase cards)
-                card.style.setProperty('--mx', `${((e.clientX - rect.left) / rect.width) * 100}%`);
-                card.style.setProperty('--my', `${((e.clientY - rect.top) / rect.height) * 100}%`);
-            });
-
-            card.addEventListener('mouseleave', () => {
-                cardTarget.rx = 0; cardTarget.ry = 0; cardTarget.ty = 0;
-                hovering = false;
-                ensureLoop();
-            });
-        });
-    };
-    initTiltCards();
-
-    // ─────────────────────────────────────────────────────────
-    // 7. MAGNETIC BUTTONS — spring-smoothed pull, gentle release
-    // ─────────────────────────────────────────────────────────
-    const initMagnetic = () => {
-        const magneticBtns = document.querySelectorAll('[data-magnetic]');
-        const STRENGTH = 0.32;
-        const RADIUS_PAD = 1.6; // how far outside the button the pull still applies
-
-        magneticBtns.forEach(btn => {
-            const pos = { x: 0, y: 0 };
-            const targetPos = { x: 0, y: 0 };
-            let rafId = null;
-
-            const tick = () => {
-                pos.x = lerp(pos.x, targetPos.x, 0.2);
-                pos.y = lerp(pos.y, targetPos.y, 0.2);
-                btn.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
-                const settled = Math.abs(pos.x - targetPos.x) < 0.05 && Math.abs(pos.y - targetPos.y) < 0.05;
-                if (!settled) rafId = requestAnimationFrame(tick); else rafId = null;
-            };
-            const ensureLoop = () => { if (!rafId) rafId = requestAnimationFrame(tick); };
-
-            if (!REDUCED_MOTION) {
-                document.addEventListener('mousemove', (e) => {
-                    const rect = btn.getBoundingClientRect();
-                    const cx = rect.left + rect.width / 2;
-                    const cy = rect.top + rect.height / 2;
-                    const dx = e.clientX - cx, dy = e.clientY - cy;
-                    const dist = Math.hypot(dx, dy);
-                    const radius = Math.max(rect.width, rect.height) * RADIUS_PAD;
-                    if (dist < radius) {
-                        const falloff = 1 - dist / radius;
-                        targetPos.x = dx * STRENGTH * falloff;
-                        targetPos.y = dy * STRENGTH * falloff;
-                    } else {
-                        targetPos.x = 0; targetPos.y = 0;
-                    }
-                    ensureLoop();
-                }, { passive: true });
-            }
-
-            // Physical press
-            btn.addEventListener('pointerdown', (e) => spawnRipple(btn, e));
-        });
-    };
-
-    function spawnRipple(btn, e) {
-        if (!btn.classList.contains('btn-primary') || REDUCED_MOTION) return;
-        const rect = btn.getBoundingClientRect();
-        const size = Math.max(rect.width, rect.height) * 1.4;
-        const ripple = document.createElement('span');
-        ripple.className = 'btn-ripple';
-        ripple.style.width = ripple.style.height = size + 'px';
-        ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
-        ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
-        btn.appendChild(ripple);
-        setTimeout(() => ripple.remove(), 620);
-    }
-    initMagnetic();
-
-    // ─────────────────────────────────────────────────────────
     // 8. FAQ ACCORDION
     // ─────────────────────────────────────────────────────────
     const faqItems = document.querySelectorAll('[data-faq]');
@@ -3312,62 +2713,6 @@ document.addEventListener('DOMContentLoaded', () => {
             faqItems.forEach(i => i.classList.remove('open'));
             if (!isOpen) item.classList.add('open');
         });
-    });
-
-    // ─────────────────────────────────────────────────────────
-    // 9. AMBIENT PARTICLE BACKGROUND (hero canvas)
-    // ─────────────────────────────────────────────────────────
-    const canvas = document.getElementById('particles-canvas');
-    const pctx = canvas.getContext('2d');
-    let particles = [];
-    let w, h;
-    let particleRaf;
-
-    // Phones/small screens: this canvas ran an uncapped requestAnimationFrame
-    // loop at full device pixel density with no throttle, which was a real,
-    // sustained source of lag on mobile (every frame, forever, whole visit).
-    // Treat narrow/touch devices the same as reduced-motion: skip entirely.
-    const IS_SMALL_SCREEN = window.innerWidth < 760 || !window.matchMedia('(hover: hover)').matches;
-
-    const initParticles = () => {
-        cancelAnimationFrame(particleRaf);
-        w = canvas.width = window.innerWidth;
-        h = canvas.height = window.innerHeight;
-        particles = [];
-        if (REDUCED_MOTION || IS_SMALL_SCREEN) return;
-
-        const count = Math.floor((w * h) / 18000);
-        for (let i = 0; i < count; i++) {
-            particles.push({
-                x: Math.random() * w,
-                y: Math.random() * h,
-                r: Math.random() * 1.2 + 0.4,
-                dx: (Math.random() - 0.5) * 0.35,
-                dy: (Math.random() - 0.5) * 0.35,
-                a: Math.random() * 0.35 + 0.05
-            });
-        }
-        animateParticles();
-    };
-
-    const animateParticles = () => {
-        pctx.clearRect(0, 0, w, h);
-        particles.forEach(p => {
-            p.x += p.dx; p.y += p.dy;
-            if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
-            if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
-            pctx.beginPath();
-            pctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            pctx.fillStyle = `rgba(26, 34, 56, ${p.a})`;
-            pctx.fill();
-        });
-        particleRaf = requestAnimationFrame(animateParticles);
-    };
-
-    initParticles();
-    window.addEventListener('resize', () => {
-        clearTimeout(window._resizeTimer);
-        window._resizeTimer = setTimeout(initParticles, 200);
     });
 
     // ─────────────────────────────────────────────────────────
