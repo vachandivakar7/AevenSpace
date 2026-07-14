@@ -1636,7 +1636,7 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
             position: absolute; top: 0; left: 0; width: 26px; height: 26px; z-index: 8;
             opacity: 0; pointer-events: none; margin: -2px 0 0 -2px;
             filter: drop-shadow(0 4px 7px rgba(20,25,45,0.34));
-            transition: transform 0.82s cubic-bezier(0.4, 0.02, 0.12, 1), opacity 0.4s var(--ease-out-smooth); will-change: transform;
+            transition: transform 0.52s cubic-bezier(0.33, 0, 0.15, 1), opacity 0.3s var(--ease-out-smooth); will-change: transform;
         }
         .hd-cursor.in, .fd-cursor.in { opacity: 1; }
         .hd-cursor svg, .fd-cursor svg { width: 26px; height: 26px; display: block; transition: transform 0.18s var(--ease-out-smooth); transform-origin: 9px 9px; }
@@ -2881,8 +2881,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const rip = mkEl('span', stage.dataset.ripple || 'fd-ripple'); rip.style.left = x + 'px'; rip.style.top = y + 'px';
             stage.appendChild(rip);
             onClick && onClick();
-            reg(setTimeout(() => { cursor.classList.remove('click'); target.classList.remove(stage.dataset.press || 'fd-pressed'); rip.remove(); }, 520));
-        }, 860)); // click lands just after the 0.82s glide settles
+            reg(setTimeout(() => { cursor.classList.remove('click'); target.classList.remove(stage.dataset.press || 'fd-pressed'); rip.remove(); }, 420));
+        }, 560)); // click lands just after the 0.52s glide settles
     }
 
     // ── HERO demo: cycle dashboard → assignments → calendar → aeven ──
@@ -2923,31 +2923,31 @@ document.addEventListener('DOMContentLoaded', () => {
             5: () => { const t = demo.querySelector('.hd-thread'); if (t) t.innerHTML = ''; },
         };
         const acts = {
-            0: (done) => { clickAt(demo, cursor, demo.querySelector('[data-hot="new"]'), null, reg); reg(setTimeout(done, 2000)); },
+            0: (done) => { clickAt(demo, cursor, demo.querySelector('[data-hot="new"]'), null, reg); reg(setTimeout(done, 1400)); },
             1: (done) => {
                 clickAt(demo, cursor, demo.querySelector('[data-hot="check"]'), () => {
                     demo.querySelector('[data-hot="check"]').classList.add('done');
-                    reg(setTimeout(() => hdToast.classList.add('show'), 250));
-                    reg(setTimeout(() => hdToast.classList.remove('show'), 1750));
+                    reg(setTimeout(() => hdToast.classList.add('show'), 180));
+                    reg(setTimeout(() => hdToast.classList.remove('show'), 1350));
                 }, reg);
-                reg(setTimeout(done, 2500));
+                reg(setTimeout(done, 1750));
             },
-            2: (done) => { const cell = demo.querySelectorAll('.hd-cal-cell')[13]; clickAt(demo, cursor, cell, () => cell.appendChild(mkEl('i', 'pop')), reg); reg(setTimeout(done, 2200)); },
-            3: (done) => { reg(setTimeout(done, 2100)); }, // Today plan — just display it
-            4: (done) => { clickAt(demo, cursor, demo.querySelector('[data-hot="khan"]'), () => demo.querySelector('.hd-khan-toast').classList.add('show'), reg); reg(setTimeout(done, 2400)); },
+            2: (done) => { const cell = demo.querySelectorAll('.hd-cal-cell')[13]; clickAt(demo, cursor, cell, () => cell.appendChild(mkEl('i', 'pop')), reg); reg(setTimeout(done, 1550)); },
+            3: (done) => { reg(setTimeout(done, 1450)); }, // Today plan — just display it
+            4: (done) => { clickAt(demo, cursor, demo.querySelector('[data-hot="khan"]'), () => demo.querySelector('.hd-khan-toast').classList.add('show'), reg); reg(setTimeout(done, 1700)); },
             5: (done) => {
                 const thread = demo.querySelector('.hd-thread');
                 clickAt(demo, cursor, demo.querySelector('[data-hot="send"]'), () => {
                     thread.appendChild(mkEl('div', 'hd-msg user', 'Plan my week around my deadlines'));
                     // Aeven "thinks" first — three breathing dots, then the reply (like the real chat)
                     const typing = mkEl('div', 'hd-msg ai', '<img src="assets/aeven-logo-google.png" alt=""><span class="hd-typing"><i></i><i></i><i></i></span>');
-                    reg(setTimeout(() => thread.appendChild(typing), 480));
+                    reg(setTimeout(() => thread.appendChild(typing), 340));
                     reg(setTimeout(() => {
                         typing.remove();
                         thread.appendChild(mkEl('div', 'hd-msg ai', '<img src="assets/aeven-logo-google.png" alt="">Done — 3 focus blocks today, a lighter Friday. Want me to add them to your calendar?'));
-                    }, 1550));
+                    }, 1100));
                 }, reg);
-                reg(setTimeout(done, 3400));
+                reg(setTimeout(done, 2500));
             },
         };
         let n = 0;
@@ -2957,9 +2957,9 @@ document.addEventListener('DOMContentLoaded', () => {
             reg(setTimeout(() => {
                 acts[n](() => {
                     cursor.classList.remove('in');
-                    reg(setTimeout(() => { resets[n] && resets[n](); n = (n + 1) % 6; step(); }, 700));
+                    reg(setTimeout(() => { resets[n] && resets[n](); n = (n + 1) % 6; step(); }, 450));
                 });
-            }, 850)); // let each screen settle before the cursor moves
+            }, 520)); // let each screen settle before the cursor moves
         };
         const io = new IntersectionObserver((es) => es.forEach((e) => {
             if (e.isIntersecting && !running) { running = true; n = 0; step(); }
@@ -2989,8 +2989,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     reg(setTimeout(() => {
                         think.remove();
                         data.forEach(([n, t, m], i) =>
-                            reg(setTimeout(() => { const s = mkEl('div', 'fd-step', `<span class="n">${n}</span><span class="t">${t}</span><span class="m">${m}</span>`); steps.appendChild(s); }, i * 260)));
-                    }, 850));
+                            reg(setTimeout(() => { const s = mkEl('div', 'fd-step', `<span class="n">${n}</span><span class="t">${t}</span><span class="m">${m}</span>`); steps.appendChild(s); }, i * 190)));
+                    }, 600));
                 }, reg);
             },
             wellness: () => {
@@ -3002,7 +3002,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const list = win.querySelector('.fd-sync-list');
                 const data = [['#E2373B', 'Lab writeup: titration', 'In 2d'], ['#1A73E8', 'Reading response Ch. 5', 'In 4d'], ['#5B8A2E', 'Midterm exam', 'In 9d']];
                 clickAt(win, cursor, hot, () => data.forEach(([c, t, d], i) =>
-                    reg(setTimeout(() => { const it = mkEl('div', 'fd-sync-item', `<i style="background:${c}"></i>${t}<em>${d}</em>`); list.appendChild(it); }, i * 320))), reg);
+                    reg(setTimeout(() => { const it = mkEl('div', 'fd-sync-item', `<i style="background:${c}"></i>${t}<em>${d}</em>`); list.appendChild(it); }, i * 230))), reg);
             },
             catalog: () => { clickAt(win, cursor, hot, () => win.classList.add('opened'), reg); },
         };
@@ -3016,8 +3016,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const loop = () => {
             if (!running) return;
             BUILD[kind] && BUILD[kind]();
-            reg(setTimeout(() => { cursor.classList.remove('in'); }, 3800));
-            reg(setTimeout(() => { RESET[kind] && RESET[kind](); loop(); }, 4600));
+            reg(setTimeout(() => { cursor.classList.remove('in'); }, 2900));
+            reg(setTimeout(() => { RESET[kind] && RESET[kind](); loop(); }, 3500));
         };
         const io = new IntersectionObserver((es) => es.forEach((e) => {
             if (e.isIntersecting && !running) { running = true; reg(setTimeout(loop, 500)); }
