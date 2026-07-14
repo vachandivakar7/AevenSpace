@@ -385,100 +385,51 @@ input, select, textarea { font-family: var(--font-sans); }
 /* ═══════════════════════════════════════════════════════
    DOODLE NOTEBOOK SCATTER — feature notes, floating
 ═══════════════════════════════════════════════════════ */
+/* ─── Features — clean aligned grid (was tilted notebook cards) ─── */
 .notebook-scatter {
     position: relative; z-index: 1;
-    padding: 5rem 2rem 7rem;
-    max-width: 1180px; margin: 0 auto;
+    padding: 5rem 2rem 5.5rem;
+    max-width: var(--maxw); margin: 0 auto;
+    border-top: 1px solid var(--border);
 }
 .notebook-scatter-head {
-    text-align: center; max-width: 620px; margin: 0 auto 3.5rem;
+    max-width: 40rem; margin: 0 auto 3rem; text-align: center;
 }
-.notebook-scatter-head h2 {
-    font-size: clamp(2rem, 4vw, 3rem); color: var(--ink);
-    letter-spacing: 0.5px; line-height: 1.02; margin-bottom: 0.9rem;
-}
-.notebook-scatter-head p { color: var(--slate); font-size: 1.02rem; line-height: 1.65; }
+.notebook-scatter-head h2 { margin-bottom: 0.9rem; }
+.notebook-scatter-head p { color: var(--slate); font-size: var(--step-1); line-height: 1.6; }
 
 .notebook-grid {
-    display: flex; flex-wrap: wrap;
-    justify-content: center; align-items: flex-start;
-    gap: 3rem 3.25rem;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden;
 }
-
-/* Each note is a small sketch-paper card, gently rotated + floating */
 .notebook {
-    flex: 0 0 300px; max-width: 300px;
-    position: relative;
-    background:
-        repeating-linear-gradient(180deg, transparent 0 27px, rgba(26,34,56,0.05) 27px 28px),
-        var(--surface);
-    border: 1.5px solid var(--ink);
-    border-radius: 14px 12px 16px 12px;
-    padding: 1.4rem 1.35rem 1.5rem;
-    box-shadow: 3px 4px 0 rgba(26,34,56,0.10), var(--shadow-md);
-    transition: transform 0.5s var(--ease-out-smooth), box-shadow 0.4s var(--ease-out-smooth);
-    animation: noteFloat var(--float-dur, 7s) ease-in-out infinite;
+    position: relative; background: var(--surface);
+    padding: 1.75rem 1.6rem;
+    transition: background 0.2s var(--ease);
 }
-/* hand-drawn double outline */
-.notebook::before {
-    content: '';
-    position: absolute; inset: 3px;
-    border: 1px solid rgba(26,34,56,0.28);
-    border-radius: 12px 14px 10px 15px;
-    pointer-events: none;
-}
-/* a little tape / binding accent at the top */
-.notebook::after {
-    content: '';
-    position: absolute; top: -9px; left: 50%; transform: translateX(-50%) rotate(-2deg);
-    width: 54px; height: 16px;
-    background: rgba(255,214,90,0.55);
-    border: 1px solid rgba(206,138,36,0.5);
-    border-radius: 2px;
-}
-.notebook:hover {
-    transform: translateY(-6px) rotate(0deg) scale(1.02) !important;
-    box-shadow: 5px 7px 0 rgba(26,34,56,0.12), var(--shadow-lg);
-    z-index: 5;
-}
-
-/* scatter: rotation, vertical offset, float timing per note */
-.nb-1 { transform: rotate(-3deg);  margin-top: 0.5rem;  --float-dur: 7s;   }
-.nb-2 { transform: rotate(2.5deg); margin-top: 3rem;    --float-dur: 8.5s; }
-.nb-3 { transform: rotate(-1.5deg);margin-top: 0.8rem;  --float-dur: 6.5s; }
-.nb-4 { transform: rotate(2.5deg); margin-top: 2.2rem;  --float-dur: 9s;   }
-.nb-5 { transform: rotate(-2.5deg);margin-top: 0.3rem;  --float-dur: 7.6s; }
-@keyframes noteFloat {
-    0%,100% { translate: 0 0; }
-    50%     { translate: 0 -10px; }
-}
+.notebook::before, .notebook::after { display: none; }
+.notebook:hover { background: var(--paper-2); }
 
 .nb-icon {
-    width: 40px; height: 40px; border-radius: 10px;
-    background: var(--sky-glow); color: var(--sky-deep);
-    border: 1.5px solid rgba(155,203,75,0.4);
+    width: 36px; height: 36px; border-radius: var(--radius-sm);
+    background: var(--accent-tint); color: var(--accent);
     display: flex; align-items: center; justify-content: center;
-    margin-bottom: 0.85rem;
+    margin-bottom: 1rem;
 }
-.nb-icon.amber { background: rgba(232,163,61,0.12); color: var(--amber-deep); border-color: rgba(232,163,61,0.4); }
+.nb-icon.amber { background: var(--accent-tint); color: var(--accent); }
 .nb-title {
-    font-family: var(--font-hero); text-transform: uppercase;
-    font-size: 1.28rem; letter-spacing: 0.5px; line-height: 1.0;
-    color: var(--ink); margin-bottom: 0.4rem;
+    font-family: var(--font-sans); font-weight: 600;
+    font-size: var(--step-1); letter-spacing: -0.01em; line-height: 1.2;
+    color: var(--ink); margin-bottom: 0.4rem; display: block;
 }
-/* hand-drawn underline under each title */
-.nb-title-wrap { position: relative; display: inline-block; margin-bottom: 0.6rem; }
-.nb-underline { display: block; width: 100%; height: 7px; color: var(--sky-deep); opacity: 0.8; }
-.nb-desc { font-size: 0.82rem; color: var(--slate); line-height: 1.5; }
+.nb-title-wrap { display: block; margin-bottom: 0.35rem; }
+.nb-underline { display: none; }
+.nb-desc { font-size: var(--step--1); color: var(--slate); line-height: 1.55; }
 
-@media (max-width: 900px) {
-    .notebook { flex-basis: 44%; max-width: 300px; margin-top: 0 !important; }
-    .nb-1{transform:rotate(-2deg)} .nb-2{transform:rotate(2deg)} .nb-3{transform:rotate(-1.5deg)}
-    .nb-4{transform:rotate(1.5deg)} .nb-5{transform:rotate(-2deg)}
-}
-@media (max-width: 560px) {
-    .notebook { flex-basis: 100%; max-width: 340px; transform: none !important; }
-}
+@media (max-width: 860px) { .notebook-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .notebook-grid { grid-template-columns: 1fr; } }
 
 /* ═══════════════════════════════════════════════════════
    AEVEN AI — free-floating spotlight
@@ -490,19 +441,14 @@ input, select, textarea { font-family: var(--font-sans); }
 }
 .aeven-ai-inner { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
 .aeven-ai-mark {
-    width: 84px; height: 84px; border-radius: 20px;
+    width: 64px; height: 64px; border-radius: var(--radius);
     display: flex; align-items: center; justify-content: center;
-    padding: 8px;
-    background: transparent;
-    border: none;
-    box-shadow: none;
+    padding: 6px;
+    background: transparent; border: none; box-shadow: none;
     margin-bottom: 1.5rem;
-    animation: aevenFloat 5s ease-in-out infinite;
 }
-@keyframes aevenFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
 .aeven-ai-section h2 {
-    font-size: clamp(2.2rem, 4.5vw, 3.4rem); color: var(--ink); font-weight: 700;
-    letter-spacing: 0.5px; line-height: 1.02; margin-bottom: 1.1rem;
+    margin-bottom: 1.1rem;
 }
 .aeven-ai-section h2 em {
     font-style: normal;
@@ -2404,14 +2350,12 @@ body::after {
     <!-- CTA -->
     <section class="cta-section reveal-section">
         <div class="cta-inner">
-            <div class="cta-orb cta-orb-1"></div>
-            <div class="cta-orb cta-orb-2"></div>
-            <span class="chip">Get Started</span>
-            <h2>Start studying<br>smarter today.</h2>
-            <p>Sign in with your school email and Aeven AI will have your first study plan ready in seconds. Completely free.</p>
+            <h2>Get started in a minute.</h2>
+            <p>Create a free account, add a class or two, and let Aeven build your first plan. No card, no trial, no catch.</p>
             <div class="cta-form">
-                <input type="email" placeholder="your@university.edu" class="email-input" aria-label="Email address"/>
-                <button class="btn-primary magnetic cta-btn" data-magnetic>Sign In</button>
+                <a href="/auth/signup" class="btn-primary">Create your free account
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
             </div>
             <div class="cta-note">Always free for students · Aeven AI included</div>
         </div>
@@ -2434,18 +2378,13 @@ body::after {
                     <strong>Company</strong>
                     <a href="/mission">Mission</a>
                     <a href="/impact">Impact</a>
-                </div>
-                <div class="footer-col">
-                    <strong>Legal</strong>
-                    <a href="#">Privacy</a>
-                    <a href="#">Terms</a>
-                    <a href="#">Contact</a>
+                    <a href="mailto:imaclaudecoder@gmail.com">Contact</a>
                 </div>
             </div>
         </div>
         <div class="footer-bottom">
-            <span>© 2025 AevenSpace. All rights reserved.</span>
-            <span>Built for students, by builders who care.</span>
+            <span>© 2026 AevenSpace</span>
+            <span>Free for students, everywhere.</span>
         </div>
     </footer>
 
