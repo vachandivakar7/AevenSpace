@@ -135,9 +135,9 @@ function paintUser() {
   const initials = (p.name || "A").trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
   const av = document.getElementById("sb-avatar");
   av.textContent = p.avatar ? "" : initials;
-  av.style.backgroundImage = p.avatar ? `url(${p.avatar})` : "";
+  av.style.backgroundImage = p.avatar ? `url("${p.avatar}")` : "";
   const tbAv = document.getElementById("tb-avatar");
-  if (tbAv) { tbAv.textContent = p.avatar ? "" : initials; tbAv.style.backgroundImage = p.avatar ? `url(${p.avatar})` : ""; }
+  if (tbAv) { tbAv.textContent = p.avatar ? "" : initials; tbAv.style.backgroundImage = p.avatar ? `url("${p.avatar}")` : ""; }
   document.getElementById("sb-name").textContent = p.name || "Student";
   const sub = document.getElementById("sb-sub");
   sub.innerHTML = "";

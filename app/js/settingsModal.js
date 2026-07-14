@@ -52,7 +52,7 @@ function paneProfile(st, rerender) {
   const p = S.profile;
 
   // avatar + photo controls
-  const avatar = h("div", { class: "avatar lg", style: p.avatar ? `background-image:url(${p.avatar});color:transparent` : "" }, initials(p.name));
+  const avatar = h("div", { class: "avatar lg", style: p.avatar ? `background-image:url("${p.avatar}");color:transparent` : "" }, initials(p.name));
   const file = h("input", { type: "file", accept: "image/*", style: "display:none" });
   file.addEventListener("change", () => {
     const f = file.files[0]; if (!f) return;
