@@ -104,12 +104,12 @@ export function openVoiceMode() {
     setState("thinking");
     vm.thread.push({ role: "user", text });
     let reply;
-    try { reply = await aevenRespond(text, vm.thread.slice(0, -1), { confirm: async () => true }); }
+    try { reply = await aevenRespond(text, vm.thread.slice(0, -1), { confirm: async () => true, voice: true }); }
     catch { reply = { text: "Sorry — I lost my train of thought. Try that again?" }; }
     if (vm.closed) return;
     vm.thread.push({ role: "aeven", text: reply.text });
     setState("speaking");
-    setLine(reply.text.length > 220 ? reply.text.slice(0, 217) + "…" : reply.text, "aeven");
+    setLine(reply.text.length > 300 ? reply.text.slice(0, 297) + "…" : reply.text, "aeven");
     const spoke = speak(reply.text, { onEnd: () => { if (!vm.closed) { setLine(""); vm.muted ? setState("idle") : listen(); } } });
     if (!spoke) { setState("idle"); }
   }

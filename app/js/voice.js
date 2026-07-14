@@ -164,14 +164,16 @@ export function speak(text, { onEnd } = {}) {
 /* ElevenLabs streaming TTS → an <audio> element. Falls back to the browser
  * voice on any network/quota/permission failure so it always speaks. */
 function speakEleven(text, onEnd) {
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}`;
+  // optimize_streaming_latency=3 tells ElevenLabs to prioritise fast first-byte
+  // over marginal quality — noticeably quicker time-to-speech for short replies.
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?optimize_streaming_latency=3&output_format=mp3_44100_64`;
   fetch(url, {
     method: "POST",
     headers: { "xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json", Accept: "audio/mpeg" },
     body: JSON.stringify({
       text,
       model_id: ELEVENLABS_MODEL,
-      voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.2, use_speaker_boost: true },
+      voice_settings: { stability: 0.4, similarity_boost: 0.7, style: 0.15, use_speaker_boost: true },
     }),
   })
     .then((res) => { if (!res.ok) throw new Error(`ElevenLabs ${res.status}`); return res.blob(); })

@@ -517,7 +517,7 @@ export async function aevenRespond(input, activeConvoMessages = [], opts = {}) {
   const confirm = opts.confirm || (async () => true);
   if (!GROQ_API_KEY) return localRespond(input);
   try {
-    const raw = await callLLM(input, activeConvoMessages);
+    const raw = await callLLM(input, activeConvoMessages, { voice: !!opts.voice });
     if (raw) {
       const { visibleText, actions } = extractActions(raw);
       if (actions.length) {
@@ -610,12 +610,18 @@ export async function explainTodayPlan(slots) {
  * trying each model in GROQ_MODELS until one succeeds. Throws on total
  * failure (caller falls back to the local engine). Models list:
  *   https://console.groq.com/docs/models */
-async function callLLM(message, activeConvoMessages = []) {
+async function callLLM(message, activeConvoMessages = [], { voice = false } = {}) {
   // Settings → Aeven AI → "Use my data": when off, Aeven answers generically
   // without the student's courses/assignments in the prompt.
-  const systemText = S.settings.aiContext === false
+  let systemText = S.settings.aiContext === false
     ? AEVEN_SYSTEM_PROMPT
     : AEVEN_SYSTEM_PROMPT + `\n\n--- CONTEXT (the student's real data) ---\n` + buildContext();
+  // Voice mode: the reply is SPOKEN aloud, so it must be short and natural —
+  // this also makes the LLM generation and the text-to-speech both far faster.
+  // Same model, same actions/capabilities — only the length changes.
+  if (voice) {
+    systemText += `\n\n--- VOICE MODE ---\nYour reply will be spoken aloud. Keep it to 1–2 short sentences (under ~40 words). No lists, no markdown, no headings, no emoji — just natural spoken language. Still perform any requested actions. Be direct and get to the point.`;
+  }
   const messages = [
     { role: "system", content: systemText },
     ...toGeminiHistory(activeConvoMessages).map((h) => ({
@@ -633,8 +639,8 @@ async function callLLM(message, activeConvoMessages = []) {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_API_KEY}` },
         // Lower cap = faster time-to-full-reply and keeps Aeven concise.
-        // Actions/breakdowns rarely need more than this.
-        body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: 640 }),
+        // Voice replies are short, so an even tighter cap = snappier speech.
+        body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: voice ? 200 : 640 }),
       });
     } catch (netErr) {
       console.warn(`[Aeven] ${model} network error, trying next:`, netErr.message);
