@@ -134,8 +134,22 @@ const GREETING_LINES = (name) => [
 export default {
   id: "aeven", title: "Aeven AI", icon: "spark",
   render(el) {
-    const convos = Convos.list();
-    if (!activeId || !Convos.get(activeId)) activeId = convos[0]?.id || null;
+    // Fresh open of Aeven (a new mount by the router, not an internal
+    // re-render): always start a brand-new empty chat. Past chats stay in
+    // the history panel. We detect "first render for this mount" with a
+    // marker on the container — internal re-renders reuse the same element
+    // and keep the active chat.
+    const freshOpen = el.dataset.aevenMounted !== "1";
+    el.dataset.aevenMounted = "1";
+    if (freshOpen) {
+      // Reuse an existing empty chat if one's already at the top (avoids
+      // piling up blank conversations); otherwise leave activeId null so the
+      // empty state shows and a chat is created lazily on the first message.
+      const top = Convos.list()[0];
+      activeId = (top && top.messages.length === 0) ? top.id : null;
+    } else if (activeId && !Convos.get(activeId)) {
+      activeId = null;
+    }
 
     el.innerHTML = "";
     const scroll = h("div", { class: "chat-scroll" });
