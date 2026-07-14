@@ -280,6 +280,11 @@ const AEVEN_SYSTEM_PROMPT =
   `- {"op":"delete_assignment","match":"essay draft"}\n` +
   `Rules for actions: resolve relative dates yourself into YYYY-MM-DD using ` +
   `today's date from CONTEXT (e.g. "Friday", "next Monday", "in 3 days"). ` +
+  `For the "course" field on an assignment, you MUST copy one of the exact ` +
+  `class names listed under "The student's classes" in CONTEXT — do not ` +
+  `abbreviate, guess, or invent a class name. If the student references a ` +
+  `class that is not in that list, omit the "course" field entirely rather ` +
+  `than picking a different class. ` +
   `"match" fields do a case-insensitive contains match against existing names/` +
   `titles — use the student's own words. Only emit an actions block when the ` +
   `student actually asks to change something; never for questions or chit-chat. ` +
@@ -305,6 +310,15 @@ function buildContext() {
   const lines = [];
   lines.push(`Student's first name: ${firstName()}.`);
   lines.push(`Current streak: ${streak()} day(s). Today: ${todayStr()}.`);
+
+  // The student's exact course names — so when adding/moving an assignment you
+  // pass a "course" string that EXACTLY matches one of these, never a guess.
+  const courses = Courses.list();
+  if (courses.length) {
+    lines.push(`The student's classes (use these exact names for the "course" field):\n${courses.map((c) => `- ${c.name}`).join("\n")}`);
+  } else {
+    lines.push("The student has no classes yet.");
+  }
 
   const open = Assignments.open();
   if (open.length) {
@@ -367,7 +381,32 @@ function extractActions(text) {
   return { visibleText, actions };
 }
 
-const findCourse = (q) => Courses.list().find((c) => c.name.toLowerCase().includes(String(q || "").toLowerCase()));
+/* Resolve a course from a fuzzy query the AI passed. Ranked so we pick the
+ * BEST match, not just the first substring hit (which filed assignments under
+ * the wrong class): exact name → exact code → whole-word match → the query
+ * contains the course name (e.g. "my ap bio class") → course name contains the
+ * query, preferring the closest length. Returns null when nothing is a real
+ * match so the caller can ask instead of guessing. */
+const findCourse = (q) => {
+  const query = String(q || "").trim().toLowerCase();
+  if (!query) return null;
+  const list = Courses.list();
+  const norm = (s) => String(s || "").trim().toLowerCase();
+  const word = (hay, needle) => new RegExp(`\\b${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(hay);
+
+  return (
+    list.find((c) => norm(c.name) === query) ||
+    list.find((c) => norm(c.code) === query) ||
+    list.find((c) => word(norm(c.name), query)) ||
+    list.find((c) => word(query, norm(c.name))) ||
+    // substring either direction, but choose the course whose name is closest
+    // in length to the query so "bio" prefers "Biology" over "AP Biology Lab"
+    list
+      .filter((c) => norm(c.name).includes(query) || query.includes(norm(c.name)))
+      .sort((a, b) => Math.abs(norm(a.name).length - query.length) - Math.abs(norm(b.name).length - query.length))[0] ||
+    null
+  );
+};
 const findAssignment = (q) => Assignments.list().find((a) => a.title.toLowerCase().includes(String(q || "").toLowerCase()));
 const cleanDate = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : undefined);
 const cleanTime = (t) => (/^\d{2}:\d{2}$/.test(t || "") ? t : undefined);
@@ -412,16 +451,20 @@ async function runAction(a, confirm) {
       const title = String(a.title || "").trim();
       if (!title) throw new Error("I need a title to add an assignment.");
       const data = { title };
+      // Only attach a course when the user actually named one AND it matches a
+      // real course. If they named a course we can't find, do NOT silently
+      // dump it into whatever course is first — leave it unassigned and say so.
       const course = a.course ? findCourse(a.course) : null;
+      let courseNote = "";
       if (course) data.courseId = course.id;
-      else if (Courses.list()[0]) data.courseId = Courses.list()[0].id;
+      else if (a.course) courseNote = ` (I couldn't find a class called “${a.course}”, so I left it unassigned — tell me the class and I'll move it)`;
       const due = cleanDate(a.due); if (due) data.due = due;
       const time = cleanTime(a.time); if (time) data.time = time;
       if (VALID_PRIO[a.priority]) data.priority = a.priority;
       if (VALID_TYPE[a.type]) data.type = a.type;
       if (a.duration && !isNaN(a.duration)) data.duration = Math.max(5, Math.round(+a.duration));
       Assignments.add(data);
-      return `added “${title}”${course ? ` to ${course.name}` : ""}${due ? `, due ${due}` : ""}`;
+      return `added “${title}”${course ? ` to ${course.name}` : ""}${due ? `, due ${due}` : ""}${courseNote}`;
     }
     case "update_assignment": {
       const t = findAssignment(a.match);
