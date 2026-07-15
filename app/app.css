@@ -581,7 +581,10 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
     letter-spacing: 0;
     font-size: clamp(2rem, 3.6vw, 2.7rem);
     line-height: 1.2;
-    color: var(--ink);
+    /* fades from the ink into the accent color so it follows the theme */
+    background: linear-gradient(100deg, var(--ink) 15%, var(--acc-deep) 65%, var(--acc));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
 }
 .ph-actions { display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap; }
 
@@ -1436,8 +1439,9 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 .aeven-greet-title {
     font-family: var(--font-hero); font-weight: 700; letter-spacing: 0;
     font-size: 2.4rem; line-height: 1.3; margin-bottom: 0;
-    background: linear-gradient(100deg, var(--acc), var(--acc-deep));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+    background: linear-gradient(100deg, var(--ink) 15%, var(--acc-deep) 65%, var(--acc));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
 }
 .aeven-main.is-empty { justify-content: center; }
 .aeven-main.is-empty .aeven-greeting { display: block; }
