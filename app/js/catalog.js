@@ -162,10 +162,30 @@ const STATE_EXTRAS = {
   "New Mexico": [{ subject: S, name: "US & New Mexico Government", khan: GOV }],
   "New York": [{ subject: S, name: "Participation in Government", khan: GOV }, { subject: S, name: "Economics", khan: ECON }],
   "North Carolina": [
-    { subject: S, name: "American History: Founding Principles, Civics & Economics", khan: GOV },
-    { subject: S, name: "American History I: The Founding Principles", khan: HIST },
-    { subject: S, name: "American History II", khan: HIST },
-    { subject: "Arts & Electives", name: "Health & Physical Education (NC)", khan: `${KA}/science/health-and-medicine` },
+    // History & Social Studies — NC's required social-studies sequence
+    { subject: S, name: "Founding Principles: Civics & Economics (NC)", khan: GOV, stateReq: true },
+    { subject: S, name: "American History I: The Founding Principles", khan: HIST, stateReq: true },
+    { subject: S, name: "American History II", khan: HIST, stateReq: true },
+    { subject: S, name: "World History (NC)", khan: `${KA}/humanities/world-history`, stateReq: true },
+    { subject: S, name: "Economics & Personal Finance (NC)", khan: ECON, stateReq: true },
+    // Mathematics — NC's integrated Math 1/2/3 sequence (Future-Ready Core)
+    { subject: "Mathematics", name: "NC Math 1", khan: `${KA}/math/algebra`, stateReq: true },
+    { subject: "Mathematics", name: "NC Math 2", khan: `${KA}/math/geometry`, stateReq: true },
+    { subject: "Mathematics", name: "NC Math 3", khan: `${KA}/math/algebra2`, stateReq: true },
+    { subject: "Mathematics", name: "NC Math 4", khan: `${KA}/math/precalculus`, stateReq: false },
+    { subject: "Mathematics", name: "Discrete Mathematics (NC)", khan: `${KA}/math/statistics-probability`, stateReq: false },
+    // English — NC's English I–IV sequence
+    { subject: "English", name: "English I (NC)", khan: `${KA}/humanities/grammar`, stateReq: true },
+    { subject: "English", name: "English II (NC)", khan: `${KA}/humanities/grammar`, stateReq: true },
+    { subject: "English", name: "English III (NC)", khan: `${KA}/ela/cc-9th-reading-vocab`, stateReq: true },
+    { subject: "English", name: "English IV (NC)", khan: `${KA}/ela/cc-9th-reading-vocab`, stateReq: true },
+    // Science — NC's required science progression
+    { subject: "Science", name: "Earth & Environmental Science (NC)", khan: `${KA}/science/hs-biology`, stateReq: true },
+    { subject: "Science", name: "Biology (NC)", khan: `${KA}/science/biology`, stateReq: true },
+    { subject: "Science", name: "Physical Science (NC)", khan: `${KA}/science/physics`, stateReq: true },
+    // Electives / other NC requirements
+    { subject: "Arts & Electives", name: "Health & Physical Education (NC)", khan: `${KA}/science/health-and-medicine`, stateReq: true },
+    { subject: "World Languages", name: "World Language (NC — 2 credits for UNC)", khan: `${KA}`, stateReq: false },
   ],
   "North Dakota": [{ subject: S, name: "US & North Dakota Government", khan: GOV }],
   "Ohio": [{ subject: S, name: "American Government", khan: GOV }, { subject: "Arts & Electives", name: "Financial Literacy", khan: PFIN }],
@@ -200,7 +220,10 @@ export function catalogForState(state) {
   extras.forEach((ex) => {
     const group = out.find((g) => g.subject === ex.subject);
     if (group && !group.courses.some((c) => c.name === ex.name)) {
-      group.courses.push({ name: ex.name, khan: ex.khan, stateReq: true });
+      // Respect the entry's own stateReq flag; default to true for the older
+      // entries that omit it (they were all genuine requirements).
+      const stateReq = ex.stateReq ?? true;
+      group.courses.push({ name: ex.name, khan: ex.khan, level: ex.level, stateReq });
     }
   });
   return out;
