@@ -98,7 +98,7 @@
         import {
             emailSignUp, validateSignUp, friendlyError,
             setLoading, showError, clearError, redirect,
-            initPasswordToggles, initSocialButtons,
+            initPasswordToggles, initSocialButtons, markNewSignup,
         } from "/auth/auth.js";
 
         const form = document.getElementById("signup-form");
@@ -132,6 +132,7 @@
             setLoading(submitBtn, true);
             try {
                 await emailSignUp(name, email, password);
+                markNewSignup(); // brand-new account → app rolls a starting theme
                 redirect();
             } catch (err) {
                 showError(banner, friendlyError(err));

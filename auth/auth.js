@@ -10,11 +10,18 @@ import {
   sendPasswordResetEmail,
   signInWithPopup,
   GoogleAuthProvider,
+  getAdditionalUserInfo,
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { auth, isConfigured } from "./firebase-config.js";
 
 /* Where to send the user after a successful sign-in / sign-up. */
 export const REDIRECT_AFTER_AUTH = "/app";
+
+/* Flag a brand-new account so the app can run first-sign-up-only setup (e.g.
+ * pick a random starting theme) on its next boot. Read + cleared in main.js. */
+export function markNewSignup() {
+  try { localStorage.setItem("aeven:newSignup", "1"); } catch {}
+}
 
 /* ── Friendly error messages ─────────────────────────────── */
 const ERROR_MESSAGES = {
@@ -149,7 +156,9 @@ export function initSocialButtons(errorEl) {
       buttons.forEach((b) => (b.disabled = true));
       setLoading(btn, true);
       try {
-        await providerSignIn(btn.dataset.provider);
+        const cred = await providerSignIn(btn.dataset.provider);
+        // Google sign-in doubles as sign-up — only flag genuinely new accounts.
+        if (getAdditionalUserInfo(cred)?.isNewUser) markNewSignup();
         redirect();
       } catch (err) {
         showError(errorEl, friendlyError(err));

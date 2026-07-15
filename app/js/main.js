@@ -276,6 +276,17 @@ async function boot() {
     demoMode = sess.demo;
     await setUserScope(sess.user?.uid || null, { email: sess.user?.email || "", name: sess.user?.displayName || "" });
     seedIfEmpty();
+    // Brand-new sign-up (flagged by the auth pages): give them a random warm
+    // starting theme — a 50/50 coin flip between Sky and Forest — instead of
+    // plain light. One-shot: the flag is cleared so it never runs again, and we
+    // only touch the default light theme so a returning session is untouched.
+    if (localStorage.getItem("aeven:newSignup") === "1") {
+      localStorage.removeItem("aeven:newSignup");
+      if (!S.settings.theme || S.settings.theme === "light") {
+        S.settings.theme = Math.random() < 0.5 ? "sky" : "forest";
+        save();
+      }
+    }
     // Admin platform hooks: honor suspension/maintenance flags, then record
     // usage metadata (powers the admin dashboard's analytics). Demo mode skips.
     if (!demoMode) {

@@ -8,7 +8,6 @@
  *  overlay with a "Skip for now" escape hatch instead of a close button. */
 import { S, save } from "./store.js";
 import { h, iconEl, toast } from "./ui.js";
-import { applyPrefs } from "./views/account.js";
 
 /* ── animal avatar set ──
  * 20 friendly animal faces built as self-contained SVG data-URIs (no external
@@ -89,16 +88,8 @@ export function showOnboarding() {
         const full = [firstName, lastName].filter(Boolean).join(" ").trim();
         if (full) S.profile.name = full;
       }
-      // First-run default theme: a 50/50 coin flip between Sky and Forest, so
-      // new students land in a warmer, themed workspace instead of plain light.
-      // Only set it once (guard on the flag) and never override a returning
-      // user who already picked a theme.
-      if (!S.profile.onboarded && (!S.settings.theme || S.settings.theme === "light")) {
-        S.settings.theme = Math.random() < 0.5 ? "sky" : "forest";
-      }
       S.profile.onboarded = true;
       save();
-      applyPrefs(); // apply the chosen theme immediately
       root.classList.remove("on");
       setTimeout(() => root.remove(), 260);
       toast(skipped ? "You can add these anytime in Profile" : "Your workspace is ready");
