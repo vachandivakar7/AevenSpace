@@ -17,9 +17,10 @@ function alreadyAdded(name) {
   return Courses.list().some((c) => c.name.toLowerCase() === name.toLowerCase());
 }
 
-/* One list row: color dot · name · quiet badges · right-aligned actions.
-   Watchable rows open the in-app course; the row itself is the affordance. */
-function courseRow(entry, group, onAdd) {
+/* One card: a tinted subject-icon chip, the course name as the focal point,
+   one quiet meta line, and a calm footer (link + Add). Watchable cards open
+   the in-app course — the whole tile is the affordance. */
+function courseCard(entry, group, onAdd) {
   const added = alreadyAdded(entry.name);
   const addBtn = h("button", {
     class: "cat-add" + (added ? " added" : ""),
@@ -28,26 +29,30 @@ function courseRow(entry, group, onAdd) {
   }, added ? iconEl("check", 13) : iconEl("plus", 13), added ? "Added" : "Add");
 
   const hasLearn = !!learnFor(entry.name);
-  const row = h("div", { class: "catr" + (hasLearn ? " watchable" : ""), style: `--tint:${group.tint}` },
-    h("span", { class: "catr-dot" }),
-    h("span", { class: "catr-name" }, entry.name),
-    entry.level === "ap" ? h("span", { class: "catr-badge" }, "AP") : null,
-    entry.stateReq ? h("span", { class: "catr-badge" }, "Required") : null,
-    h("div", { class: "catr-actions" },
-      hasLearn
-        ? h("span", { class: "catr-watch" }, iconEl("play", 11), h("span", null, "Watch"))
-        : h("a", { class: "catr-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Open the matching Khan Academy course" }, iconEl("book", 12), h("span", null, "Khan Academy")),
+  const card = h("div", { class: "catc" + (hasLearn ? " watchable" : ""), style: `--tint:${group.tint}` },
+    h("div", { class: "catc-top" },
+      h("span", { class: "catc-ico", html: icon(group.icon, 16) }),
+      entry.level === "ap" ? h("span", { class: "catc-badge" }, "AP") : null,
+      entry.stateReq ? h("span", { class: "catc-badge" }, "Required") : null),
+    h("div", { class: "catc-name" }, entry.name),
+    h("div", { class: "catc-meta" },
+      hasLearn ? [iconEl("play", 10), "Full course included"] : group.subject),
+    h("div", { class: "catc-foot" },
+      h("a", {
+        class: "catc-link", href: entry.khan, target: "_blank", rel: "noopener",
+        title: hasLearn ? "Exercises & quizzes on khanacademy.org" : "Open the matching Khan Academy course",
+      }, hasLearn ? "Practice" : "Khan Academy"),
       addBtn));
 
   if (!added) addBtn.addEventListener("click", (e) => { e.stopPropagation(); onAdd(entry, addBtn); });
-  row.querySelector(".catr-khan")?.addEventListener("click", (e) => e.stopPropagation());
+  card.querySelector(".catc-link")?.addEventListener("click", (e) => e.stopPropagation());
   if (hasLearn) {
-    row.setAttribute("role", "link");
-    row.title = `Open ${entry.name} — full course inside AevenSpace`;
-    row.addEventListener("click", () => (location.hash = `#/learn?c=${encodeURIComponent(entry.name)}`));
+    card.setAttribute("role", "link");
+    card.title = `Open ${entry.name} — full course inside AevenSpace`;
+    card.addEventListener("click", () => (location.hash = `#/learn?c=${encodeURIComponent(entry.name)}`));
   }
-  row.dataset.name = entry.name.toLowerCase();
-  return row;
+  card.dataset.name = entry.name.toLowerCase();
+  return card;
 }
 
 export default {
@@ -92,16 +97,16 @@ export default {
       btn.append(iconEl("check", 14), "Added");
     };
 
-    /* ── one list per subject ── */
+    /* ── one card grid per subject ── */
     const sections = groups.map((g) => {
-      const rows = g.courses.map((c) => courseRow(c, g, onAdd));
+      const cards = g.courses.map((c) => courseCard(c, g, onAdd));
       const section = h("div", { class: "cat-section" },
         h("div", { class: "cat-section-head" },
           h("h2", { class: "cat-section-title" }, g.subject),
           h("span", { class: "cat-section-count" }, `${g.courses.length}`)),
-        h("div", { class: "cat-list" }, rows));
+        h("div", { class: "cat-grid" }, cards));
       el.append(section);
-      return { section, cards: rows, subject: g.subject };
+      return { section, cards, subject: g.subject };
     });
 
     /* ── in-place filtering (search × subject chip) ── */

@@ -5,39 +5,43 @@
    ============================================================ */
 
 :root {
-    --paper: #F7F7F4;
-    --paper-2: #F0F0EC;
-    --surface: #FFFFFF;
-    --ink: #1A2238;
-    --ink-soft: #313B5C;
-    --slate: #6B7280;
-    --slate-light: #9CA3AF;
-    --sky: #9BCB4B;
-    --sky-deep: #5B8A2E;
-    --sky-glow: rgba(155,203,75,0.12);
-    --sky-glow-strong: rgba(155,203,75,0.22);
+    /* ── Shared design tokens — IDENTICAL to the app (app/app.css) so the
+       landing and the product read as one thing. Warm parchment palette,
+       meadow-green accent, warm-tinted borders/shadows, 16/11/7 radii,
+       Kalam headings + Jakarta/system sans body. ── */
+    --paper: #EFEBE1;
+    --paper-2: #E6E1D4;
+    --surface: #FDFBF6;
+    --ink: #23223A;
+    --ink-soft: #3A3A57;
+    --slate: #6E6A63;
+    --slate-light: #8E897E;
+    --sky: #8FA86B;
+    --sky-deep: #5F7A3E;
+    --sky-glow: rgba(143,168,107,0.12);
+    --sky-glow-strong: rgba(143,168,107,0.22);
     --amber: #E8A33D;
     --amber-deep: #CE8A24;
     --green: #22a06b;
     --red: #e5534b;
-    --border: rgba(26, 34, 56, 0.07);
-    --border-strong: rgba(26, 34, 56, 0.13);
-    --shadow-xs: 0 1px 2px rgba(26,34,56,0.06);
-    --shadow-sm: 0 1px 4px rgba(26,34,56,0.08), 0 4px 12px rgba(26,34,56,0.05);
-    --shadow-md: 0 4px 16px rgba(26,34,56,0.10), 0 12px 32px rgba(26,34,56,0.06);
-    --shadow-lg: 0 8px 32px rgba(26,34,56,0.12), 0 24px 64px rgba(26,34,56,0.08);
+    --border: rgba(60, 48, 30, 0.10);
+    --border-strong: rgba(60, 48, 30, 0.18);
+    --shadow-xs: 0 1px 2px rgba(60,48,30,0.05), 0 1px 3px rgba(60,48,30,0.04);
+    --shadow-sm: 0 2px 6px rgba(60,48,30,0.07), 0 6px 16px rgba(60,48,30,0.05);
+    --shadow-md: 0 6px 20px rgba(60,48,30,0.10), 0 16px 40px rgba(60,48,30,0.07);
+    --shadow-lg: 0 10px 36px rgba(60,48,30,0.13), 0 28px 72px rgba(60,48,30,0.09);
     --nav-height: 64px;
     --radius: 16px;
-    --radius-sm: 10px;
-    --radius-xs: 6px;
+    --radius-sm: 11px;
+    --radius-xs: 7px;
     --radius-pill: 999px;
-    --transition: 0.25s cubic-bezier(0.22,1,0.36,1);
+    --transition: 0.22s cubic-bezier(0.22,1,0.36,1);
     --ease-out-smooth: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
     --dur-base: 0.32s;
     --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif;
-    --font-hero: 'Abolition', 'Anton', 'Bebas Neue', var(--font-display);
-    --font-serif: 'Fraunces', 'Georgia', 'Times New Roman', serif;
+    --font-hero: 'Kalam', 'Segoe Print', cursive;
+    --font-serif: var(--font-display);
 }
 
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -53,10 +57,10 @@ body {
 }
 h1,h2,h3,h4,h5 {
     font-family: var(--font-hero);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-weight: 400;
-    line-height: 1.04;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 700;
+    line-height: 1.15;
     color: var(--ink);
 }
 button, .btn-primary, .nav-cta { font-family: var(--font-display); }
@@ -103,16 +107,16 @@ button { cursor: pointer; }
    squared gradient CTA. Same markup + mobile burger on every page. */
 .glass-nav {
     position: fixed; top: 0; width: 100%; height: var(--nav-height);
-    background: rgba(247,247,244,0.62);
+    background: rgba(239,235,225,0.62);
     backdrop-filter: blur(16px) saturate(1.4);
     -webkit-backdrop-filter: blur(16px) saturate(1.4);
     border-bottom: 1px solid transparent; z-index: 100;
     transition: background var(--transition), box-shadow var(--transition), border-color var(--transition);
 }
 .glass-nav.scrolled {
-    background: rgba(247,247,244,0.92);
+    background: rgba(239,235,225,0.92);
     border-bottom-color: var(--border);
-    box-shadow: 0 1px 0 rgba(26,34,56,0.03);
+    box-shadow: 0 1px 0 rgba(60,48,30,0.04);
 }
 .nav-content {
     max-width: 1180px; margin: 0 auto; height: 100%;
@@ -139,17 +143,19 @@ button { cursor: pointer; }
 .nav-links a.active::after { transform: scaleX(1); }
 
 .nav-right { display: flex; align-items: center; gap: 1.5rem; }
+/* CTA — identical to the app's primary button (solid ink, radius-sm,
+   hovers to the accent). No gradients. */
 .nav-cta {
     display: inline-flex; align-items: center; gap: 0.4rem;
-    background: linear-gradient(135deg, #2A3556 0%, var(--ink) 70%);
+    background: var(--ink);
     color: var(--paper); border: none;
-    padding: 0.55rem 1.15rem; border-radius: 10px;
-    font-size: 0.82rem; font-weight: 700; letter-spacing: -0.005em;
-    box-shadow: 0 2px 10px rgba(26,34,56,0.2);
+    height: 38px; padding: 0 1.05rem; border-radius: var(--radius-sm);
+    font-size: 0.85rem; font-weight: 600; letter-spacing: -0.005em;
+    box-shadow: var(--shadow-xs);
     transition: background 0.2s var(--ease-out-smooth), transform 0.15s var(--ease-out-smooth), box-shadow 0.2s var(--ease-out-smooth);
 }
 .nav-cta svg { opacity: 0.7; transition: transform 0.2s var(--ease-out-smooth); }
-.nav-cta:hover { background: linear-gradient(135deg, #6BAF3A 0%, var(--sky-deep) 100%); box-shadow: 0 6px 20px rgba(91,138,46,0.35); }
+.nav-cta:hover { background: var(--sky-deep); color: #fff; box-shadow: 0 6px 20px var(--sky-glow-strong); }
 .nav-cta:hover svg { transform: translateX(2px); opacity: 1; }
 .nav-cta:active { transform: scale(0.97); }
 
@@ -173,7 +179,7 @@ button { cursor: pointer; }
 .nav-mobile-panel {
     display: none;
     position: fixed; top: var(--nav-height); left: 0; right: 0;
-    background: rgba(247,247,244,0.98);
+    background: rgba(239,235,225,0.98);
     backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--border);
     padding: 0.5rem 1.75rem 1rem; z-index: 99;
@@ -195,18 +201,18 @@ button { cursor: pointer; }
 /* ─── Buttons (match landing: vivid gradient, squared, not pill) ─── */
 .btn-primary {
     display: inline-flex; align-items: center; gap: 0.5rem;
-    background: linear-gradient(135deg, #2A3556 0%, var(--ink) 60%);
+    background: var(--ink);
     color: var(--paper); border: none;
-    padding: 0.9rem 2rem; border-radius: 12px;
-    font-size: 0.975rem; font-weight: 700; letter-spacing: -0.01em;
+    padding: 0.85rem 1.9rem; border-radius: var(--radius-sm);
+    font-size: 0.95rem; font-weight: 600; letter-spacing: -0.01em;
     position: relative; overflow: hidden;
-    box-shadow: 0 4px 14px rgba(26,34,56,0.25), inset 0 1px 0 rgba(255,255,255,0.12);
+    box-shadow: var(--shadow-sm);
     transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
 }
 .btn-primary:hover {
-    background: linear-gradient(135deg, #6BAF3A 0%, var(--sky-deep) 100%);
-    box-shadow: 0 12px 34px rgba(91,138,46,0.45), inset 0 1px 0 rgba(255,255,255,0.2);
-    transform: translateY(-3px);
+    background: var(--sky-deep);
+    box-shadow: 0 10px 28px var(--sky-glow-strong);
+    transform: translateY(-2px);
 }
 .btn-primary:active { transform: translateY(-1px); }
 .btn-ghost {
@@ -232,7 +238,7 @@ button { cursor: pointer; }
     background: linear-gradient(135deg, rgba(155,203,75,0.16), rgba(111,152,240,0.12));
     color: var(--sky-deep); border: 1px solid rgba(155,203,75,0.3);
     box-shadow: 0 2px 12px rgba(155,203,75,0.14);
-    font-family: 'Space Mono', monospace; margin-bottom: 1.5rem;
+    font-family: var(--font-display); margin-bottom: 1.5rem;
 }
 .chip::before {
     content: ""; width: 6px; height: 6px; border-radius: 50%;
@@ -324,7 +330,7 @@ body::before {
 .page-section { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 3.5rem 2rem; }
 .page-section.narrow { max-width: 760px; }
 .section-eyebrow {
-    font-family: 'Space Mono', monospace; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+    font-family: var(--font-display); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--sky-deep); margin-bottom: 0.9rem;
 }
 .page-section h2 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: 0.5px; line-height: 1.02; margin-bottom: 1.1rem; }
@@ -378,7 +384,7 @@ body::before {
 .dv-icon.amber { background: rgba(232,163,61,0.12); color: var(--amber-deep); border-color: rgba(232,163,61,0.4); }
 .dv-title { font-family: var(--font-hero); text-transform: uppercase; font-size: 1.26rem; letter-spacing: 0.5px; line-height: 1.0; color: var(--ink); margin-bottom: 0.55rem; }
 .dv-desc { font-family: var(--font-serif); font-size: 0.9rem; color: var(--slate); line-height: 1.55; }
-.dv-tag { display: inline-block; margin-top: 0.9rem; font-family: 'Space Mono', monospace; font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sky-deep); }
+.dv-tag { display: inline-block; margin-top: 0.9rem; font-family: var(--font-display); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sky-deep); }
 
 /* Laptop */
 .device.laptop { padding-bottom: 20px; }
@@ -414,7 +420,7 @@ body::before {
 .whiteboard .board {
     border-width: 2.5px; border-radius: 8px;
     background:
-        repeating-linear-gradient(0deg, transparent 0 23px, rgba(26,34,56,0.03) 23px 24px),
+        repeating-linear-gradient(0deg, transparent 0 23px, rgba(60,48,30,0.04) 23px 24px),
         var(--surface);
 }
 .whiteboard-tray {
@@ -455,7 +461,7 @@ body::before {
     flex-shrink: 0;
     width: 96px; height: 96px; border-radius: 22px;
     display: flex; align-items: center; justify-content: center;
-    font-family: var(--font-hero, 'Abolition', sans-serif);
+    font-family: var(--font-hero);
     font-size: 2.2rem; letter-spacing: 1px; color: #fff;
     background: linear-gradient(135deg, var(--sky) 0%, var(--sky-deep) 55%, var(--amber) 130%);
     box-shadow: 0 8px 22px rgba(91,138,46,0.32), inset 0 1px 0 rgba(255,255,255,0.25);
@@ -464,7 +470,7 @@ body::before {
 .founder-name { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
 .founder-name h3 { font-size: 1.35rem; letter-spacing: 0.5px; color: var(--ink); margin: 0; }
 .founder-role {
-    font-family: 'Space Mono', monospace; font-size: 0.66rem;
+    font-family: var(--font-display); font-size: 0.66rem;
     letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--sky-deep); background: rgba(155,203,75,0.14);
     border: 1px solid rgba(155,203,75,0.3);
