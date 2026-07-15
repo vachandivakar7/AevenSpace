@@ -17,36 +17,37 @@ function alreadyAdded(name) {
   return Courses.list().some((c) => c.name.toLowerCase() === name.toLowerCase());
 }
 
-function courseCard(entry, group, onAdd) {
+/* One list row: color dot · name · quiet badges · right-aligned actions.
+   Watchable rows open the in-app course; the row itself is the affordance. */
+function courseRow(entry, group, onAdd) {
   const added = alreadyAdded(entry.name);
   const addBtn = h("button", {
     class: "cat-add" + (added ? " added" : ""),
     disabled: added ? "" : null,
     title: added ? "Already in your courses" : "Add to my courses",
-  }, added ? iconEl("check", 14) : iconEl("plus", 14), added ? "Added" : "Add");
+  }, added ? iconEl("check", 13) : iconEl("plus", 13), added ? "Added" : "Add");
 
   const hasLearn = !!learnFor(entry.name);
-  const card = h("div", { class: "catc" + (hasLearn ? " watchable" : ""), style: `--tint:${group.tint}` },
-    h("div", { class: "catc-head" },
-      h("span", { class: "catc-dot" }),
-      h("span", { class: "catc-name" }, entry.name),
-      entry.level === "ap" ? h("span", { class: "catc-badge" }, "AP") : null,
-      entry.stateReq ? h("span", { class: "catc-badge" }, "Required") : null),
-    h("div", { class: "catc-foot" },
+  const row = h("div", { class: "catr" + (hasLearn ? " watchable" : ""), style: `--tint:${group.tint}` },
+    h("span", { class: "catr-dot" }),
+    h("span", { class: "catr-name" }, entry.name),
+    entry.level === "ap" ? h("span", { class: "catr-badge" }, "AP") : null,
+    entry.stateReq ? h("span", { class: "catr-badge" }, "Required") : null,
+    h("div", { class: "catr-actions" },
       hasLearn
-        ? h("span", { class: "catc-watch" }, h("span", { class: "catc-play", html: icon("play", 11) }), "Watch course")
-        : h("a", { class: "catc-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Open the matching Khan Academy course" }, iconEl("book", 13), "Khan Academy"),
+        ? h("span", { class: "catr-watch" }, iconEl("play", 11), h("span", null, "Watch"))
+        : h("a", { class: "catr-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Open the matching Khan Academy course" }, iconEl("book", 12), h("span", null, "Khan Academy")),
       addBtn));
 
   if (!added) addBtn.addEventListener("click", (e) => { e.stopPropagation(); onAdd(entry, addBtn); });
-  card.querySelector(".catc-khan")?.addEventListener("click", (e) => e.stopPropagation());
+  row.querySelector(".catr-khan")?.addEventListener("click", (e) => e.stopPropagation());
   if (hasLearn) {
-    card.setAttribute("role", "link");
-    card.title = `Open ${entry.name} — Khan Academy course inside AevenSpace`;
-    card.addEventListener("click", () => (location.hash = `#/learn?c=${encodeURIComponent(entry.name)}`));
+    row.setAttribute("role", "link");
+    row.title = `Open ${entry.name} — full course inside AevenSpace`;
+    row.addEventListener("click", () => (location.hash = `#/learn?c=${encodeURIComponent(entry.name)}`));
   }
-  card.dataset.name = entry.name.toLowerCase();
-  return card;
+  row.dataset.name = entry.name.toLowerCase();
+  return row;
 }
 
 export default {
@@ -91,16 +92,16 @@ export default {
       btn.append(iconEl("check", 14), "Added");
     };
 
-    /* ── sections of course cards ── */
+    /* ── one list per subject ── */
     const sections = groups.map((g) => {
-      const cards = g.courses.map((c) => courseCard(c, g, onAdd));
+      const rows = g.courses.map((c) => courseRow(c, g, onAdd));
       const section = h("div", { class: "cat-section" },
         h("div", { class: "cat-section-head" },
           h("h2", { class: "cat-section-title" }, g.subject),
           h("span", { class: "cat-section-count" }, `${g.courses.length}`)),
-        h("div", { class: "cat-grid" }, cards));
+        h("div", { class: "cat-list" }, rows));
       el.append(section);
-      return { section, cards, subject: g.subject };
+      return { section, cards: rows, subject: g.subject };
     });
 
     /* ── in-place filtering (search × subject chip) ── */
