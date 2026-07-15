@@ -71,7 +71,7 @@ function openQuiz(courseName, unitName, khanUrl, courseId) {
               }, iconEl("plus", 13), "Add review assignment") : null,
               khanUrl ? h("a", { class: "btn sm", href: khanUrl, target: "_blank", rel: "noopener" }, iconEl("edit", 13), "Official practice on Khan Academy") : null,
               h("button", { class: "btn sm", onClick: () => { i = 0; score = 0; render(); } }, iconEl("reset", 13), "Retry")),
-            h("p", { class: "quiz-credit" }, "Quiz written by Aeven AI.")));
+            h("p", { class: "quiz-credit" }, "Quiz written by Aeven AI, aligned to this Khan Academy unit. Mastery exercises are free on khanacademy.org.")));
         return;
       }
       const q = questions[i];
@@ -156,11 +156,13 @@ export default {
     el.append(h("div", { class: "learn-hero", style: `--tint:${tint}` },
       h("div", { class: "learn-hero-top" },
         h("button", { class: "learn-back", onClick: () => (location.hash = "#/learning/catalog") }, iconEl("chevL", 14), "Catalog"),
-        h("span", { class: "learn-ka-chip" }, "Khan Academy")),
+        h("span", { class: "learn-ka-chip" }, iconEl("book", 12), "Content by Khan Academy")),
       h("div", { class: "learn-hero-main" },
         h("span", { class: "learn-subject" }, entry?.group?.subject || "Course"),
         h("h1", { class: "learn-title" }, name),
-        h("p", { class: "learn-sub" }, "Tap a lesson to play it — watched lessons are tracked automatically.")),
+        h("p", { class: "learn-sub" },
+          "Every lesson of this course, right here — created by ", h("b", null, "Khan Academy"),
+          " and streamed from their official channel. Tap a lesson to play it; it's marked watched automatically.")),
       h("div", { class: "learn-progress-row" }, progressBar, progressLabel),
       h("div", { class: "learn-hero-actions" }, addBtn,
         h("button", { class: "btn sm", onClick: () => openQuiz(name, units.length > 1 ? units[activeUnit].t : name, entry?.khan, myCourse()?.id) }, iconEl("spark", 13), "Quiz me on this unit"),
@@ -211,7 +213,8 @@ export default {
         studyBtn,
         h("button", { class: "btn sm", onClick: () => (location.hash = "#/aeven") }, iconEl("spark", 13), "Ask Aeven about this")),
       h("p", { class: "learn-credit" },
-        "Videos © ", h("a", { href: "https://www.khanacademy.org", target: "_blank", rel: "noopener" }, "Khan Academy"), ".")));
+        "All videos and course structure © ", h("a", { href: "https://www.khanacademy.org", target: "_blank", rel: "noopener" }, "Khan Academy"),
+        " — a nonprofit with the mission of a free, world-class education for anyone, anywhere. Streamed from their official YouTube channel; exercises, quizzes and mastery tracking are free on khanacademy.org.")));
 
     /* ── lesson list (lazy-loaded data) ── */
     let LESSONS = null;

@@ -248,7 +248,7 @@ export function barChart(values, { height = 120, labels = [], color = "var(--acc
     const x = 20 + i * 100 + (100 - bw) / 2;
     const bh = Math.max(4, (v / mx) * (height - 34));
     bars += `<rect x="${x}" y="${height - 22 - bh}" width="${bw}" height="${bh}" rx="9" fill="${v ? color : "var(--border-strong)"}" style="animation-delay:${i * 60}ms"><title>${v}</title></rect>`;
-    if (labels[i] !== undefined) txts += `<text x="${x + bw / 2}" y="${height - 6}" text-anchor="middle" font-size="11" font-family="var(--font-ui)" fill="var(--slate-light)">${labels[i]}</text>`;
+    if (labels[i] !== undefined) txts += `<text x="${x + bw / 2}" y="${height - 6}" text-anchor="middle" font-size="11" font-family="Space Mono, monospace" fill="var(--slate-light)">${labels[i]}</text>`;
   });
   const wrap = h("div", { class: "chart-wrap bar-anim" });
   wrap.innerHTML = `<svg viewBox="0 0 ${W} ${height}" preserveAspectRatio="xMidYMid meet">${bars}${txts}</svg>`;

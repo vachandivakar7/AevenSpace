@@ -36,10 +36,8 @@
     --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
     --dur-base: 0.32s;
     --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif;
-    /* One clean sans across the site — the old display/serif/mono faces
-       (Abolition, Fraunces, Space Mono) read as generic and are retired. */
-    --font-hero: var(--font-display);
-    --font-serif: var(--font-display);
+    --font-hero: 'Abolition', 'Anton', 'Bebas Neue', var(--font-display);
+    --font-serif: 'Fraunces', 'Georgia', 'Times New Roman', serif;
 }
 
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -55,10 +53,10 @@ body {
 }
 h1,h2,h3,h4,h5 {
     font-family: var(--font-hero);
-    text-transform: none;
-    letter-spacing: -0.02em;
-    font-weight: 700;
-    line-height: 1.08;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 400;
+    line-height: 1.04;
     color: var(--ink);
 }
 button, .btn-primary, .nav-cta { font-family: var(--font-display); }
@@ -234,7 +232,7 @@ button { cursor: pointer; }
     background: linear-gradient(135deg, rgba(155,203,75,0.16), rgba(111,152,240,0.12));
     color: var(--sky-deep); border: 1px solid rgba(155,203,75,0.3);
     box-shadow: 0 2px 12px rgba(155,203,75,0.14);
-    font-family: var(--font-display); margin-bottom: 1.5rem;
+    font-family: 'Space Mono', monospace; margin-bottom: 1.5rem;
 }
 .chip::before {
     content: ""; width: 6px; height: 6px; border-radius: 50%;
@@ -326,7 +324,7 @@ body::before {
 .page-section { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 3.5rem 2rem; }
 .page-section.narrow { max-width: 760px; }
 .section-eyebrow {
-    font-family: var(--font-display); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+    font-family: 'Space Mono', monospace; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--sky-deep); margin-bottom: 0.9rem;
 }
 .page-section h2 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: 0.5px; line-height: 1.02; margin-bottom: 1.1rem; }
@@ -378,9 +376,9 @@ body::before {
     margin-bottom: 0.85rem;
 }
 .dv-icon.amber { background: rgba(232,163,61,0.12); color: var(--amber-deep); border-color: rgba(232,163,61,0.4); }
-.dv-title { font-family: var(--font-hero); text-transform: none; font-size: 1.26rem; letter-spacing: -0.01em; line-height: 1.15; color: var(--ink); margin-bottom: 0.55rem; }
+.dv-title { font-family: var(--font-hero); text-transform: uppercase; font-size: 1.26rem; letter-spacing: 0.5px; line-height: 1.0; color: var(--ink); margin-bottom: 0.55rem; }
 .dv-desc { font-family: var(--font-serif); font-size: 0.9rem; color: var(--slate); line-height: 1.55; }
-.dv-tag { display: inline-block; margin-top: 0.9rem; font-family: var(--font-display); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sky-deep); }
+.dv-tag { display: inline-block; margin-top: 0.9rem; font-family: 'Space Mono', monospace; font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sky-deep); }
 
 /* Laptop */
 .device.laptop { padding-bottom: 20px; }
@@ -457,8 +455,8 @@ body::before {
     flex-shrink: 0;
     width: 96px; height: 96px; border-radius: 22px;
     display: flex; align-items: center; justify-content: center;
-    font-family: var(--font-hero);
-    font-weight: 700; font-size: 2.2rem; color: #fff;
+    font-family: var(--font-hero, 'Abolition', sans-serif);
+    font-size: 2.2rem; letter-spacing: 1px; color: #fff;
     background: linear-gradient(135deg, var(--sky) 0%, var(--sky-deep) 55%, var(--amber) 130%);
     box-shadow: 0 8px 22px rgba(91,138,46,0.32), inset 0 1px 0 rgba(255,255,255,0.25);
 }
@@ -466,7 +464,7 @@ body::before {
 .founder-name { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
 .founder-name h3 { font-size: 1.35rem; letter-spacing: 0.5px; color: var(--ink); margin: 0; }
 .founder-role {
-    font-family: var(--font-display); font-size: 0.66rem;
+    font-family: 'Space Mono', monospace; font-size: 0.66rem;
     letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--sky-deep); background: rgba(155,203,75,0.14);
     border: 1px solid rgba(155,203,75,0.3);
