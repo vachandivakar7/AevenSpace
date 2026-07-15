@@ -778,7 +778,16 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 .gpa-note { margin-left: auto; font-size: 0.72rem; color: var(--slate-light); font-family: var(--font-serif); font-style: italic; max-width: 210px; text-align: right; line-height: 1.4; }
 
 .course-grid { align-items: start; }
-.course-card { overflow: hidden; cursor: pointer; padding: 0; }
+.course-card {
+    overflow: hidden; cursor: pointer; padding: 0;
+    background:
+        linear-gradient(160deg, color-mix(in srgb, var(--course) 5%, transparent), transparent 40%),
+        linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff 5%), var(--surface) 34%) !important;
+}
+#view:not([data-view="aeven"]) .course-card.hover:hover {
+    border-color: color-mix(in srgb, var(--course) 30%, var(--border-strong));
+    box-shadow: var(--shadow-md), 0 10px 30px color-mix(in srgb, var(--course) 15%, transparent);
+}
 .cc-band { height: 6px; background: linear-gradient(90deg, var(--course), color-mix(in srgb, var(--course) 45%, transparent)); }
 .cc-body { padding: 1.1rem 1.2rem 1.2rem; display: flex; flex-direction: column; gap: 0.7rem; }
 .cc-top { display: flex; align-items: flex-start; gap: 0.6rem; }
@@ -912,45 +921,57 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 .cat-section-title { font-family: var(--font-ui); font-weight: 600; font-size: 1rem; letter-spacing: -0.01em; color: var(--ink); }
 .cat-section-count { font-size: 0.78rem; font-weight: 500; color: var(--slate-light); }
 
-/* ── Course cards — premium tiles on the app's shared tokens.
-   One focal point (the name), a single tinted icon chip, quiet badges, and a
-   calm footer. Everything on the 8px grid; hover is a gentle 2px elevation. */
+/* ── Course cards — premium tiles carrying the subject color.
+   A faint tint wash grounds each card in its subject; a solid colored icon
+   chip is the focal accent; hover lifts 3px into a soft colored glow.
+   Everything on the 8px grid. */
 .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 16px; }
 .catc {
+    position: relative; overflow: hidden;
     display: flex; flex-direction: column;
-    min-height: 160px; padding: 20px;
-    background: var(--surface);
+    min-height: 168px; padding: 20px;
+    background:
+        linear-gradient(155deg, color-mix(in srgb, var(--tint) 6%, transparent), transparent 42%),
+        linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff 5%), var(--surface) 34%);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-xs);
-    transition: transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), border-color 0.22s var(--ease-out);
+    transition: transform 0.24s var(--ease-out), box-shadow 0.24s var(--ease-out), border-color 0.24s var(--ease-out);
 }
 .catc[hidden] { display: none !important; }
-.catc:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.catc:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--tint) 32%, var(--border-strong));
+    box-shadow: var(--shadow-md), 0 10px 30px color-mix(in srgb, var(--tint) 16%, transparent);
+}
 .catc.watchable { cursor: pointer; }
 .catc-top { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
 .catc-ico {
-    width: 32px; height: 32px; border-radius: 9px; margin-right: auto;
+    width: 38px; height: 38px; border-radius: 11px; margin-right: auto;
     display: flex; align-items: center; justify-content: center;
-    color: var(--tint); background: color-mix(in srgb, var(--tint) 11%, transparent);
+    color: #fff; background: var(--tint);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--tint) 40%, transparent),
+                inset 0 1px 0 rgba(255,255,255,0.28);
 }
 .catc-badge {
     font-size: 0.66rem; font-weight: 600; letter-spacing: 0.03em;
-    padding: 3px 8px; border-radius: var(--radius-pill);
-    color: var(--slate); background: var(--surface-2);
+    padding: 3px 9px; border-radius: var(--radius-pill);
+    color: color-mix(in srgb, var(--tint) 78%, var(--ink));
+    background: color-mix(in srgb, var(--tint) 13%, transparent);
 }
 .catc-name {
-    font-family: var(--font-ui); font-weight: 600; font-size: 0.98rem;
-    color: var(--ink); line-height: 1.4;
+    font-family: var(--font-ui); font-weight: 700; font-size: 1.02rem;
+    color: var(--ink); line-height: 1.35; letter-spacing: -0.01em;
 }
 .catc-meta {
-    margin-top: 6px; display: flex; align-items: center; gap: 6px;
-    font-size: 0.76rem; font-weight: 500; color: var(--slate-light);
+    margin-top: 7px; display: flex; align-items: center; gap: 6px;
+    font-size: 0.76rem; font-weight: 500; color: var(--slate);
 }
 .catc-meta svg { color: var(--tint); flex-shrink: 0; }
 .catc-foot {
     margin-top: auto; padding-top: 16px;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border-top: 1px solid var(--border);
 }
 .catc-link { font-size: 0.78rem; font-weight: 500; color: var(--slate); transition: color 0.15s ease; }
 .catc-link:hover { color: var(--ink); }
@@ -2104,7 +2125,8 @@ body.focus-mode #view { padding-top: 3rem; }
    gradient ring — the "AI slop" tells. Excluded on the Aeven AI page, which
    is intentionally transparent. */
 #view:not([data-view="aeven"]) .card {
-    background: var(--surface) !important;
+    /* Warm surface with a barely-there top highlight → subtle depth, not flat */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff 4%), var(--surface) 32%) !important;
     border: 1px solid var(--border);
     border-radius: 16px;
     box-shadow: var(--shadow-xs);
