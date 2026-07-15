@@ -1,6 +1,6 @@
 /** AevenSpace app shell — session guard, hash router, sidebar/topbar,
  *  ⌘K command palette, notifications, quick add, break reminders. */
-import { S, save, setUserScope, seedIfEmpty, subscribe, Assignments, Courses, streak, todayStr } from "./store.js";
+import { S, save, setUserScope, seedIfEmpty, subscribe, Assignments, Courses, Wellness, streak, todayStr } from "./store.js";
 import { h, icon, iconEl, toast, popMenu, dismissMenu, fmt } from "./ui.js";
 import { initSession, signOutUser } from "./session.js";
 import { stampUsage, enforceRemoteFlags } from "./appFlags.js";
@@ -315,9 +315,21 @@ async function boot() {
       // Returning first-timers who saw onboarding but not the tour (e.g. it was
       // added later) still get it once.
       else if (!demoMode && sess.user && !S.profile.tourSeen) await showTour();
-      // Daily wellness check-in — once per calendar day, after onboarding.
-      // Persists across real accounts and demo (both save the date locally).
-      else if (S.profile.lastCheckinPrompt !== todayStr()) await showDailyCheckin();
+      // Daily wellness check-in — once per calendar day, on the FIRST open of
+      // the day only (not on every login). Guarded three ways so it can never
+      // re-nag: (1) a device-local date flag set the instant it's shown —
+      // survives cloud-sync races and logging out/in; (2) the persisted
+      // profile date; (3) whether a check-in already exists for today (e.g.
+      // done from the Wellness page). Any one being "today" suppresses it.
+      else {
+        const today = todayStr();
+        const shownLocally = localStorage.getItem("aeven:checkinShown") === today;
+        const alreadyCheckedIn = !!Wellness.todayCheckin();
+        if (!shownLocally && S.profile.lastCheckinPrompt !== today && !alreadyCheckedIn) {
+          localStorage.setItem("aeven:checkinShown", today); // mark before showing
+          await showDailyCheckin();
+        }
+      }
     }, 300);
   } catch (e) {
     console.error("[aeven] boot failed:", e);
