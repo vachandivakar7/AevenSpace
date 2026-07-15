@@ -576,11 +576,11 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
 
 /* Dashboard greeting: clean, solid, a touch larger than a normal page title. */
 .greeting-head .ph-title {
-    font-family: var(--font-ui);
+    font-family: var(--font-hero);
     font-weight: 700;
-    letter-spacing: -0.025em;
-    font-size: clamp(1.9rem, 3.4vw, 2.5rem);
-    line-height: 1.1;
+    letter-spacing: 0;
+    font-size: clamp(2rem, 3.6vw, 2.7rem);
+    line-height: 1.2;
     color: var(--ink);
 }
 .ph-actions { display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap; }
