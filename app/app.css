@@ -2069,7 +2069,6 @@ body.focus-mode #view { padding-top: 3rem; }
    budget Windows laptops. Deliberately KEEPS meaningful motion: the typing
    dots, loading spinners, and the Aeven heartbeat all still run. */
 [data-perf="lite"] .app-aura,
-[data-perf="lite"] .greeting-head::before,
 [data-perf="lite"] .vines-decor .vine-sway,
 [data-perf="lite"] .page-grass .grass-sway,
 [data-perf="lite"] .sketch-spot .sketch-mark,
@@ -2110,113 +2109,48 @@ body.focus-mode #view { padding-top: 3rem; }
 ══════════════════════════════════════════════ */
 #view[data-view="dashboard"] { position: relative; }
 
-/* Second ambient glow — soft accent-green aura, bottom-right, balances the
-   warm 'sun' in the top-left so the page has atmospheric depth. */
-#view[data-view="dashboard"]::before {
-    content: ""; position: fixed; right: -8vw; bottom: -12vw;
-    width: 40vw; height: 40vw; max-width: 560px; max-height: 560px;
-    background: radial-gradient(circle, var(--acc-glow-strong) 0%, var(--acc-glow) 40%, transparent 70%);
-    filter: blur(60px); pointer-events: none; z-index: 0;
-    animation: auraDrift 18s ease-in-out infinite alternate;
-}
-@keyframes auraDrift { from { transform: translate(0,0) scale(1); } to { transform: translate(-3vw,-2vw) scale(1.08); } }
-
-/* Abstract orbital ornament behind the greeting masthead — concentric
-   dashed rings with a soft aurora core. Faint, non-interactive, premium. */
-/* Greeting sits ABOVE the vines (which are z-index:2) so the vines never
-   cover 'Good afternoon' — raise the whole masthead above them. */
+/* Greeting sits above the decorative vines so they never cover the heading. */
 #view[data-view="dashboard"] .greeting-head { position: relative; z-index: 3; }
-#view[data-view="dashboard"] .greeting-head::before {
-    content: ""; position: absolute; right: -1.5rem; top: -4.5rem;
-    width: 240px; height: 240px; border-radius: 50%;
-    border: 1px dashed color-mix(in srgb, var(--acc) 30%, transparent);
-    background:
-        radial-gradient(circle at 32% 30%, var(--acc-glow-strong), transparent 55%),
-        radial-gradient(circle at 70% 75%, color-mix(in srgb, var(--amber) 12%, transparent), transparent 60%);
-    opacity: 0.55; pointer-events: none; z-index: 0;
-    animation: greetOrbit 46s linear infinite;
-}
-@keyframes greetOrbit { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { #view[data-view="dashboard"] .greeting-head::before { animation: none; } }
-
-/* Make the greeting content sit above the flourish */
 #view[data-view="dashboard"] .greeting-head > * { position: relative; z-index: 1; }
-
-/* Ensure the dashboard grid sits above the ambient glow */
 #view[data-view="dashboard"] .grid { position: relative; z-index: 1; }
 
-/* HERO treatment for Aeven's insights card — the dashboard's focal point.
-   Richer layered gradient + a soft glow ring + a decorative spark motif. */
+/* Aeven's insights card — a single soft accent wash, no glow blob or ring. */
 #view[data-view="dashboard"] .card[style*="linear-gradient"] {
     background:
-        radial-gradient(120% 90% at 100% 0%, var(--acc-glow-strong), transparent 55%),
-        linear-gradient(160deg, var(--acc-glow) 0%, transparent 60%),
+        linear-gradient(165deg, var(--acc-glow) 0%, transparent 55%),
         var(--surface) !important;
-    border-color: var(--acc-glow-strong);
-    box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,0.4);
     position: relative; overflow: hidden;
-}
-#view[data-view="dashboard"] .card[style*="linear-gradient"]::after {
-    content: ""; position: absolute; right: -20px; bottom: -20px;
-    width: 130px; height: 130px; border-radius: 50%;
-    background: radial-gradient(circle, var(--acc-glow-strong), transparent 65%);
-    pointer-events: none;
-}
-
-/* Refined stat cards — a faint course-dot-style corner accent + lift the
-   number with a subtle text shadow so it reads as crafted, not plain. */
-#view[data-view="dashboard"] .stat .st-num {
-    background: linear-gradient(180deg, var(--ink), var(--ink-soft));
-    -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent;
 }
 
 /* ══════════════════════════════════════════════
    WOOD-TEXTURED CARDS (app-wide)
 ══════════════════════════════════════════════ */
 
-/* ── Premium glass cards ──
-   Refined, investor-grade surfaces: frosted glass with a top gloss, a
-   gradient hairline ring, layered soft shadows and a calm hover lift.
-   Excluded on the Aeven AI page, which is fully transparent/glass instead. */
+/* ── Cards ──
+   Clean, calm surfaces: one flat fill, a single hairline border, a soft
+   shadow, and a restrained hover lift. No frosted glass, no green→amber
+   gradient ring — the "AI slop" tells. Excluded on the Aeven AI page, which
+   is intentionally transparent. */
 #view:not([data-view="aeven"]) .card {
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0.05) 42%),
-        var(--surface-glass) !important;
-    -webkit-backdrop-filter: blur(16px) saturate(1.2);
-    backdrop-filter: blur(16px) saturate(1.2);
-    border: 1px solid var(--border-glass);
-    border-radius: 18px;
-    box-shadow: 0 1px 2px rgba(26,34,56,0.05), 0 10px 32px rgba(26,34,56,0.07);
+    background: var(--surface) !important;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-xs);
     position: relative;
-    transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out), border-color var(--transition);
+    transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), border-color var(--transition);
 }
 [data-theme="space"] #view:not([data-view="aeven"]) .card {
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.05), transparent 45%),
-        var(--surface-glass) !important;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 36px rgba(0,0,0,0.32);
-}
-/* gradient hairline ring — the quiet "expensive" detail */
-#view:not([data-view="aeven"]) .card::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    border-radius: inherit; padding: 1px;
-    background: linear-gradient(135deg,
-        color-mix(in srgb, var(--acc) 34%, transparent),
-        transparent 30%, transparent 68%,
-        color-mix(in srgb, var(--amber) 22%, transparent));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor; mask-composite: exclude;
-    opacity: 0; transition: opacity 0.35s var(--ease-out);
+    background: var(--surface-glass) !important;
+    border-color: var(--border-glass);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.28), 0 8px 24px rgba(0,0,0,0.24);
 }
 #view:not([data-view="aeven"]) .card.hover:hover {
-    transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--acc) 30%, var(--border-glass));
-    box-shadow: 0 2px 4px rgba(26,34,56,0.05), 0 20px 48px rgba(26,34,56,0.11);
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
 }
-#view:not([data-view="aeven"]) .card.hover:hover::after { opacity: 1; }
 [data-theme="space"] #view:not([data-view="aeven"]) .card.hover:hover {
-    box-shadow: 0 2px 4px rgba(0,0,0,0.3), 0 22px 52px rgba(0,0,0,0.42);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.34);
 }
 /* Nested cards (a .card inside another .card, e.g. timeline rows) stay flat —
    no double lined-paper or offset shadow inside a note. */
