@@ -540,12 +540,11 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
 @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* ── Page head inside views ── */
-.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.6rem; padding-bottom: 1.3rem; border-bottom: 1px solid var(--border-strong); flex-wrap: wrap; position: relative; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.8rem; flex-wrap: wrap; position: relative; }
 /* editorial accent tick under the masthead */
-.page-head::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 56px; height: 2px; background: var(--acc); border-radius: 2px; }
-.ph-eyebrow { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--acc-deep); margin-bottom: 0.35rem; }
-.ph-title { font-family: var(--font-hero); text-transform: uppercase; letter-spacing: 0.5px; font-size: clamp(2rem, 3.6vw, 2.8rem); line-height: 0.95; color: var(--ink); }
-.ph-sub { font-family: var(--font-serif); color: var(--slate); font-size: 0.96rem; margin-top: 0.45rem; font-style: italic; }
+.ph-eyebrow { display: none; }
+.ph-title { font-family: var(--font-ui); font-weight: 700; letter-spacing: -0.02em; font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.1; color: var(--ink); }
+.ph-sub { color: var(--slate); font-size: 0.9rem; margin-top: 0.3rem; }
 
 /* ══════════════════════════════════════════════
    SECTION TABS — sub-navigation inside a tabbed section (Academics, Planner…)
@@ -575,27 +574,19 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
 .section-body .page-head { border-bottom: none; padding-bottom: 0.4rem; margin-bottom: 1.1rem; }
 .section-body .page-head::after { display: none; }
 
-/* Dashboard greeting: big editorial serif with a warm accent-gradient wash */
+/* Dashboard greeting: clean, solid, a touch larger than a normal page title. */
 .greeting-head .ph-title {
-    font-family: 'Fraunces', 'Georgia', serif;
-    font-style: italic;
-    text-transform: none;
-    letter-spacing: -0.015em;
-    font-weight: 600;
-    font-size: clamp(2.6rem, 4.6vw, 3.7rem);
-    line-height: 1.08;
-    padding-right: 0.15em; /* room for the ornament so it isn't clipped */
-    background: linear-gradient(115deg, var(--acc-deep) 0%, var(--acc) 45%, var(--amber-deep) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+    line-height: 1.1;
+    color: var(--ink);
 }
-.greeting-head .ph-eyebrow { margin-bottom: 0.15rem; }
 .ph-actions { display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap; }
 
-.sec-title { font-family: var(--font-hero); text-transform: uppercase; letter-spacing: 0.6px; font-size: 1.05rem; color: var(--ink); display: flex; align-items: center; gap: 0.5rem; }
-.sec-title svg { color: var(--acc-deep); }
+.sec-title { font-family: var(--font-ui); font-weight: 700; letter-spacing: -0.01em; font-size: 1rem; color: var(--ink); display: flex; align-items: center; gap: 0.5rem; }
+.sec-title svg { color: var(--slate); }
 .sec-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.9rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--border); }
 .sec-link { font-size: 0.78rem; font-weight: 600; color: var(--acc-deep); transition: color var(--transition); }
 .sec-link:hover { color: var(--ink); }
@@ -712,25 +703,18 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 @keyframes checkPop { 0%{transform:scale(0.8)} 55%{transform:scale(1.2)} 100%{transform:scale(1)} }
 
 /* Stat card */
-.stat { padding: 1.15rem 1.25rem 1.2rem; display: flex; flex-direction: column; gap: 0.28rem; position: relative; overflow: hidden; }
-/* subtle accent hairline along the top edge — reads as 'designed', not a plain box */
-.stat::before {
-    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-    background: linear-gradient(90deg, var(--acc), var(--acc-glow-strong));
-    opacity: 0.85;
-}
+.stat { padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: 0.3rem; position: relative; }
 .stat .st-ico {
-    position: absolute; top: 0.95rem; right: 1rem; width: 34px; height: 34px; border-radius: 10px;
+    position: absolute; top: 1.1rem; right: 1.1rem; width: 30px; height: 30px; border-radius: 8px;
     display: flex; align-items: center; justify-content: center;
     background: var(--acc-glow); color: var(--acc-deep);
-    box-shadow: inset 0 0 0 1px var(--acc-glow-strong);
 }
-.stat .st-ico.amber { background: rgba(232,163,61,0.14); color: var(--amber-deep); box-shadow: inset 0 0 0 1px rgba(232,163,61,0.25); }
-.stat .st-ico.red { background: rgba(229,83,75,0.11); color: var(--red); box-shadow: inset 0 0 0 1px rgba(229,83,75,0.22); }
-.stat .st-ico.blue { background: rgba(111,183,232,0.14); color: #3E7CA8; box-shadow: inset 0 0 0 1px rgba(111,183,232,0.25); }
-.st-num { font-family: var(--font-hero); font-size: 2.35rem; line-height: 1; color: var(--ink); letter-spacing: 0.5px; margin-top: 0.15rem; }
-.st-num small { font-size: 1.15rem; color: var(--slate); }
-.st-label { font-size: 0.75rem; color: var(--slate); font-weight: 500; letter-spacing: 0.01em; }
+.stat .st-ico.amber { background: rgba(232,163,61,0.13); color: var(--amber-deep); }
+.stat .st-ico.red { background: rgba(229,83,75,0.11); color: var(--red); }
+.stat .st-ico.blue { background: rgba(111,183,232,0.13); color: #3E7CA8; }
+.st-num { font-family: var(--font-ui); font-weight: 700; font-size: 2rem; line-height: 1; color: var(--ink); letter-spacing: -0.02em; margin-top: 0.1rem; }
+.st-num small { font-size: 1rem; color: var(--slate); font-weight: 600; }
+.st-label { font-size: 0.78rem; color: var(--slate); font-weight: 500; }
 .st-trend { font-size: 0.68rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.2rem; }
 .st-trend.up { color: var(--green); } .st-trend.down { color: var(--red); } .st-trend.flat { color: var(--slate-light); }
 

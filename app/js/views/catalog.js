@@ -34,8 +34,8 @@ function courseCard(entry, group, onAdd) {
       entry.stateReq ? h("span", { class: "catc-badge state" }, "Required") : null),
     h("div", { class: "catc-name" }, entry.name),
     hasLearn
-      ? h("div", { class: "catc-watch" }, h("span", { class: "catc-play", html: icon("play", 10) }), "Full course inside AevenSpace")
-      : h("div", { class: "catc-watch muted" }, "Standard high-school course"),
+      ? h("div", { class: "catc-watch" }, h("span", { class: "catc-play", html: icon("play", 10) }), "Watch course")
+      : null,
     h("div", { class: "catc-foot" },
       hasLearn
         ? h("a", { class: "catc-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Exercises & quizzes on khanacademy.org" }, iconEl("edit", 13), "Practice")
@@ -61,9 +61,7 @@ export default {
     el.innerHTML = "";
 
     const total = groups.reduce((n, g) => n + g.courses.length, 0);
-    const sub = state
-      ? `${total} standard high-school courses for ${state} — every one linked to free Khan Academy help`
-      : `${total} standard high-school courses — every one linked to free Khan Academy help`;
+    const sub = state ? `${total} courses · ${state}` : `${total} courses`;
 
     el.append(pageHead("Work", "Course Catalog", sub, [
       h("button", { class: "btn", onClick: () => (location.hash = "#/courses") }, iconEl("chevL", 14), "My courses"),
