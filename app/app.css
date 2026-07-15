@@ -54,15 +54,15 @@
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
     --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif;
-    /* Headings use a heavy slab serif (Seras-style) — Zilla Slab is the
-       closest freely-loadable match, falling back to bold Fraunces. */
-    --font-hero: 'Zilla Slab', 'Fraunces', 'Georgia', serif;
-    --font-serif: 'Fraunces', 'Georgia', serif;
-    --font-mono: 'Space Mono', ui-monospace, monospace;
+    /* One clean sans across the whole app. The old serif (Fraunces) and slab
+       (Zilla Slab) display faces read as generic/off, so both now resolve to
+       the UI font. */
+    --font-hero: var(--font-ui);
+    --font-serif: var(--font-ui);
+    --font-mono: var(--font-ui);
 }
 
-/* Zilla Slab needs an explicit heavy weight to carry the bold-serif look
-   that Abolition had built in. Applies to every heading using --font-hero. */
+/* Headings that used the old display face keep a heavy weight in the sans. */
 :where(.ph-title, .sec-title, .st-num, .tb-title, .cc-name, .cc-grade, .cd-name,
   .gpa-figure b, .cd-gpa b, .asg-stat b, .cd-section-title, .ce-title,
   .cat-section-title, .aeven-greet-title, #boot .boot-word, .sb-word) {
@@ -1059,11 +1059,8 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 /* hero top row + KA credit chip + progress */
 .learn-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .learn-ka-chip {
-    display: inline-flex; align-items: center; gap: 0.4rem;
-    font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase;
-    color: #14867a; background: rgba(20,134,122,0.09);
-    padding: 0.3rem 0.7rem; border-radius: var(--radius-pill);
-    box-shadow: inset 0 0 0 1px rgba(20,134,122,0.25);
+    display: inline-flex; align-items: center;
+    font-size: 0.76rem; font-weight: 500; color: var(--slate-light);
 }
 [data-theme="space"] .learn-ka-chip { color: #4fd6c6; background: rgba(79,214,198,0.1); box-shadow: inset 0 0 0 1px rgba(79,214,198,0.3); }
 .learn-progress-row { display: flex; align-items: center; gap: 0.8rem; }
