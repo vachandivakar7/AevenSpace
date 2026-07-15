@@ -72,7 +72,7 @@ function defaults() {
       ],
     },
     courses: [], assignments: [], checkins: [], sessions: [],
-    goals: [], activity: [], conversations: [],
+    goals: [], activity: [], conversations: [], extracurriculars: [],
     wellness: { waterByDate: {}, sleepByDate: {} },
     // district academic calendar — imported from an .ics file. Each event:
     // { id, title, start: "YYYY-MM-DD", end: "YYYY-MM-DD" (inclusive), allDay, kind }
@@ -371,6 +371,38 @@ export const Goals = {
     save();
   },
   remove(id) { S.goals = S.goals.filter((g) => g.id !== id); save(); },
+};
+
+/* ── extracurriculars / ongoing projects ──
+ * Recurring activities the student fits into their day — chess, swim, a
+ * science-fair project, an instrument. Each reserves a daily time block that
+ * the planner slots into Today's schedule.
+ *   { id, name, about, minutesPerDay, days:[0..6] (empty = every day),
+ *     color, createdAt } */
+const EC_COLORS = ["#6FB7E8", "#E8A33D", "#B48CE0", "#5BC9B1", "#E57B9A", "#7D9E4C", "#E5744B", "#3E9E9E"];
+export const Extracurriculars = {
+  list: () => S.extracurriculars,
+  get: (id) => S.extracurriculars.find((e) => e.id === id),
+  add(data) {
+    const e = {
+      id: uid(), createdAt: Date.now(),
+      name: "", about: "", minutesPerDay: 45, days: [], // days: [] = every day
+      color: EC_COLORS[S.extracurriculars.length % EC_COLORS.length],
+      ...data,
+    };
+    S.extracurriculars.push(e);
+    logActivity("add", `Added activity “${e.name}”`);
+    save();
+    return e;
+  },
+  update(id, data) { const e = this.get(id); if (e) Object.assign(e, data); save(); return e; },
+  remove(id) { const e = this.get(id); S.extracurriculars = S.extracurriculars.filter((x) => x.id !== id); if (e) logActivity("delete", `Removed activity “${e.name}”`); save(); },
+  // Activities scheduled to happen on a given date (by weekday). Empty days[]
+  // means it happens every day.
+  onDate(dateStr) {
+    const wd = parseDate(dateStr).getDay();
+    return S.extracurriculars.filter((e) => !e.days || e.days.length === 0 || e.days.includes(wd));
+  },
 };
 
 /* ── focus sessions ── */

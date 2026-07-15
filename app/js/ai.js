@@ -8,7 +8,7 @@
  * model orchestrate them — the return shape ({text, blocks}) already
  * renders rich cards in the chat UI.
  */
-import { S, Assignments, Courses, Wellness, Goals, save, logFocus, streak, completionRate, hoursByDay, todayStr, addDaysStr, daysBetween, minutesOn, letterFromPercent } from "./store.js";
+import { S, Assignments, Courses, Wellness, Goals, Extracurriculars, save, logFocus, streak, completionRate, hoursByDay, todayStr, addDaysStr, daysBetween, minutesOn, letterFromPercent } from "./store.js";
 import { applyPrefs } from "./views/account.js";
 import { setAevenVoice, AEVEN_VOICES } from "./voice.js";
 
@@ -150,6 +150,14 @@ export function todayPlan() {
     }
   });
   if (!queue.length) push(lowDay ? 30 : 45, "study", "Free study — review this week's notes");
+
+  // Ongoing activities (chess, swim, a project) scheduled for today each get
+  // their own block, fit in after academic work with a short break before.
+  const activities = Extracurriculars.onDate(todayStr());
+  activities.forEach((e) => {
+    push(lowDay ? 10 : 8, "break", "Break");
+    push(Math.max(5, e.minutesPerDay || 45), "activity", e.name, `ec:${e.id}`);
+  });
   return slots;
 }
 

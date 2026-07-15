@@ -18,6 +18,7 @@ import assignments from "./views/assignments.js";
 import calendar from "./views/calendar.js";
 import today from "./views/today.js";
 import catalog from "./views/catalog.js";
+import projects from "./views/projects.js";
 import aeven from "./views/aeven.js";
 import wellness from "./views/wellness.js";
 
@@ -69,6 +70,7 @@ export const SECTIONS = [
     tabs: [
       { id: "courses", label: "Courses", icon: "book", view: courses },
       { id: "assignments", label: "Assignments", icon: "checkSquare", view: assignments },
+      { id: "projects", label: "Projects", icon: "target", view: projects },
     ],
   }),
 
@@ -94,6 +96,7 @@ export const SECTIONS = [
 export const LEGACY_ROUTES = {
   courses: "academics/courses",
   assignments: "academics/assignments",
+  projects: "academics/projects",
   calendar: "planner",
   catalog: "learning/catalog",
   // note: "today" is now its own top-level section (#/today), no redirect needed
@@ -104,6 +107,7 @@ export const LEGACY_ROUTES = {
 export const ROUTE_SECTION = {
   dashboard: "dashboard",
   academics: "academics", courses: "academics", assignments: "academics",
+  projects: "academics",
   course: "academics", "course-edit": "academics",
   today: "today",
   planner: "planner", calendar: "planner",

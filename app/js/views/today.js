@@ -69,7 +69,7 @@ function scheduleCard(slots) {
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
   const card = h("div", { class: "card pad" },
     h("div", { class: "sec-row" }, h("span", { class: "sec-title" }, iconEl("sun", 16), "Today's shape"),
-      h("span", { style: "font-size:0.72rem;color:var(--slate-light)" }, `${slots.filter((s) => s.kind !== "break").length} focus blocks`)));
+      h("span", { style: "font-size:0.72rem;color:var(--slate-light)" }, `${slots.filter((s) => s.kind !== "break" && s.kind !== "activity").length} focus blocks`)));
 
   if (!slots.length) { card.append(emptyState("sun", "Nothing scheduled", "Add an assignment and I'll shape your day around it.", { label: "Add assignment", onClick: () => openAssignmentModal() })); return card; }
 
@@ -79,13 +79,17 @@ function scheduleCard(slots) {
     const slotMin = H * 60 + M;
     const state = slotMin + s.mins <= nowMin ? "past" : (slotMin <= nowMin && nowMin < slotMin + s.mins ? "now" : "");
     const isBreak = s.kind === "break";
+    const isActivity = s.kind === "activity";
+    const kindIcon = isBreak ? "coffee" : isActivity ? "target" : s.kind === "study" ? "book" : "zap";
+    const kindColor = isBreak ? "var(--blue)" : isActivity ? "var(--amber-deep)" : "var(--acc-deep)";
+    const subtitle = isBreak ? fmt.mins(s.mins) : isActivity ? `${fmt.mins(s.mins)} activity` : `${fmt.mins(s.mins)} focus block`;
     const item = h("div", { class: `tl-item ${state}` },
       h("div", { class: "tl-time" }, fmt.time12(s.time)),
       h("div", { class: "tl-card card pad", style: "padding:0.6rem 0.8rem;display:flex;align-items:center;gap:0.6rem" },
-        h("span", { html: icon(isBreak ? "coffee" : (s.kind === "study" ? "book" : "zap"), 15), style: `color:${isBreak ? "var(--blue)" : "var(--acc-deep)"}` }),
+        h("span", { html: icon(kindIcon, 15), style: `color:${kindColor}` }),
         h("div", { style: "flex:1;min-width:0" },
           h("div", { style: "font-size:0.82rem;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, s.label),
-          h("div", { style: "font-size:0.68rem;color:var(--slate)" }, `${fmt.mins(s.mins)}${isBreak ? "" : " focus block"}`)),
+          h("div", { style: "font-size:0.68rem;color:var(--slate)" }, subtitle)),
         !isBreak && s.ref ? h("button", { class: "btn sm", onClick: () => { const a = Assignments.get(s.ref); if (a) { setTask({ id: a.id, title: a.title }); setFocusDuration(s.mins); start(); toast(`Focusing on “${a.title}” for ${fmt.mins(s.mins)}`); } } }, "Focus") : null));
     tl.append(item);
   });
