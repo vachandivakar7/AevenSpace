@@ -27,13 +27,15 @@ function courseCard(entry, group, onAdd) {
 
   const hasLearn = !!learnFor(entry.name);
   const card = h("div", { class: "catc" + (hasLearn ? " watchable" : ""), style: `--tint:${group.tint}` },
-    h("span", { class: "catc-wm", html: icon(group.icon, 64) }),
-    h("div", { class: "catc-top" },
+    h("div", { class: "catc-head" },
+      h("span", { class: "catc-ico", html: icon(group.icon, 17) }),
       h("span", { class: "catc-subject" }, group.subject),
       entry.level === "ap" ? h("span", { class: "catc-badge ap" }, "AP") : null,
-      entry.stateReq ? h("span", { class: "catc-badge state" }, "State req.") : null),
+      entry.stateReq ? h("span", { class: "catc-badge state" }, "Required") : null),
     h("div", { class: "catc-name" }, entry.name),
-    hasLearn ? h("div", { class: "catc-watch" }, h("span", { class: "catc-play", html: icon("play", 11) }), "Watch the full course here") : null,
+    hasLearn
+      ? h("div", { class: "catc-watch" }, h("span", { class: "catc-play", html: icon("play", 10) }), "Full course inside AevenSpace")
+      : h("div", { class: "catc-watch muted" }, "Standard high-school course"),
     h("div", { class: "catc-foot" },
       hasLearn
         ? h("a", { class: "catc-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Exercises & quizzes on khanacademy.org" }, iconEl("edit", 13), "Practice")
