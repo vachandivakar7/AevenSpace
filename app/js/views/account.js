@@ -11,8 +11,50 @@ import { setAevenVoice } from "../voice.js";
 const THEMES = ["light", "sky", "space", "forest", "sunset"];
 let lastTheme = null;
 
+/* ── automatic performance mode ──
+ * Budget Windows laptops (weak GPU, no high-refresh display) choke on the
+ * always-running decorative animations + heavy blurs, which manifests as
+ * severe jank: skipped frames make animations visibly "pop" between states.
+ * We auto-enable a lite mode (data-perf="lite") that CSS uses to drop those
+ * ambient effects while keeping meaningful motion (typing dots, spinners,
+ * the Aeven heartbeat). Two signals: (1) cheap hardware hints at boot, and
+ * (2) a short real-frame sampling that downgrades if we're actually janking. */
+function coarseHardwareIsWeak() {
+  const cores = navigator.hardwareConcurrency || 8;   // undefined on some browsers → assume ok
+  const mem = navigator.deviceMemory || 8;            // GB, Chrome-only → assume ok
+  // Very weak: few cores or little RAM. Conservative so we don't punish normal machines.
+  return cores <= 4 || mem <= 4;
+}
+let perfSampled = false;
+export function applyPerfMode() {
+  const el = document.documentElement;
+  const pref = S.settings.perfLite; // true=force on, false=force off, undefined=auto
+  // Explicit user choice wins in both directions.
+  if (pref === true) { el.dataset.perf = "lite"; return; }
+  if (pref === false) { el.dataset.perf = ""; return; }
+
+  // Auto (no explicit choice): weak hardware → lite immediately.
+  if (coarseHardwareIsWeak()) el.dataset.perf = "lite";
+
+  // Live check: sample real frame timing once, a moment after boot. If we're
+  // consistently below ~45fps, drop to lite even on "capable-looking" hardware.
+  if (perfSampled || typeof requestAnimationFrame === "undefined") return;
+  perfSampled = true;
+  let frames = 0;
+  const start = performance.now();
+  const tick = (now) => {
+    frames++;
+    if (now - start < 1000) { requestAnimationFrame(tick); return; }
+    const fps = (frames * 1000) / (now - start);
+    if (fps < 45) el.dataset.perf = "lite";
+  };
+  // Delay so the sample isn't polluted by the initial paint/layout burst.
+  setTimeout(() => requestAnimationFrame(tick), 1200);
+}
+
 export function applyPrefs() {
   const st = S.settings;
+  applyPerfMode(); // auto-detect weak devices and enable lite mode
   if (st.aiVoice) setAevenVoice(st.aiVoice); // apply the chosen Aeven voice
   let theme = st.theme || "light";
   if (theme === "dusk" || !THEMES.includes(theme)) { theme = "light"; st.theme = "light"; }

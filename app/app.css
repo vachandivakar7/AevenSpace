@@ -2069,6 +2069,48 @@ body.focus-mode #view { padding-top: 3rem; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 
+/* ── LITE PERFORMANCE MODE (auto-enabled on weak/janky devices) ──
+   Kills the always-running ambient decoration and the heaviest GPU effects
+   that cause frame drops (and the resulting "popping" animation jitter) on
+   budget Windows laptops. Deliberately KEEPS meaningful motion: the typing
+   dots, loading spinners, and the Aeven heartbeat all still run. */
+[data-perf="lite"] .app-aura,
+[data-perf="lite"] .greeting-head::before,
+[data-perf="lite"] .vines-decor .vine-sway,
+[data-perf="lite"] .page-grass .grass-sway,
+[data-perf="lite"] .sketch-spot .sketch-mark,
+[data-perf="lite"] .td-cloud,
+[data-perf="lite"] .td-stars i,
+[data-perf="lite"] .td-planet,
+[data-perf="lite"] .td-rocket,
+[data-perf="lite"] .app-sun,
+[data-perf="lite"] .app-sun::before,
+[data-perf="lite"] .app-sun::after,
+[data-perf="lite"] .tour-orb,
+[data-perf="lite"] .tour-orb::before,
+[data-perf="lite"] .vm-entry-orb {
+    animation: none !important;
+}
+/* Drop the expensive blurs/drop-shadows on decoration in lite mode — these
+   are the single biggest GPU cost per frame on integrated graphics. */
+[data-perf="lite"] .td-cloud,
+[data-perf="lite"] .td-rocket,
+[data-perf="lite"] .td-planet { filter: none !important; }
+[data-perf="lite"] .app-sun,
+[data-perf="lite"] .app-aura { filter: none !important; opacity: 0.5; }
+/* Hide the most layered ambient decor entirely on the weakest devices — the
+   app looks clean and static rather than janky. */
+[data-perf="lite"] .td-stars,
+[data-perf="lite"] .sketch-spot { display: none !important; }
+/* Gentle heartbeat in lite mode: keep the "thinking" cue but drop the big
+   scale jump (1.32→1.08) so dropped frames don't read as violent popping. */
+[data-perf="lite"] .aeven-mark.beating,
+[data-perf="lite"] .abub-msg-mark.beating { animation-name: aevenHeartbeatLite; }
+@keyframes aevenHeartbeatLite {
+    0%, 100% { transform: scale(1); }
+    40%      { transform: scale(1.08); }
+}
+
 /* ══════════════════════════════════════════════
    DASHBOARD — ARTISTIC LAYER (scoped to #view[data-view="dashboard"])
 ══════════════════════════════════════════════ */

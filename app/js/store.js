@@ -41,6 +41,9 @@ function defaults() {
     settings: {
       // ── Appearance ──
       theme: "light", accent: "meadow", reduceMotion: false, largeText: false,
+      // perfLite: undefined = auto-detect (weak device / low fps → lite mode);
+      // true/false = explicit user override from Settings → Performance mode.
+      perfLite: undefined,
       fontScale: 100,          // 85–125 (%)
       density: "cozy",         // "compact" | "cozy" | "roomy"
       navPosition: "left",     // "left" (side rail) | "bottom" (bottom bar)

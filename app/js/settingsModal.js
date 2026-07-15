@@ -138,6 +138,7 @@ function paneAppearance(st, rerender) {
       row("Density", "How tightly content is packed", selectCtl(st.density, [["compact", "Compact"], ["cozy", "Cozy"], ["roomy", "Roomy"]], (v) => { st.density = v; save(); applyPrefs(); }))),
     group("Motion & decoration",
       row("Reduce motion", "Calms animations across the app", sw("reduceMotion")),
+      row("Performance mode", "Turns off background effects for smoother, lag-free scrolling on older or slower computers", sw("perfLite")),
       row("Background grass", "Grass along the bottom of pages", sw("showGrass", () => applyDecorPrefs())),
       row("Corner vines", "Little vines in page corners", sw("showVines", () => applyDecorPrefs())),
       row("Doodle sketches", "Scattered book/pencil doodles", sw("showSketches", () => applyDecorPrefs())),
