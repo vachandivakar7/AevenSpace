@@ -28,22 +28,18 @@ function courseCard(entry, group, onAdd) {
   const hasLearn = !!learnFor(entry.name);
   const card = h("div", { class: "catc" + (hasLearn ? " watchable" : ""), style: `--tint:${group.tint}` },
     h("div", { class: "catc-head" },
-      h("span", { class: "catc-ico", html: icon(group.icon, 17) }),
-      h("span", { class: "catc-subject" }, group.subject),
-      entry.level === "ap" ? h("span", { class: "catc-badge ap" }, "AP") : null,
-      entry.stateReq ? h("span", { class: "catc-badge state" }, "Required") : null),
-    h("div", { class: "catc-name" }, entry.name),
-    hasLearn
-      ? h("div", { class: "catc-watch" }, h("span", { class: "catc-play", html: icon("play", 10) }), "Watch course")
-      : null,
+      h("span", { class: "catc-dot" }),
+      h("span", { class: "catc-name" }, entry.name),
+      entry.level === "ap" ? h("span", { class: "catc-badge" }, "AP") : null,
+      entry.stateReq ? h("span", { class: "catc-badge" }, "Required") : null),
     h("div", { class: "catc-foot" },
       hasLearn
-        ? h("a", { class: "catc-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Exercises & quizzes on khanacademy.org" }, iconEl("edit", 13), "Practice")
+        ? h("span", { class: "catc-watch" }, h("span", { class: "catc-play", html: icon("play", 11) }), "Watch course")
         : h("a", { class: "catc-khan", href: entry.khan, target: "_blank", rel: "noopener", title: "Open the matching Khan Academy course" }, iconEl("book", 13), "Khan Academy"),
       addBtn));
 
   if (!added) addBtn.addEventListener("click", (e) => { e.stopPropagation(); onAdd(entry, addBtn); });
-  card.querySelector(".catc-khan").addEventListener("click", (e) => e.stopPropagation());
+  card.querySelector(".catc-khan")?.addEventListener("click", (e) => e.stopPropagation());
   if (hasLearn) {
     card.setAttribute("role", "link");
     card.title = `Open ${entry.name} — Khan Academy course inside AevenSpace`;
@@ -100,7 +96,6 @@ export default {
       const cards = g.courses.map((c) => courseCard(c, g, onAdd));
       const section = h("div", { class: "cat-section" },
         h("div", { class: "cat-section-head" },
-          h("span", { class: "cat-section-ico", style: `--tint:${g.tint}`, html: icon(g.icon, 16) }),
           h("h2", { class: "cat-section-title" }, g.subject),
           h("span", { class: "cat-section-count" }, `${g.courses.length}`)),
         h("div", { class: "cat-grid" }, cards));
@@ -129,7 +124,7 @@ export default {
     searchInp.addEventListener("input", applyFilter);
 
     const chips = [h("button", { class: "cat-chip on" }, "All"),
-      ...groups.map((g) => h("button", { class: "cat-chip", style: `--tint:${g.tint}` }, h("i"), g.subject))];
+      ...groups.map((g) => h("button", { class: "cat-chip" }, g.subject))];
     chips.forEach((chip, i) => {
       chip.addEventListener("click", () => {
         chips.forEach((c) => c.classList.toggle("on", c === chip));
