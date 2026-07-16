@@ -124,6 +124,11 @@ function scheduleCloudWrite() {
 }
 
 function persist() {
+  // Stamp every save so loadCloud() can tell which copy is newer. This is the
+  // authority for conflict resolution between the local copy (always current,
+  // written synchronously) and the cloud copy (debounced, and can lag if the
+  // tab is refreshed/closed before the write lands).
+  S.updatedAt = Date.now();
   persistLocal(); // always keep a local copy too — instant, and a safety net if offline
   if (currentUid) scheduleCloudWrite();
 }
@@ -142,8 +147,19 @@ if (typeof document !== "undefined") {
 }
 
 /** Load this user's cloud data, if any. Falls back silently to whatever
- * loadLocal() already put in S if Firestore is unreachable. */
+ * loadLocal() already put in S if Firestore is unreachable.
+ *
+ * Conflict resolution: the local copy (already in S from loadLocal()) is
+ * written synchronously on every change, but the cloud copy is debounced and
+ * can be STALE if the last change didn't sync before the tab was refreshed or
+ * closed — a real hazard on fast machines where a quick refresh outruns the
+ * pending write. So we don't blindly trust the cloud: we keep whichever copy
+ * has the newer updatedAt. If local is newer, we keep it AND push it up so the
+ * cloud catches up. This is what makes a setting "stick" across a refresh even
+ * when the flush-on-unload write never completed. */
 async function loadCloud() {
+  const localCopy = S;                        // set by loadLocal() just before this
+  const localTs = Number(localCopy?.updatedAt) || 0;
   try {
     const { getFirestore, doc, getDoc } = await import(FB_FIRESTORE);
     const { app } = await import("../../auth/firebase-config.js");
@@ -157,16 +173,27 @@ async function loadCloud() {
     ]);
     if (snap.exists()) {
       const d = snap.data();
-      S = Object.assign(defaults(), d);
-      S.settings = Object.assign(defaults().settings, d.settings || {});
-      S.wellness = Object.assign(defaults().wellness, d.wellness || {});
-      S.profile = Object.assign(defaults().profile, d.profile || {});
+      const cloudTs = Number(d?.updatedAt) || 0;
+      // Only adopt the cloud copy when it's at least as new as the local one.
+      // If local is strictly newer (an un-synced change from last session),
+      // keep local and let persist() at the end of setUserScope() push it up.
+      if (cloudTs >= localTs) {
+        S = Object.assign(defaults(), d);
+        S.settings = Object.assign(defaults().settings, d.settings || {});
+        S.wellness = Object.assign(defaults().wellness, d.wellness || {});
+        S.profile = Object.assign(defaults().profile, d.profile || {});
+        return "cloud"; // cloud copy adopted as-is
+      }
+      console.info("[aeven] local copy is newer than cloud — keeping local, will re-sync");
+      return "local"; // kept the newer local copy; caller should push it up
     }
     // else: brand-new user, S already holds loadLocal()'s (empty) result —
     // seedIfEmpty() in setUserScope will populate demo data as before.
+    return "empty";
   } catch (e) {
     console.warn("[aeven] cloud load failed, using local data:", e?.message || e);
     fsDocRef = null; // don't attempt cloud writes this session if load failed
+    return "error";
   }
 }
 
@@ -181,14 +208,30 @@ export async function setUserScope(uidOrNull, info = {}) {
   fsDocRef = null;
   KEY = `aeven:data:${currentUid || "local"}`;
   loadLocal(); // instant local copy first, so the UI never shows nothing
-  if (currentUid) await loadCloud(); // then overlay the authoritative cloud copy
-  if (info.email) S.profile.email = info.email;
-  if (info.name && (!S.profile.name || S.profile.name === "Alex Johnson")) S.profile.name = info.name;
+  const cloudResult = currentUid ? await loadCloud() : "local";
+
+  // Track whether we actually changed anything during scope setup. If not (and
+  // the cloud copy won cleanly), we must NOT bump updatedAt — otherwise every
+  // page load would advance the timestamp and let a later-loading stale tab
+  // clobber a newer change from another device.
+  let mutated = false;
+  if (info.email && S.profile.email !== info.email) { S.profile.email = info.email; mutated = true; }
+  if (info.name && (!S.profile.name || S.profile.name === "Alex Johnson")) { S.profile.name = info.name; mutated = true; }
   // Only demo/local (no signed-in account) gets sample data to explore.
   // A real account — including a brand-new signup — starts at zero: no
   // courses, no assignments, nothing. The student adds everything themselves.
-  if (!currentUid) seedIfEmpty();
-  persist();
+  if (!currentUid) { const before = S.seededAt; seedIfEmpty(); if (S.seededAt !== before) mutated = true; }
+
+  if (mutated || cloudResult === "local") {
+    // Something changed, or our local copy was newer than the cloud's — save
+    // and (for signed-in users) push the reconciled copy up.
+    persist();
+  } else {
+    // Nothing changed and we adopted the cloud copy (or there was none): keep
+    // a local mirror WITHOUT advancing updatedAt, so the timestamp still
+    // reflects the last real change, not this load.
+    persistLocal();
+  }
 }
 
 /* ── seed (relative dates so demo always feels alive) — DEMO MODE ONLY.
