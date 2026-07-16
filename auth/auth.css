@@ -208,3 +208,7 @@ html, body { overflow-x: hidden; }
     .auth-form input, .auth-form .input { min-height: 46px; }
     .auth-submit, .social-btn { min-height: 46px; }
 }
+@media (pointer: coarse) {
+    .pw-toggle { width: 44px; height: 44px; }
+    .forgot-link, .auth-alt a, .auth-fineprint a { padding: 0.4rem 0.25rem; display: inline-block; }
+}

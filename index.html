@@ -2090,6 +2090,16 @@ body::after {
 @media (pointer: coarse) {
     .nav-cta, .btn-primary { min-height: 46px; }
     .btn-ghost { min-height: 44px; }
+    .nav-burger { width: 44px; height: 44px; }
+    .nav-links a { padding: 0.5rem 0.35rem; }
+    .footer-links a, .footer-bottom a, footer a { padding: 0.35rem 0.15rem; display: inline-block; }
+}
+/* No sideways page-shift ever: body already hides overflow, but iOS lets the
+   root element pan when decorative layers (sketches, orbs) poke past the
+   edge — clip at the root too. */
+html { overflow-x: clip; }
+@media (max-width: 360px) {
+    .nav-content { padding: 0 0.9rem; }
 }
 
 </style>

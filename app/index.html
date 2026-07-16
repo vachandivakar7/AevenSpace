@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Kalam:wght@400;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Zilla+Slab:wght@500;600;700&family=Space+Mono:wght@400;700&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/app/app.css?v=20260716b">
+    <link rel="stylesheet" href="/app/app.css?v=20260716c">
 </head>
 <body>
     <div class="grain-overlay" aria-hidden="true"></div>
@@ -26,9 +26,11 @@
             <header id="topbar"></header>
             <main id="view"></main>
         </div>
+        <!-- scrim lives INSIDE #shell: the shell creates a stacking context
+             (z-index:2), so a root-level scrim would paint over the drawer
+             itself — dimming it and stealing every tap on its nav items. -->
+        <div id="scrim"></div>
     </div>
-
-    <div id="scrim"></div>
     <div id="modal-root"></div>
     <div id="toast-root"></div>
     <div id="palette-root"></div>

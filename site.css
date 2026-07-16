@@ -541,3 +541,10 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
     .nav-cta, .btn-primary { min-height: 46px; }
     .faq-q { min-height: 48px; }
 }
+/* root-level clip so decorative layers can never cause sideways page-shift */
+html { overflow-x: clip; }
+@media (pointer: coarse) {
+    .nav-burger { width: 44px; height: 44px; }
+    .nav-links a { padding: 0.5rem 0.35rem; }
+    .footer-links a, .footer-bottom a, footer a { padding: 0.35rem 0.15rem; display: inline-block; }
+}
