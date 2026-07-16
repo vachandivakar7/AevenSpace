@@ -222,14 +222,24 @@ export async function setUserScope(uidOrNull, info = {}) {
   // courses, no assignments, nothing. The student adds everything themselves.
   if (!currentUid) { const before = S.seededAt; seedIfEmpty(); if (S.seededAt !== before) mutated = true; }
 
-  if (mutated || cloudResult === "local") {
-    // Something changed, or our local copy was newer than the cloud's — save
-    // and (for signed-in users) push the reconciled copy up.
+  // A signed-in user with NO cloud doc yet must get one written — whether
+  // that's a brand-new signup or someone whose first write was lost last time
+  // (offline, tab closed before the 600ms debounce fired). Without a doc they
+  // are invisible to cross-device sync AND to the admin dashboard.
+  const needsFirstCloudWrite = currentUid && cloudResult === "empty";
+
+  if (mutated || cloudResult === "local" || needsFirstCloudWrite) {
+    // Something changed, our local copy was newer than the cloud's, or the
+    // cloud doc doesn't exist yet — save and push the reconciled copy up.
     persist();
+    // For a first-ever cloud write, don't rely on the 600ms debounce: a new
+    // user can bounce through signup → onboarding → close the tab faster than
+    // that, losing the write. Flush NOW so the record exists from load one.
+    if (needsFirstCloudWrite) { try { await writeCloudNow(); } catch {} }
   } else {
-    // Nothing changed and we adopted the cloud copy (or there was none): keep
-    // a local mirror WITHOUT advancing updatedAt, so the timestamp still
-    // reflects the last real change, not this load.
+    // Nothing changed and we adopted the cloud copy: keep a local mirror
+    // WITHOUT advancing updatedAt, so the timestamp still reflects the last
+    // real change, not this load.
     persistLocal();
   }
 }
