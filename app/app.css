@@ -2988,3 +2988,90 @@ body, #view { overflow-x: hidden; }
     .switch { position: relative; }
     .switch::before { content: ''; position: absolute; inset: -10px; }
 }
+
+/* ═══════════════════ PREMIUM LAYOUT PASS (2026-07-16) ═══════════════════ */
+
+/* One consistent content column: capped and centered so ultra-wide screens
+   don't stretch cards into ribbons and every page shares the same measure. */
+#view > * { max-width: 1240px; margin-left: auto; margin-right: auto; }
+
+/* Tighter, quieter mastheads — the title is a label, not a poster. */
+.page-head { margin-bottom: 1.5rem; align-items: center; }
+.ph-title { font-size: clamp(1.55rem, 2.4vw, 1.95rem); }
+.greeting-head .ph-title { font-size: clamp(1.9rem, 3vw, 2.5rem); }
+.ph-sub { font-size: 0.86rem; margin-top: 0.2rem; }
+
+/* Desktop: the corner sun is ambience, not chrome — small, soft, and BEHIND
+   the shell (a warm hint through the frosted glass), never above content,
+   never clickable. Full-size it saturated the whole sidebar orange. */
+@media (min-width: 861px) {
+    .corner-sky, .corner-sky.mini {
+        z-index: 1; opacity: 0.75;
+        width: 12vw; height: 12vw;
+        min-width: 110px; min-height: 110px;
+        max-width: 170px; max-height: 170px;
+        top: -5vw; left: -5vw;
+    }
+    .corner-sky .sky-core { pointer-events: none; cursor: default; }
+}
+
+/* dashboard chart: keep the week bars slim and calm, not billboard-sized */
+.dash-grid .chart-wrap svg { max-height: 170px; width: 100%; }
+
+/* ── dashboard: segmented stat strip + bento grid ── */
+.stat-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; box-shadow: var(--shadow-xs);
+}
+.stat-cell { background: var(--surface); padding: 0.95rem 1.15rem 1.05rem; display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+.sc-top { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.sc-ico {
+    width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--acc-glow); color: var(--acc-deep);
+}
+.sc-ico.amber { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber-deep); }
+.sc-ico.blue { background: color-mix(in srgb, var(--blue) 16%, transparent); color: var(--blue); }
+.sc-label { font-size: 0.72rem; font-weight: 600; color: var(--slate); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-num { font-size: 1.7rem; font-weight: 800; color: var(--ink); font-family: var(--font-display); line-height: 1.05; letter-spacing: -0.02em; }
+.stat-cell .st-trend { margin-top: -0.1rem; }
+
+.dash-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 1080px) { .dash-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .stat-strip { grid-template-columns: 1fr 1fr; } }
+
+.sec-side { font-size: 0.72rem; color: var(--slate-light); }
+
+.dash-course {
+    display: flex; align-items: center; gap: 0.6rem; width: 100%;
+    padding: 0.55rem 0.6rem; border-radius: var(--radius-sm);
+    text-align: left; transition: background var(--transition);
+}
+.dash-course:hover { background: var(--acc-glow); }
+.dc-name { flex: 1; min-width: 0; font-size: 0.85rem; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-grade { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; color: var(--acc-deep); flex-shrink: 0; }
+.dc-grade.dim { color: var(--slate-light); font-weight: 400; }
+
+.dash-act { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.2rem; }
+.da-ico {
+    width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--paper-2); color: var(--slate);
+}
+.da-ico.done { background: var(--acc-glow); color: var(--acc-deep); }
+.da-ico.focus { background: color-mix(in srgb, var(--blue) 14%, transparent); color: var(--blue); }
+.da-ico.checkin { background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); }
+.da-text { flex: 1; min-width: 0; font-size: 0.8rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.da-time { font-size: 0.68rem; color: var(--slate-light); font-family: var(--font-mono); flex-shrink: 0; }
+.dash-quiet { font-size: 0.8rem; color: var(--slate); font-family: var(--font-serif); }
+
+/* Sidebar reads as a real surface: mostly paper with a hint of glass. Fully
+   transparent glass sampled the giant blurred daylight sun behind it and the
+   whole rail washed orange — muddy, not premium. */
+#sidebar {
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    backdrop-filter: blur(26px) saturate(1.15);
+    -webkit-backdrop-filter: blur(26px) saturate(1.15);
+}
