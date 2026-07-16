@@ -1,6 +1,6 @@
 /** AevenSpace app shell — session guard, hash router, sidebar/topbar,
  *  ⌘K command palette, notifications, quick add, break reminders. */
-import { S, save, setUserScope, seedIfEmpty, subscribe, Assignments, Courses, Wellness, streak, todayStr } from "./store.js";
+import { S, save, setUserScope, subscribe, Assignments, Courses, Wellness, streak, todayStr } from "./store.js";
 import { h, icon, iconEl, toast, popMenu, dismissMenu, fmt } from "./ui.js";
 import { initSession, signOutUser } from "./session.js";
 import { stampUsage, enforceRemoteFlags } from "./appFlags.js";
@@ -275,7 +275,6 @@ async function boot() {
     if (sess.redirect) return;
     demoMode = sess.demo;
     await setUserScope(sess.user?.uid || null, { email: sess.user?.email || "", name: sess.user?.displayName || "" });
-    seedIfEmpty();
     // Brand-new sign-up (flagged by the auth pages): give them a random warm
     // starting theme — a 50/50 coin flip between Sky and Forest — instead of
     // plain light. One-shot: the flag is cleared so it never runs again, and we

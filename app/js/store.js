@@ -184,11 +184,15 @@ export async function setUserScope(uidOrNull, info = {}) {
   if (currentUid) await loadCloud(); // then overlay the authoritative cloud copy
   if (info.email) S.profile.email = info.email;
   if (info.name && (!S.profile.name || S.profile.name === "Alex Johnson")) S.profile.name = info.name;
-  seedIfEmpty();
+  // Only demo/local (no signed-in account) gets sample data to explore.
+  // A real account — including a brand-new signup — starts at zero: no
+  // courses, no assignments, nothing. The student adds everything themselves.
+  if (!currentUid) seedIfEmpty();
   persist();
 }
 
-/* ── seed (relative dates so demo always feels alive) ── */
+/* ── seed (relative dates so demo always feels alive) — DEMO MODE ONLY.
+ * Call sites: setUserScope() above (gated to !currentUid) and resetDemo(). */
 export function seedIfEmpty() {
   if (S.seededAt || S.courses.length) return;
   const mk = (o) => ({ id: uid(), createdAt: Date.now(), ...o });
