@@ -16,6 +16,7 @@
 const FB_APP = "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 const FB_AUTH = "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 const FB_FS = "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+const FB_FN = "https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js";
 
 let fb = {}; // { app, auth, db, ...authFns, ...fsFns }
 let ME = null; // { uid, email, role }
@@ -84,9 +85,12 @@ async function boot() {
         body.append(el("p", { style: "color:var(--red);font-size:0.78rem" }, e.message));
       });
     }
-    const [{ getAuth, onAuthStateChanged, signOut }, fs] = await withTimeout(
-      Promise.all([import(FB_AUTH), import(FB_FS)]), 10000, "Loading Firebase SDK");
-    fb = { app: cfg.app, auth: getAuth(cfg.app), db: fs.getFirestore(cfg.app), signOut, ...fs };
+    const [{ getAuth, onAuthStateChanged, signOut }, fs, fn] = await withTimeout(
+      Promise.all([import(FB_AUTH), import(FB_FS), import(FB_FN)]), 10000, "Loading Firebase SDK");
+    fb = {
+      app: cfg.app, auth: getAuth(cfg.app), db: fs.getFirestore(cfg.app), signOut, ...fs,
+      functions: fn.getFunctions(cfg.app), httpsCallable: fn.httpsCallable,
+    };
 
     gateMessage("Checking your session…");
     onAuthStateChanged(fb.auth, async (user) => {
@@ -840,7 +844,23 @@ RENDER.users = (page) => {
     ...[["lastActive", "Last active"], ["createdAt", "Newest"], ["assignments", "Most assignments"], ["aiMsgs", "Most AI msgs"], ["name", "Name A–Z"]]
       .map(([v, l]) => el("option", { value: v, ...(uState.sort === v ? { selected: "" } : {}) }, l)));
   const exportBtn = el("button", { class: "btn sm" }, "Export CSV");
-  const tools = el("div", { class: "tbl-tools" }, search, filterSel, sortSel, el("div", { style: "flex:1" }), exportBtn);
+  const syncBtn = el("button", { class: "btn sm", title: "Create a record for any signed-up account that has no data yet" }, "Sync from Auth");
+  syncBtn.addEventListener("click", async () => {
+    const prev = syncBtn.textContent;
+    syncBtn.textContent = "Syncing…"; syncBtn.disabled = true;
+    try {
+      const backfill = fb.httpsCallable(fb.functions, "backfillUsers");
+      const { data } = await backfill();
+      await loadData(true);
+      go("users");
+      alert(`Synced. Checked ${data.checked} account(s), added ${data.created} missing record(s).`);
+    } catch (e) {
+      console.error("[admin] backfill failed:", e);
+      alert(`Sync failed: ${e.message || e}`);
+      syncBtn.textContent = prev; syncBtn.disabled = false;
+    }
+  });
+  const tools = el("div", { class: "tbl-tools" }, search, filterSel, sortSel, el("div", { style: "flex:1" }), syncBtn, exportBtn);
   const body = el("div");
   wrap.append(tools, body);
   page.append(wrap);

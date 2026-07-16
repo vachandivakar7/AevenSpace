@@ -22,6 +22,7 @@
  *       firebase functions:secrets:set GOOGLE_OAUTH_CLIENT_SECRET
  */
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
+import { beforeUserCreated } from "firebase-functions/v2/identity";
 import { defineSecret } from "firebase-functions/params";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -161,3 +162,84 @@ function closePopup(msg) {
     <script>try{window.opener&&window.opener.postMessage({aeven:"classroom-auth-done"},"*")}catch(e){};setTimeout(()=>window.close(),1200)</script>
   </body>`;
 }
+
+/* ── user record sync: Auth account → Firestore data doc ───────────────────
+ * The browser only writes a user's data doc after they load the app. A user
+ * who signed up but bounced before that (or whose first debounced write was
+ * lost) has an Auth account but NO users/{uid}/data/main doc — invisible to
+ * the admin dashboard, which lists users by their data docs.
+ *
+ * These two functions guarantee a doc exists server-side:
+ *   • createUserStub  — runs on every new signup (before the account is even
+ *                       created), so a record exists from second one.
+ *   • backfillUsers   — admin-only callable that walks every existing Auth
+ *                       account and stubs any that are missing a doc (a
+ *                       one-time repair for accounts created before this). */
+
+/** Minimal, sync-safe stub of a student's store. updatedAt is 0 on purpose:
+ * when the real user next loads the app, their local copy (with a real, newer
+ * updatedAt) wins the client's timestamp reconciliation, so this stub can
+ * NEVER overwrite real data — it only makes the account visible until then. */
+function userStub({ uid, email = "", name = "" }) {
+  const now = Date.now();
+  return {
+    profile: { name: name || "", email: email || "", onboarded: false, tourSeen: false },
+    settings: {},
+    courses: [], assignments: [], checkins: [], sessions: [],
+    goals: [], activity: [], conversations: [], extracurriculars: [],
+    meta: { createdAt: now, lastActive: now, stubbedByServer: true },
+    updatedAt: 0, // ← keeps the client's real copy authoritative on next load
+  };
+}
+
+/** Write a stub only if no data doc exists yet (never clobber real data). */
+async function ensureUserDoc({ uid, email, name }) {
+  const ref = db.doc(`users/${uid}/data/main`);
+  const snap = await ref.get();
+  if (snap.exists) return false;
+  await ref.set(userStub({ uid, email, name }));
+  return true;
+}
+
+/* Runs before each account is created — stubs the data doc immediately so a
+ * brand-new signup is visible in the admin dashboard even if they never finish
+ * loading the app. Blocking function; keep it fast and never throw on our own
+ * bookkeeping (a thrown error would abort the signup). */
+export const createUserStub = beforeUserCreated(async (event) => {
+  const u = event.data;
+  if (u?.uid) {
+    try {
+      await ensureUserDoc({ uid: u.uid, email: u.email || "", name: u.displayName || "" });
+    } catch (e) {
+      console.error("[createUserStub] failed for", u.uid, e);
+      // swallow — never block a real signup over our own record-keeping
+    }
+  }
+  return {}; // allow the signup to proceed
+});
+
+/* Admin-only one-time repair: stub a data doc for every existing Auth account
+ * that doesn't have one yet. Call it from the admin dashboard (or once via the
+ * console). Requires the caller to be an admin (admins/{uid} must exist). */
+export const backfillUsers = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const adminSnap = await db.doc(`admins/${req.auth.uid}`).get();
+  if (!adminSnap.exists) throw new HttpsError("permission-denied", "Admins only.");
+
+  const auth = getAuth();
+  let created = 0, checked = 0, pageToken;
+  do {
+    const page = await auth.listUsers(1000, pageToken);
+    for (const u of page.users) {
+      checked++;
+      try {
+        if (await ensureUserDoc({ uid: u.uid, email: u.email || "", name: u.displayName || "" })) created++;
+      } catch (e) {
+        console.error("[backfillUsers] failed for", u.uid, e);
+      }
+    }
+    pageToken = page.pageToken;
+  } while (pageToken);
+
+  return { checked, created };
+});
