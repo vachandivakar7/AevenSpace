@@ -2796,3 +2796,85 @@ body.focus-mode #view { padding-top: 3rem; }
 }
 .app-announce-x { position: absolute; right: 0.8rem; color: var(--paper); opacity: 0.7; font-size: 0.85rem; }
 .app-announce-x:hover { opacity: 1; }
+
+/* ══════════════════════════════════════════════
+   RESPONSIVE POLISH — reflow, don't shrink.
+   Phones get rearranged layouts, 44px touch targets, safe-area
+   padding, and sheet-style modals — not a scaled-down desktop.
+══════════════════════════════════════════════ */
+
+/* Never allow sideways scroll in the app shell. */
+body, #view { overflow-x: hidden; }
+
+/* Tabbed-section bar (Academics · Learning): swipeable on narrow screens
+   instead of wrapping or clipping. */
+.section-tabs { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.section-tabs::-webkit-scrollbar { display: none; }
+.section-tab { white-space: nowrap; flex-shrink: 0; }
+
+/* ── Phones (≤560px) ── */
+@media (max-width: 560px) {
+    /* Modals become near-full-width bottom sheets — native feel, and the
+       footer's primary action stretches for an easy thumb reach. */
+    .modal-overlay { padding: 0.75rem; align-items: flex-end; }
+    .modal, .modal.wide { max-width: 100%; max-height: calc(100dvh - 1.5rem); border-radius: 18px 18px 14px 14px; }
+    .modal-foot { flex-wrap: wrap; }
+    .modal-foot .btn.primary { flex: 1; }
+
+    /* Topbar title never collides with the right-side actions */
+    .tb-title { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Page-head actions become a full-width, even button row */
+    .ph-actions { width: 100%; }
+    .ph-actions .btn { flex: 1; justify-content: center; }
+
+    /* Dashboard stats: two comfortable columns beat one long stack */
+    .g4 { grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+    .stat { padding: 0.95rem 1rem; }
+    .st-num { font-size: 1.65rem; }
+    .stat .st-ico { width: 26px; height: 26px; top: 0.85rem; right: 0.85rem; }
+
+    /* Month calendar: event chips become slim color bars — readable density
+       at 7 columns instead of clipped micro-text. */
+    .cal-grid { gap: 3px; }
+    .cal-cell { min-height: 54px; padding: 0.25rem 0.3rem; gap: 2px; }
+    .cal-chip { height: 5px; padding: 0; font-size: 0; border-left: 0; border-radius: 3px; }
+    .cal-more { display: none; }
+
+    /* Catalog + activity cards: keep proportions, trim excess */
+    .catc { padding: 16px; min-height: 148px; }
+    .cat-toolbar { margin-bottom: 24px; }
+    .cat-section { margin-bottom: 32px; }
+    .ec-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Small phones (≤380px): tighten the frame ── */
+@media (max-width: 380px) {
+    #view { padding: 0.9rem 0.7rem 4rem; }
+    .catc { min-height: 140px; }
+    .tb-title { max-width: 40vw; }
+    .cat-search { min-width: 100%; }
+}
+
+/* ── Touch devices: 44px-class targets (Apple HIG) ── */
+@media (pointer: coarse) {
+    .btn { min-height: 44px; }
+    .btn.sm { min-height: 40px; }
+    .mini-btn { width: 38px; height: 38px; }
+    .checkbox { width: 22px; height: 22px; }
+    .input, .select { min-height: 44px; }
+    .cat-add { height: 38px; padding: 0 16px; }
+    .est-chip, .cat-chip { padding: 0.55rem 0.9rem; }
+    .section-tab { padding: 0.75rem 0.95rem 0.85rem; }
+    .mood-seg, .ec-day { min-height: 44px; }
+    .catc-link { padding: 10px 0; }
+}
+
+/* ── iPhone safe areas (notch / home indicator) ── */
+@supports (padding: env(safe-area-inset-bottom)) {
+    @media (max-width: 860px) {
+        #view { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+        #sidebar { padding-bottom: env(safe-area-inset-bottom); }
+        .chat-input-wrap { margin-bottom: env(safe-area-inset-bottom); }
+    }
+}

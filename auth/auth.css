@@ -202,3 +202,9 @@ html, body { overflow-x: hidden; }
     .planes-layer { display: none; }
     .auth-card { animation: none; }
 }
+
+/* ── Touch targets (44px class) ── */
+@media (pointer: coarse) {
+    .auth-form input, .auth-form .input { min-height: 46px; }
+    .auth-submit, .social-btn { min-height: 46px; }
+}
