@@ -105,22 +105,40 @@ function loadLocal() {
   } catch { S = defaults(); }
 }
 
+async function writeCloudNow() {
+  if (!fsDocRef) return;
+  clearTimeout(writeTimer);
+  writeTimer = null;
+  try {
+    const { setDoc } = await import(FB_FIRESTORE);
+    await setDoc(fsDocRef, S);
+  } catch (e) {
+    console.warn("[aeven] cloud save failed, kept local copy:", e?.message || e);
+  }
+}
+
 function scheduleCloudWrite() {
   if (!fsDocRef) return;
   clearTimeout(writeTimer);
-  writeTimer = setTimeout(async () => {
-    try {
-      const { setDoc } = await import(FB_FIRESTORE);
-      await setDoc(fsDocRef, S);
-    } catch (e) {
-      console.warn("[aeven] cloud save failed, kept local copy:", e?.message || e);
-    }
-  }, WRITE_DEBOUNCE_MS);
+  writeTimer = setTimeout(writeCloudNow, WRITE_DEBOUNCE_MS);
 }
 
 function persist() {
   persistLocal(); // always keep a local copy too — instant, and a safety net if offline
   if (currentUid) scheduleCloudWrite();
+}
+
+// A debounced cloud write can still be pending when the user refreshes or
+// closes the tab (e.g. flip a setting, then immediately refresh to check it
+// "stuck"). Without this, the next load's loadCloud() would overlay S with
+// the OLDER Firestore snapshot and silently revert the change. Flush as soon
+// as the tab is hidden/backgrounded — fires reliably before unload, unlike
+// beforeunload on mobile Safari/Chrome.
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && writeTimer) writeCloudNow();
+  });
+  window.addEventListener("pagehide", () => { if (writeTimer) writeCloudNow(); });
 }
 
 /** Load this user's cloud data, if any. Falls back silently to whatever

@@ -1655,6 +1655,10 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 .tl-item.past::before { background: var(--border-strong); }
 .tl-time { font-family: var(--font-mono); font-size: 0.66rem; color: var(--slate-light); letter-spacing: 0.04em; }
 .tl-card { margin-top: 0.25rem; }
+.tl-clickable { cursor: pointer; transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition); }
+.tl-clickable:hover { transform: translateY(-1px); border-color: var(--acc-deep); box-shadow: 0 4px 14px rgba(60,48,30,0.10); }
+.tl-clickable:focus-visible { outline: 2px solid var(--acc-deep); outline-offset: 2px; }
+.tl-clickable:active { transform: translateY(0); }
 
 /* Charts */
 .chart-wrap { width: 100%; }
