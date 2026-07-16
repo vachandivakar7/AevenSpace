@@ -17,9 +17,9 @@ function alreadyAdded(name) {
   return Courses.list().some((c) => c.name.toLowerCase() === name.toLowerCase());
 }
 
-/* One card: a tinted subject-icon chip, the course name as the focal point,
-   one quiet meta line, and a calm footer (link + Add). Watchable cards open
-   the in-app course — the whole tile is the affordance. */
+/* One card: the course name as the focal point, one quiet meta line, and a
+   calm footer (link + Add). Watchable cards open the in-app course — the
+   whole tile is the affordance. */
 function courseCard(entry, group, onAdd) {
   const added = alreadyAdded(entry.name);
   const addBtn = h("button", {
@@ -29,11 +29,11 @@ function courseCard(entry, group, onAdd) {
   }, added ? iconEl("check", 13) : iconEl("plus", 13), added ? "Added" : "Add");
 
   const hasLearn = !!learnFor(entry.name);
+  const hasBadge = entry.level === "ap" || entry.stateReq;
   const card = h("div", { class: "catc" + (hasLearn ? " watchable" : ""), style: `--tint:${group.tint}` },
-    h("div", { class: "catc-top" },
-      h("span", { class: "catc-ico", html: icon(group.icon, 16) }),
+    hasBadge ? h("div", { class: "catc-top" },
       entry.level === "ap" ? h("span", { class: "catc-badge" }, "AP") : null,
-      entry.stateReq ? h("span", { class: "catc-badge" }, "Required") : null),
+      entry.stateReq ? h("span", { class: "catc-badge" }, "Required") : null) : null,
     h("div", { class: "catc-name" }, entry.name),
     h("div", { class: "catc-meta" },
       hasLearn ? [iconEl("play", 10), "Full course included"] : group.subject),
