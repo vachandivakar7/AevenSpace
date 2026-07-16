@@ -91,6 +91,31 @@ function slideCalendar() {
   };
 }
 
+function slideCatalog() {
+  // A mini course catalog: a couple of subject cards each with an "Add" pill.
+  // The cursor taps Add on the first one, which flips to "Added" — mirroring
+  // the real one-tap add-to-my-courses flow that makes the catalog useful.
+  const addPill = h("div", { class: "tour-cat-add" }, iconEl("plus", 11), "Add");
+  const card1 = h("div", { class: "tour-cat-card" },
+    h("div", { class: "tour-cat-badge" }, "AP"),
+    h("div", { class: "tour-cat-name" }, "AP Biology"),
+    h("div", { class: "tour-cat-foot" }, h("span", { class: "tour-cat-link" }, "Khan Academy"), addPill));
+  const card2 = h("div", { class: "tour-cat-card" },
+    h("div", { class: "tour-cat-badge req" }, "Required"),
+    h("div", { class: "tour-cat-name" }, "English III"),
+    h("div", { class: "tour-cat-foot" }, h("span", { class: "tour-cat-link" }, "Practice"),
+      h("div", { class: "tour-cat-add" }, iconEl("plus", 11), "Add")));
+  const el = mock("tour-cat",
+    h("div", { class: "tour-mock-head" }, iconEl("grid", 13), "Course Catalog"),
+    h("div", { class: "tour-cat-search" }, iconEl("search", 11), h("span", null, "Search courses…")),
+    h("div", { class: "tour-cat-grid" }, card1, card2));
+  return {
+    el, targets: () => [addPill],
+    onClick: () => { addPill.classList.add("added"); addPill.innerHTML = ""; addPill.append(iconEl("check", 11), "Added"); },
+    reset: () => { addPill.classList.remove("added"); addPill.innerHTML = ""; addPill.append(iconEl("plus", 11), "Add"); },
+  };
+}
+
 function slideAeven() {
   const bubble = h("div", { class: "tour-ai-in" }, "Plan my week around my deadlines", h("span", { class: "tour-send" }, iconEl("send", 11)));
   const thread = h("div", { class: "tour-ai-thread" });
@@ -149,6 +174,7 @@ function slideWellness() {
 const SLIDES = [
   { title: "Your whole day, at a glance", sub: "The dashboard shows what's due, your streak, and one tap to add anything.", build: slideDashboard },
   { title: "Never miss a deadline", sub: "Track assignments, exams and deadlines — check them off as you go.", build: slideAssignments },
+  { title: "Build your courses in a tap", sub: "Browse the full catalog of standard and AP courses for your state — many include a whole course to learn from, right inside AevenSpace.", build: slideCatalog },
   { title: "See your month clearly", sub: "Your assignments and school calendar together. Click any day to plan.", build: slideCalendar },
   { title: "Meet Aeven, your study partner", sub: "Ask it to plan your week, break down a project, or make a quiz — it knows your courses.", build: slideAeven },
   { title: "Talk to Aeven, hands-free", sub: "Tap the glowing orb in the chat bar for Voice Mode — just speak, and Aeven listens, thinks, and answers out loud.", build: slideVoice },
