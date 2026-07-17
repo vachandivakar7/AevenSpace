@@ -3001,20 +3001,6 @@ body, #view { overflow-x: hidden; }
 .greeting-head .ph-title { font-size: clamp(1.9rem, 3vw, 2.5rem); }
 .ph-sub { font-size: 0.86rem; margin-top: 0.2rem; }
 
-/* Desktop: the corner sun is ambience, not chrome — small, soft, and BEHIND
-   the shell (a warm hint through the frosted glass), never above content,
-   never clickable. Full-size it saturated the whole sidebar orange. */
-@media (min-width: 861px) {
-    .corner-sky, .corner-sky.mini {
-        z-index: 1; opacity: 0.75;
-        width: 12vw; height: 12vw;
-        min-width: 110px; min-height: 110px;
-        max-width: 170px; max-height: 170px;
-        top: -5vw; left: -5vw;
-    }
-    .corner-sky .sky-core { pointer-events: none; cursor: default; }
-}
-
 /* dashboard chart: keep the week bars slim and calm, not billboard-sized */
 .dash-grid .chart-wrap svg { max-height: 170px; width: 100%; }
 
@@ -3066,12 +3052,3 @@ body, #view { overflow-x: hidden; }
 .da-text { flex: 1; min-width: 0; font-size: 0.8rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .da-time { font-size: 0.68rem; color: var(--slate-light); font-family: var(--font-mono); flex-shrink: 0; }
 .dash-quiet { font-size: 0.8rem; color: var(--slate); font-family: var(--font-serif); }
-
-/* Sidebar reads as a real surface: mostly paper with a hint of glass. Fully
-   transparent glass sampled the giant blurred daylight sun behind it and the
-   whole rail washed orange — muddy, not premium. */
-#sidebar {
-    background: color-mix(in srgb, var(--surface) 72%, transparent);
-    backdrop-filter: blur(26px) saturate(1.15);
-    -webkit-backdrop-filter: blur(26px) saturate(1.15);
-}
