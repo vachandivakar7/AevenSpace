@@ -29,11 +29,9 @@ function courseCard(entry, group, onAdd) {
   }, added ? iconEl("check", 13) : iconEl("plus", 13), added ? "Added" : "Add");
 
   const hasLearn = !!learnFor(entry.name);
-  const hasBadge = entry.level === "ap" || entry.stateReq;
-  const card = h("div", { class: "catc" + (hasLearn ? " watchable" : ""), style: `--tint:${group.tint}` },
-    hasBadge ? h("div", { class: "catc-top" },
-      entry.level === "ap" ? h("span", { class: "catc-badge" }, "AP") : null,
-      entry.stateReq ? h("span", { class: "catc-badge" }, "Required") : null) : null,
+  const badge = entry.level === "ap" ? "AP" : entry.stateReq ? "Required" : null;
+  const card = h("div", { class: "catc" + (hasLearn ? " watchable" : "") + (badge ? " has-badge" : ""), style: `--tint:${group.tint}` },
+    badge ? h("span", { class: "catc-badge" }, badge) : null,
     h("div", { class: "catc-name" }, entry.name),
     h("div", { class: "catc-meta" },
       hasLearn ? [iconEl("play", 10), "Full course included"] : group.subject),
