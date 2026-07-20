@@ -895,14 +895,16 @@ RENDER.users = (page) => {
         : u._admin ? el("span", { class: "badge violet" }, "Admin")
         : (u.lastActive && now - u.lastActive < 7 * 86400e3) ? el("span", { class: "badge green" }, "Active")
         : el("span", { class: "badge gray" }, "Idle");
+      // data-label drives the mobile card layout (see admin.css ≤620px) where
+      // the table collapses to stacked labeled rows.
       const tr = el("tr", {},
-        el("td", {}, av, el("span", {}, el("b", {}, u.name), u.email ? el("div", { class: "t-mut", style: "font-size:0.72rem" }, u.email) : null)),
-        el("td", { class: "t-mut" }, u.school || "—"),
-        el("td", { class: "t-mut" }, fmt.date(u.createdAt)),
-        el("td", { class: "t-mut" }, fmt.ago(u.lastActive)),
-        el("td", {}, fmt.n(u.assignments)),
-        el("td", {}, fmt.n(u.aiMsgs)),
-        el("td", {}, status));
+        el("td", { "data-label": "User", class: "td-user" }, av, el("span", {}, el("b", {}, u.name), u.email ? el("div", { class: "t-mut", style: "font-size:0.72rem" }, u.email) : null)),
+        el("td", { "data-label": "School", class: "t-mut" }, u.school || "—"),
+        el("td", { "data-label": "Joined", class: "t-mut" }, fmt.date(u.createdAt)),
+        el("td", { "data-label": "Last active", class: "t-mut" }, fmt.ago(u.lastActive)),
+        el("td", { "data-label": "Assign." }, fmt.n(u.assignments)),
+        el("td", { "data-label": "AI" }, fmt.n(u.aiMsgs)),
+        el("td", { "data-label": "Status" }, status));
       tr.addEventListener("click", () => openUser(u, draw));
       tb.append(tr);
     });

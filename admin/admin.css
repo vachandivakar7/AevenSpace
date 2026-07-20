@@ -221,4 +221,50 @@ tbody tr:last-child td { border-bottom: none; }
     #refresh-note { display: none; }
     .btn.ghost#refresh-btn { padding: 0.4rem 0.6rem; }
 }
+
+/* ── Users table → tappable cards on phones ──
+   A 7-column table forces sideways scrolling and half-hidden rows on a
+   phone. Below 620px each row becomes a self-contained card: the user is
+   the header, every other column a labeled line. */
+@media (max-width: 620px) {
+    .tbl-wrap { overflow-x: visible; }
+    .tbl-wrap table, .tbl-wrap thead, .tbl-wrap tbody, .tbl-wrap tr, .tbl-wrap td { display: block; width: 100%; }
+    .tbl-wrap thead { display: none; }              /* header row is redundant once labels are inline */
+    .tbl-wrap tbody tr {
+        border: 1px solid var(--line); border-radius: 12px;
+        margin: 0 0.75rem 0.7rem; padding: 0.35rem 0.15rem;
+        background: var(--panel);
+    }
+    .tbl-wrap tbody tr:last-child { margin-bottom: 0.7rem; }
+    .tbl-wrap tbody td {
+        display: flex; align-items: center; justify-content: space-between; gap: 0.8rem;
+        padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--line);
+        white-space: normal; text-align: right; min-height: 44px;
+    }
+    .tbl-wrap tbody td:last-child { border-bottom: none; }
+    .tbl-wrap tbody td::before {
+        content: attr(data-label);
+        font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+        color: var(--mut-2); text-align: left; flex-shrink: 0;
+    }
+    /* the User cell is the card header — full row, no label, left-aligned */
+    .tbl-wrap tbody td.td-user {
+        justify-content: flex-start; text-align: left;
+        background: var(--panel-2); border-radius: 11px 11px 0 0;
+        border-bottom: 1px solid var(--line-2); padding: 0.7rem 0.9rem;
+    }
+    .tbl-wrap tbody td.td-user::before { content: none; }
+    .pager { justify-content: center; }
+    /* filter/sort/actions wrap to full-width, comfortably tappable */
+    .tbl-tools .input, .tbl-tools select.input { max-width: none; flex: 1 1 45%; min-height: 42px; }
+    .tbl-tools .btn { min-height: 42px; }
+    .tbl-tools > div[style*="flex:1"] { display: none; }  /* drop the spacer so buttons pack */
+}
+
+/* Touch-friendly action + drawer buttons everywhere on coarse pointers. */
+@media (pointer: coarse) {
+    .drawer-actions .btn, .tbl-tools .btn, .pager .btn { min-height: 44px; }
+    #menu-btn { min-width: 44px; min-height: 44px; }
+    .nav-item { min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
