@@ -17,12 +17,13 @@ import { openAssignmentModal } from "./views/assignments.js";
 import courseDetail from "./views/courseDetail.js";
 import courseEdit from "./views/courseEdit.js";
 import learnView from "./views/learn.js";
+import quizView from "./views/quiz.js";
 import { SECTIONS, LEGACY_ROUTES, ROUTE_SECTION } from "./sections.js";
 
 // The 6 top-level sections drive the sidebar. Extra views (deep pages, account)
 // are reachable by hash only. Everything is keyed by id in VIEWS.
 const VIEWS = {};
-[...SECTIONS, integrationsView, courseDetail, courseEdit, learnView].forEach((v) => (VIEWS[v.id] = v));
+[...SECTIONS, integrationsView, courseDetail, courseEdit, learnView, quizView].forEach((v) => (VIEWS[v.id] = v));
 const dashboard = SECTIONS[0]; // fallback view
 
 let currentCleanup = null;

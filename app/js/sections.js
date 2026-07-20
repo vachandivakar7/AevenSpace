@@ -111,6 +111,6 @@ export const ROUTE_SECTION = {
   course: "academics", "course-edit": "academics",
   today: "today",
   planner: "planner", calendar: "planner",
-  learning: "learning", catalog: "learning",
+  learning: "learning", catalog: "learning", learn: "learning", quiz: "learning",
   aeven: "aeven", wellness: "wellness",
 };

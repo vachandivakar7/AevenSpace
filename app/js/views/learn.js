@@ -8,10 +8,17 @@
  *  exercises and mastery live on khanacademy.org (they can't be embedded),
  *  so practice links out with full credit. */
 import { S, save, Courses, Assignments } from "../store.js";
-import { h, icon, iconEl, toast, pageHead, openModal, closeModal } from "../ui.js";
+import { h, icon, iconEl, toast, pageHead } from "../ui.js";
 import { catalogForState } from "../catalog.js";
 import { learnFor } from "../learnContent.js";
-import { generateUnitQuiz } from "../ai.js";
+
+/* Open the full-page unit quiz (Canvas/Quizlet style). */
+function goToQuiz(courseName, unitName, khanUrl, courseId) {
+  const p = new URLSearchParams({ c: courseName, u: unitName });
+  if (courseId) p.set("cid", courseId);
+  if (khanUrl) p.set("k", khanUrl);
+  location.hash = `#/quiz?${p.toString()}`;
+}
 
 function catalogEntry(name) {
   for (const g of catalogForState(S.profile.state || "")) {
@@ -36,75 +43,6 @@ const tomorrowISO = () => {
   const d = new Date(Date.now() + 864e5);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-
-/* ── AI quiz modal ── */
-function openQuiz(courseName, unitName, khanUrl, courseId) {
-  const body = h("div", { class: "quiz-body" },
-    h("div", { class: "quiz-loading" },
-      h("span", { class: "typing", html: "<i></i><i></i><i></i>" }),
-      h("p", null, `Aeven is writing a ${unitName} quiz…`)));
-  openModal({
-    title: `Quiz · ${unitName}`,
-    body,
-    footer: [h("button", { class: "btn", onClick: () => closeModal() }, "Close")],
-  });
-
-  generateUnitQuiz(courseName, unitName).then((questions) => {
-    let i = 0, score = 0;
-    const render = () => {
-      body.innerHTML = "";
-      if (i >= questions.length) {
-        const pct = Math.round((score / questions.length) * 100);
-        const good = pct >= 80;
-        body.append(
-          h("div", { class: "quiz-done" },
-            h("div", { class: "quiz-score" + (good ? " good" : "") }, `${score}/${questions.length}`),
-            h("p", { class: "quiz-verdict" }, good
-              ? "Strong — you're ready for the real thing."
-              : "Good start — a review session will lock it in."),
-            h("div", { class: "quiz-done-actions" },
-              !good ? h("button", {
-                class: "btn primary sm", onClick: () => {
-                  Assignments.add({ title: `Review: ${unitName} (${courseName})`, courseId: courseId || null, due: tomorrowISO(), type: "assignment", notes: `Scored ${score}/${questions.length} on the Aeven quiz — rewatch the unit, then practice on Khan Academy` });
-                  toast("Review assignment added for tomorrow");
-                },
-              }, iconEl("plus", 13), "Add review assignment") : null,
-              khanUrl ? h("a", { class: "btn sm", href: khanUrl, target: "_blank", rel: "noopener" }, iconEl("edit", 13), "Official practice on Khan Academy") : null,
-              h("button", { class: "btn sm", onClick: () => { i = 0; score = 0; render(); } }, iconEl("reset", 13), "Retry")),
-            h("p", { class: "quiz-credit" }, "Quiz written by Aeven AI.")));
-        return;
-      }
-      const q = questions[i];
-      let answered = false;
-      const why = h("p", { class: "quiz-why" }, q.why || "");
-      const next = h("button", { class: "btn primary sm quiz-next", hidden: "" }, i === questions.length - 1 ? "See my score" : "Next question");
-      next.addEventListener("click", () => { i++; render(); });
-      const opts = q.options.map((opt, j) => {
-        const b = h("button", { class: "quiz-opt" }, h("span", { class: "quiz-opt-key" }, "ABCD"[j] || String(j + 1)), opt);
-        b.addEventListener("click", () => {
-          if (answered) return;
-          answered = true;
-          if (j === q.correct) { b.classList.add("right"); score++; }
-          else { b.classList.add("wrong"); opts[q.correct].classList.add("right"); }
-          why.classList.add("show");
-          next.hidden = false;
-        });
-        return b;
-      });
-      body.append(
-        h("div", { class: "quiz-progress" }, `Question ${i + 1} of ${questions.length}`),
-        h("p", { class: "quiz-q" }, q.q),
-        h("div", { class: "quiz-opts" }, opts),
-        why, next);
-    };
-    render();
-  }).catch(() => {
-    body.innerHTML = "";
-    body.append(h("div", { class: "quiz-done" },
-      h("p", { class: "quiz-verdict" }, "Aeven couldn't build a quiz right now — the official exercises are always there:"),
-      khanUrl ? h("a", { class: "btn primary sm", href: khanUrl, target: "_blank", rel: "noopener" }, iconEl("edit", 13), "Practice on Khan Academy") : null));
-  });
-}
 
 export default {
   id: "learn", title: "Learn", icon: "book",
@@ -162,7 +100,7 @@ export default {
         h("p", { class: "learn-sub" }, "Tap a lesson to play it — watched lessons are tracked automatically.")),
       h("div", { class: "learn-progress-row" }, progressBar, progressLabel),
       h("div", { class: "learn-hero-actions" }, addBtn,
-        h("button", { class: "btn sm", onClick: () => openQuiz(name, units.length > 1 ? units[activeUnit].t : name, entry?.khan, myCourse()?.id) }, iconEl("spark", 13), "Quiz me on this unit"),
+        h("button", { class: "btn sm", onClick: () => goToQuiz(name, units.length > 1 ? units[activeUnit].t : name, entry?.khan, myCourse()?.id) }, iconEl("spark", 13), "Quiz me on this unit"),
         entry ? h("a", { class: "btn sm", href: entry.khan, target: "_blank", rel: "noopener", title: "Exercises and mastery on khanacademy.org" }, iconEl("edit", 13), "Official exercises") : null)));
 
     /* ── unit tabs ── */
