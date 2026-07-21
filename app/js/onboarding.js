@@ -81,13 +81,14 @@ export function showOnboarding() {
     requestAnimationFrame(() => root.classList.add("on"));
 
     const finish = (skipped) => {
-      if (!skipped) {
-        const { firstName, lastName, ...rest } = draft;
-        Object.assign(S.profile, rest);
-        // combine first + last into the single `name` the app uses everywhere
-        const full = [firstName, lastName].filter(Boolean).join(" ").trim();
-        if (full) S.profile.name = full;
-      }
+      // The mandatory steps (name + avatar) are ALWAYS saved — "Skip the rest"
+      // only skips the OPTIONAL steps (school, state, grade, goal…), never the
+      // name/avatar the user already filled in to get past the required steps.
+      const { firstName, lastName, avatar, ...optional } = draft;
+      if (avatar) S.profile.avatar = avatar;
+      const full = [firstName, lastName].filter(Boolean).join(" ").trim();
+      if (full) S.profile.name = full;
+      if (!skipped) Object.assign(S.profile, optional);
       S.profile.onboarded = true;
       save();
       root.classList.remove("on");
