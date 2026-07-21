@@ -4,18 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>AevenSpace | A student workspace that understands you, everywhere</title>
-    <meta name="description" content="Break down any assignment with Aeven AI, stay in flow with adaptive focus sessions, and let your well-being shape your schedule — all in one calm, intelligent space. Free, forever.">
+    <meta name="description" content="Every class, deadline, and study session in one calm workspace that plans your days around your real workload — and how you're feeling. Free, forever.">
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <link rel="apple-touch-icon" href="assets/favicon.png">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="AevenSpace">
     <meta property="og:title" content="AevenSpace — A student workspace that understands you">
-    <meta property="og:description" content="Break down any assignment with Aeven AI, stay in flow with adaptive focus sessions, and let your well-being shape your schedule — all in one calm, intelligent space. Free, forever.">
+    <meta property="og:description" content="Every class, deadline, and study session in one calm workspace that plans your days around your real workload — and how you're feeling. Free, forever.">
     <meta property="og:url" content="https://aevenspace.org">
     <meta property="og:image" content="https://aevenspace.org/assets/aeven-logo-greenorange.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AevenSpace — A student workspace that understands you">
-    <meta name="twitter:description" content="Break down any assignment with Aeven AI, stay in flow with adaptive focus sessions, and let your well-being shape your schedule — all in one calm, intelligent space.">
+    <meta name="twitter:description" content="Every class, deadline, and study session in one calm workspace that plans your days around your real workload — and how you're feeling.">
     <meta name="twitter:image" content="https://aevenspace.org/assets/aeven-logo-greenorange.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -195,6 +195,18 @@ input, select, textarea { font-family: 'Inter', sans-serif; }
 }
 @media (max-width: 700px) { .dc-2, .dc-4 { display: none; } .doodle-cloud { opacity: 0.12; } }
 
+/* ─── Intentional decoration pass ───
+   The hand-drawn doodle-clouds, the 14 scattered book/pencil/stack sketches,
+   and the drifting planes read as randomly-floating clutter. Removed so the
+   composition feels deliberate; the near-invisible filled .cloud-* layer stays
+   as the only ambient texture, plus a single soft light source. */
+.study-sketch, .planes-layer { display: none !important; }
+/* keep just two faint hand-drawn clouds, tucked high and low behind content,
+   so there's a whisper of the brand's playful sketch — not a scatter. */
+.dc-2, .dc-3, .dc-5 { display: none; }
+.dc-1 { opacity: 0.10; }
+.dc-4 { opacity: 0.09; }
+
 /* ─── Sun — fixed top-left, glows brighter as you scroll ─── */
 .sun-wrap {
     position: fixed;
@@ -209,15 +221,17 @@ input, select, textarea { font-family: 'Inter', sans-serif; }
 .sun-rays {
     position: absolute; inset: -18%;
     border-radius: 50%;
-    background: repeating-conic-gradient(rgba(255,214,90,0.16) 0deg 4deg, transparent 4deg 26deg);
+    background: repeating-conic-gradient(rgba(255,214,90,0.10) 0deg 4deg, transparent 4deg 26deg);
     animation: sunRotate 70s linear infinite;
-    opacity: 0.75;
+    opacity: 0.55;
 }
+/* Calmer sun: it stays as a warm signature in the corner, but its yellow bloom
+   is pulled back so the single green light source leads, not a yellow+green mix. */
 .sun-glow {
     position: absolute; inset: 0;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,224,120,0.6) 0%, rgba(255,196,50,0.28) 38%, transparent 72%);
-    filter: blur(38px);
+    background: radial-gradient(circle, rgba(255,224,120,0.34) 0%, rgba(255,196,50,0.14) 40%, transparent 72%);
+    filter: blur(34px);
     animation: sunPulse 6s ease-in-out infinite;
 }
 .sun-core {
@@ -428,29 +442,32 @@ input, select, textarea { font-family: 'Inter', sans-serif; }
     padding: 0.9rem 2rem; border-radius: 12px;
     font-size: 0.975rem; font-weight: 700;
     font-family: var(--font-display); letter-spacing: -0.01em;
-    transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
-    box-shadow: 0 4px 14px rgba(60,48,30,0.25), inset 0 1px 0 rgba(255,255,255,0.12);
+    transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), box-shadow 0.22s cubic-bezier(0.22,1,0.36,1), background 0.22s ease;
+    box-shadow: 0 1px 2px rgba(60,48,30,0.16), 0 4px 12px rgba(60,48,30,0.12), inset 0 1px 0 rgba(255,255,255,0.10);
     position: relative; overflow: hidden;
 }
+/* Effortless lift: small travel, a real layered shadow that grows with it —
+   depth, not glow. Green shift on hover ties it to the brand accent. */
 .btn-primary:hover {
     background: var(--sky-deep);
-    box-shadow: 0 12px 34px rgba(91,138,46,0.45), inset 0 1px 0 rgba(255,255,255,0.2);
-    transform: translateY(-3px);
+    box-shadow: 0 2px 4px rgba(60,48,30,0.14), 0 10px 24px rgba(91,138,46,0.24), inset 0 1px 0 rgba(255,255,255,0.16);
+    transform: translateY(-2px);
 }
-.btn-primary:active { transform: translateY(-1px); transition-duration: 0.08s; }
+/* press state (scale) is defined once, further down, for all buttons */
 
 .btn-ghost {
     display: inline-flex; align-items: center; gap: 0.55rem;
     background: transparent; color: var(--ink-soft);
     border: 1.5px solid var(--border-strong);
-    padding: 0.875rem 1.6rem; border-radius: var(--radius-sm);
+    padding: 0.875rem 1.6rem; border-radius: 12px;
     font-size: 0.975rem; font-weight: 500;
     font-family: var(--font-display);
-    transition: border-color var(--transition), background var(--transition), transform var(--transition);
+    transition: border-color 0.22s ease, background 0.22s ease, transform 0.22s cubic-bezier(0.22,1,0.36,1), box-shadow 0.22s ease;
 }
 .btn-ghost:hover {
     border-color: var(--sky); background: var(--sky-glow);
-    transform: translateY(-1px);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(60,48,30,0.08);
 }
 
 .btn-ghost-sm {
@@ -534,15 +551,13 @@ input, select, textarea { font-family: 'Inter', sans-serif; }
         radial-gradient(circle, rgba(60,48,30,0.05) 1px, transparent 1.6px);
     background-size: 26px 26px;
 }
-/* Vivid aurora wash behind everything — layered color that makes the whole
-   hero feel alive instead of flat paper. */
+/* One warm light source, top-left, fading to clean paper. A single hue reads
+   intentional and premium; the old four-corner rainbow read AI-generated. */
 .hero::before {
     content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
     background:
-        radial-gradient(60% 55% at 12% 8%, rgba(155,203,75,0.28), transparent 60%),
-        radial-gradient(50% 50% at 92% 18%, rgba(111,152,240,0.22), transparent 62%),
-        radial-gradient(55% 55% at 82% 92%, rgba(232,163,61,0.20), transparent 60%),
-        radial-gradient(45% 45% at 20% 95%, rgba(180,140,224,0.18), transparent 62%);
+        radial-gradient(64% 56% at 6% 0%, rgba(155,203,75,0.16), transparent 56%),
+        radial-gradient(40% 45% at 96% 100%, rgba(232,163,61,0.05), transparent 60%);
 }
 
 /* Orbs: the soft radial gradients ARE the blur, so no expensive blur() filter
@@ -555,22 +570,19 @@ input, select, textarea { font-family: 'Inter', sans-serif; }
 }
 .orb-1 {
     width: 620px; height: 620px;
-    background: radial-gradient(circle, rgba(155,203,75,0.30) 0%, rgba(111,183,232,0.10) 42%, transparent 68%);
-    top: -140px; left: -160px;
+    background: radial-gradient(circle, rgba(155,203,75,0.18) 0%, transparent 66%);
+    top: -180px; left: -180px;
     animation: driftA 26s ease-in-out infinite;
 }
+/* second orb is a whisper of the same warm family, low-right, for gentle depth */
 .orb-2 {
-    width: 480px; height: 480px;
-    background: radial-gradient(circle, rgba(232,163,61,0.24) 0%, rgba(229,122,108,0.10) 46%, transparent 68%);
-    bottom: -80px; right: -90px;
+    width: 460px; height: 460px;
+    background: radial-gradient(circle, rgba(232,163,61,0.08) 0%, transparent 68%);
+    bottom: -120px; right: -110px;
     animation: driftB 32s ease-in-out infinite;
 }
-.orb-3 {
-    width: 400px; height: 400px;
-    background: radial-gradient(circle, rgba(125,86,172,0.20) 0%, rgba(111,152,240,0.09) 48%, transparent 70%);
-    top: 32%; right: 10%;
-    animation: driftC 24s ease-in-out infinite;
-}
+/* third orb removed from the palette — was the purple/blue that made it rainbow */
+.orb-3 { display: none; }
 @keyframes driftA { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(50px,32px,0) scale(1.06)} }
 @keyframes driftB { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(-40px,-34px,0) scale(1.05)} }
 @keyframes driftC { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(22px,-18px,0) scale(1.08)} }
@@ -1348,17 +1360,8 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
     transition-duration: 0.1s;
 }
 
-/* Subtle hover light sweep for primary buttons */
-.btn-primary::before {
-    content: '';
-    position: absolute; top: 0; left: -60%;
-    width: 40%; height: 100%;
-    background: linear-gradient(115deg, transparent, rgba(255,255,255,0.16), transparent);
-    transform: skewX(-20deg);
-    transition: left var(--dur-slow) var(--ease-out-smooth);
-    pointer-events: none;
-}
-.btn-primary:hover::before { left: 130%; }
+/* (removed the animated shine-sweep on primary buttons — reads as a flashy
+   template effect; the layered shadow lift carries the premium feel instead) */
 
 /* Ripple (tasteful, single-use, self-cleaning) */
 .btn-ripple {
@@ -1449,8 +1452,20 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
             align-items: center; width: 100%; max-width: 1480px; margin: 0 auto;
         }
         .hero-copy { text-align: left; }
-        .hero-copy .hero-h1 { align-items: flex-start; }
-        .hero-copy .hero-sub { margin-left: 0; margin-right: 0; }
+        /* Typography refinement: Kalam runs airy, so a touch more line-height
+           and size, with a hair of negative tracking, makes the two-line
+           handwritten headline feel composed rather than cramped. */
+        .hero-copy .hero-h1 {
+            align-items: flex-start;
+            font-size: clamp(2.4rem, 4.4vw, 3.9rem);
+            line-height: 1.12; letter-spacing: -0.005em;
+            margin-bottom: 1.35rem;
+        }
+        .hero-copy .hero-sub {
+            margin-left: 0; margin-right: 0;
+            font-size: 1.12rem; line-height: 1.72; max-width: 30rem;
+            color: var(--slate);
+        }
         .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: flex-start; }
 
         /* the big product-demo window */
@@ -1460,29 +1475,31 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
             perspective: 1400px;
         }
         .hd-window {
-            position: relative; border-radius: 22px; overflow: hidden;
-            background: var(--surface); border: 1px solid rgba(60,48,30,0.16);
+            position: relative; border-radius: 20px; overflow: hidden;
+            background: var(--surface); border: 1px solid rgba(60,48,30,0.14);
+            /* crisp, realistic elevation — a tight contact shadow + one broad
+               ambient cast, no haze. Reads as a real window on a desk. */
             box-shadow:
-                0 2px 4px rgba(60,48,30,0.05),
-                0 18px 40px rgba(60,48,30,0.14),
-                0 40px 90px rgba(60,48,30,0.16);
-            transform: rotateY(-8deg) rotateX(3deg) translateZ(0); transform-style: preserve-3d;
+                0 1px 1px rgba(60,48,30,0.06),
+                0 8px 20px rgba(60,48,30,0.10),
+                0 28px 60px rgba(60,48,30,0.13);
+            transform: rotateY(-7deg) rotateX(2.5deg) translateZ(0); transform-style: preserve-3d;
             transition: transform 0.7s var(--ease-out-smooth), box-shadow 0.7s var(--ease-out-smooth);
         }
-        /* soft top highlight so the window reads as glass/premium */
+        /* a whisper of top highlight so the top edge catches light — subtle */
         .hd-window::after {
-            content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 9; border-radius: 22px;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), inset 0 0 0 1px rgba(255,255,255,0.04);
+            content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 9; border-radius: 20px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
         }
         .hero-demo:hover .hd-window {
             transform: rotateY(-2deg) rotateX(1deg);
-            box-shadow: 0 2px 4px rgba(60,48,30,0.05), 0 24px 50px rgba(60,48,30,0.16), 0 50px 110px rgba(60,48,30,0.18);
+            box-shadow: 0 1px 1px rgba(60,48,30,0.06), 0 14px 30px rgba(60,48,30,0.12), 0 36px 76px rgba(60,48,30,0.15);
         }
-        /* a soft glow puddle behind the window */
+        /* faint contact puddle beneath the window — grounds it, minimal bloom */
         .hero-demo::before {
-            content: ''; position: absolute; inset: 6% 4% -8% 4%; z-index: -1; border-radius: 40px;
-            background: radial-gradient(60% 60% at 50% 40%, rgba(155,203,75,0.22), transparent 70%);
-            filter: blur(40px);
+            content: ''; position: absolute; inset: auto 8% -6% 8%; height: 40%; z-index: -1; border-radius: 50%;
+            background: radial-gradient(60% 60% at 50% 60%, rgba(60,48,30,0.10), transparent 72%);
+            filter: blur(28px);
         }
         /* Match the REAL app's warm parchment palette + sage accent, so the demo
            looks like an actual AevenSpace window (not the green landing theme). */
@@ -1789,7 +1806,16 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
         @media (max-width: 900px) {
             .hero-split { grid-template-columns: 1fr; text-align: center; }
             .hero-copy { text-align: center; }
-            .hero-copy .hero-h1 { align-items: center; }
+            .hero-copy .hero-h1 {
+                align-items: center;
+                font-size: clamp(2.1rem, 8vw, 3.2rem);
+                max-width: 100%;
+            }
+            /* the longer stacked headline must wrap on narrow screens instead of
+               running off the edge (reveal-line is nowrap + overflow-hidden by
+               default, tuned for single-line desktop reveals) */
+            .hero-copy .hero-h1 .reveal-line { white-space: normal; overflow: visible; line-height: 1.15; }
+            .hero-copy .hero-sub { max-width: 34rem; margin-left: auto; margin-right: auto; }
             .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: center; }
             .hero-demo { max-width: 480px; margin: 0 auto; width: 100%; }
             .hd-window { transform: none; }
@@ -2281,10 +2307,10 @@ html { overflow-x: clip; }
         <div class="hero-split">
             <div class="hero-copy">
                 <h1 class="hero-h1">
-                    <span class="reveal-line"><span>Be. Even.</span></span>
-                    <span class="reveal-line accent-line"><span>With AevenSpace.</span></span>
+                    <span class="reveal-line"><span>Your school life,</span></span>
+                    <span class="reveal-line accent-line"><span>finally in one calm place.</span></span>
                 </h1>
-                <p class="hero-sub">Break down any assignment with <strong>Aeven AI</strong>, stay in flow with adaptive focus sessions, and let your well-being shape your schedule — all in one calm, intelligent space. Free, forever.</p>
+                <p class="hero-sub">Every class, deadline, and study session in one workspace that plans your days around your real workload — and how you're feeling. A calendar shows you the load; <strong>AevenSpace actually lightens it.</strong></p>
                 <div class="hero-actions">
                     <a href="/auth/signup" class="btn-primary magnetic" data-magnetic>
                         Get Started
