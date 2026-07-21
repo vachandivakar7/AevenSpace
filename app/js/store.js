@@ -41,9 +41,12 @@ function defaults() {
     settings: {
       // ── Appearance ──
       theme: "light", accent: "meadow", reduceMotion: false, largeText: false,
-      // perfLite: undefined = auto-detect (weak device / low fps → lite mode);
+      // perfLite: null = auto-detect (weak device / low fps → lite mode);
       // true/false = explicit user override from Settings → Performance mode.
-      perfLite: undefined,
+      // MUST be null, not undefined — Firestore's setDoc() throws on any
+      // undefined field, which silently failed every cloud sync for every
+      // user who hadn't touched this toggle (i.e. everyone by default).
+      perfLite: null,
       fontScale: 100,          // 85–125 (%)
       density: "cozy",         // "compact" | "cozy" | "roomy"
       navPosition: "left",     // "left" (side rail) | "bottom" (bottom bar)

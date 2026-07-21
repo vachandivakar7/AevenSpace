@@ -28,7 +28,7 @@ function coarseHardwareIsWeak() {
 let perfSampled = false;
 export function applyPerfMode() {
   const el = document.documentElement;
-  const pref = S.settings.perfLite; // true=force on, false=force off, undefined=auto
+  const pref = S.settings.perfLite; // true=force on, false=force off, null=auto
   // Explicit user choice wins in both directions.
   if (pref === true) { el.dataset.perf = "lite"; return; }
   if (pref === false) { el.dataset.perf = ""; return; }
