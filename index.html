@@ -635,11 +635,11 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
     border-radius: 999px;
     /* escape the accent-line's gradient text-clip so the pill has real fills */
     -webkit-text-fill-color: initial; color: var(--ink);
-    animation: pillColor 3s ease infinite;
+    animation: pillColor 6s ease infinite;
 }
 .word-dot {
     width: 0.32em; height: 0.32em; border-radius: 50%; flex-shrink: 0;
-    animation: dotColor 3s ease infinite;
+    animation: dotColor 6s ease infinite;
 }
 /* the rotating word: a fixed-width box (sized to the widest word, PERFECT)
    so the sentence never reflows. Each word is absolutely centered and only
@@ -658,11 +658,11 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
     -webkit-background-clip: border-box !important; background-clip: border-box !important;
     -webkit-text-fill-color: #2f5a1f !important; color: #2f5a1f !important;
     opacity: 0;
-    animation: wordCycle 3s ease infinite;
+    animation: wordCycle 6s ease infinite;
     white-space: nowrap;
 }
-.word-rot .w-even    { animation-delay: 1s; }
-.word-rot .w-perfect { animation-delay: 2s; }
+.word-rot .w-even    { animation-delay: 2s; }
+.word-rot .w-perfect { animation-delay: 4s; }
 
 /* Each word owns exactly one third of the 3s loop. It fades in fast at the
    start of its slot, holds, then fades out fast right at the 1/3 boundary —
@@ -699,6 +699,22 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 
 @keyframes heroLineReveal { to { opacity:1; transform:translateY(0); filter: blur(0); } }
 @keyframes heroFadeBlur  { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity:1; transform:translateY(0); filter: blur(0); } }
+
+/* No entrance fade/blur on page open — the hero shows instantly. Only the
+   headline's gradient-shift and the rotating word-pill keep animating. */
+.hero-h1 .reveal-line > span,
+.hero-sub, .hero-actions, .hero-meta, .scroll-hint, .hero-demo {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    animation-name: none !important;
+    animation-delay: 0s !important;
+}
+/* keep the accent line's slow gradient shimmer (it's not an entrance effect) */
+.accent-line > span {
+    opacity: 1 !important; transform: none !important; filter: none !important;
+    animation: gradientShift 8s ease-in-out infinite 0s !important;
+}
 
 .hero-sub {
     color: var(--slate); font-size: 1.1rem; max-width: 560px; margin: 0 auto 2.5rem;
