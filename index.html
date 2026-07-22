@@ -605,14 +605,16 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 }
 
 .reveal-line { display: block; overflow: hidden; padding: 0.04em 0.08em; white-space: nowrap; }
-.reveal-line span {
+/* direct child only — must NOT cascade to the nested word-pill spans, which
+   have their own inline layout and animations */
+.reveal-line > span {
     display: block; opacity: 0; transform: translateY(28%); filter: blur(6px);
     animation: heroLineReveal 0.95s var(--ease-out-smooth) forwards;
 }
-.hero-h1 .reveal-line:nth-child(1) span { animation-delay: 0.15s; }
-.hero-h1 .reveal-line:nth-child(2) span { animation-delay: 0.26s; }
+.hero-h1 .reveal-line:nth-child(1) > span { animation-delay: 0.15s; }
+.hero-h1 .reveal-line:nth-child(2) > span { animation-delay: 0.26s; }
 
-.accent-line span {
+.accent-line > span {
     background: linear-gradient(100deg, var(--ink) 15%, var(--sky-deep) 65%, var(--sky));
     background-size: 200% auto;
     -webkit-background-clip: text; background-clip: text;
@@ -620,6 +622,80 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
     animation: heroLineReveal 0.95s var(--ease-out-smooth) forwards, gradientShift 8s ease-in-out infinite 1s;
 }
 @keyframes gradientShift { 0%,100%{background-position:0% center} 50%{background-position:100% center} }
+
+/* ── Rotating word pill in the headline: calm → even → perfect ──
+   A colored pill with a matching dot cycles every 1s. The pill/dot color
+   and which word is visible are driven by one 3s loop. */
+.word-pill {
+    position: relative;
+    display: inline-flex; align-items: center; gap: 0.24em;
+    vertical-align: middle;
+    padding: 0.04em 0.4em 0.12em 0.32em;
+    margin: 0 0.06em;
+    border-radius: 999px;
+    /* escape the accent-line's gradient text-clip so the pill has real fills */
+    -webkit-text-fill-color: initial; color: var(--ink);
+    animation: pillColor 3s ease infinite;
+}
+.word-dot {
+    width: 0.32em; height: 0.32em; border-radius: 50%; flex-shrink: 0;
+    animation: dotColor 3s ease infinite;
+}
+/* the rotating word: a fixed-width box (sized to the widest word, PERFECT)
+   so the sentence never reflows. Each word is absolutely centered and only
+   one fades in per phase. */
+.word-rot {
+    position: relative; display: inline-block;
+    width: 2.05em; height: 0.78em; line-height: 1;
+    vertical-align: -0.02em;
+}
+.word-rot .w {
+    position: absolute; left: 0; top: 0;
+    width: 100%; text-align: center; line-height: 0.78;
+    /* fully escape the accent line's gradient text-clip so the word is a
+       solid opaque color, not clipped/transparent */
+    background: none !important;
+    -webkit-background-clip: border-box !important; background-clip: border-box !important;
+    -webkit-text-fill-color: #2f5a1f !important; color: #2f5a1f !important;
+    opacity: 0;
+    animation: wordCycle 3s ease infinite;
+    white-space: nowrap;
+}
+.word-rot .w-even    { animation-delay: 1s; }
+.word-rot .w-perfect { animation-delay: 2s; }
+
+/* Each word owns exactly one third of the 3s loop. It fades in fast at the
+   start of its slot, holds, then fades out fast right at the 1/3 boundary —
+   where the NEXT word (offset by its animation-delay) fades in. Because both
+   the outgoing fade-out and incoming fade-in complete within the same brief
+   window at the boundary, there's a clean crossfade with no overlap pile-up
+   and no blank gap. */
+@keyframes wordCycle {
+    0%      { opacity: 1; transform: translateY(0); }
+    31%     { opacity: 1; transform: translateY(0); }
+    33.34%  { opacity: 0; transform: translateY(-0.16em); }
+    35%     { opacity: 0; transform: translateY(0.16em); }
+    97%     { opacity: 0; transform: translateY(0.16em); }
+    100%    { opacity: 1; transform: translateY(0); }
+}
+/* pill background + ring color per phase: green → blue → amber */
+@keyframes pillColor {
+    0%,33% { background: rgba(124,179,66,0.20); box-shadow: inset 0 0 0 1.5px rgba(124,179,66,0.5); }
+    38%,66%{ background: rgba(66,153,225,0.18); box-shadow: inset 0 0 0 1.5px rgba(66,153,225,0.48); }
+    71%,100%{ background: rgba(240,180,41,0.22); box-shadow: inset 0 0 0 1.5px rgba(240,180,41,0.55); }
+}
+@keyframes dotColor {
+    0%,33% { background: #6DB33F; box-shadow: 0 0 0 0.09em rgba(109,179,63,0.4); }
+    38%,66%{ background: #3E8FD6; box-shadow: 0 0 0 0.09em rgba(62,143,214,0.4); }
+    71%,100%{ background: #EDB024; box-shadow: 0 0 0 0.09em rgba(237,176,36,0.42); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .word-pill, .word-dot, .word-rot .w { animation: none; }
+    .word-pill { background: rgba(124,179,66,0.20); box-shadow: inset 0 0 0 1.5px rgba(124,179,66,0.5); }
+    .word-dot { background: #6DB33F; box-shadow: 0 0 0 0.09em rgba(109,179,63,0.4); }
+    .w-calm { opacity: 1; transform: none; }
+    .w-even, .w-perfect { display: none; }
+}
 
 @keyframes heroLineReveal { to { opacity:1; transform:translateY(0); filter: blur(0); } }
 @keyframes heroFadeBlur  { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity:1; transform:translateY(0); filter: blur(0); } }
@@ -1467,8 +1543,18 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
             font-weight: 700;
             margin-bottom: 1.3rem;
         }
-        .hero-copy .hero-h1 .reveal-line span,
-        .hero-copy .hero-h1 .accent-line span { font-weight: 700; }
+        /* Amatic maxes at 700, so thicken the strokes with a matching text-stroke
+           for an extra-bold look. Applied to the ink line and (in its own color)
+           the accent line, so both read heavier. */
+        .hero-copy .hero-h1 .reveal-line > span { font-weight: 700; }
+        .hero-copy .hero-h1 .reveal-line:not(.accent-line) > span {
+            -webkit-text-stroke: 1.2px var(--ink); text-stroke: 1.2px var(--ink);
+        }
+        .hero-copy .hero-h1 .accent-line > span {
+            -webkit-text-stroke: 1.2px var(--sky-deep);
+        }
+        /* pill words: their own bold stroke, not the accent gradient stroke */
+        .hero-copy .hero-h1 .word-rot .w { font-weight: 700; -webkit-text-stroke: 0.8px var(--ink); }
         .hero-copy .hero-sub {
             margin-left: 0; margin-right: 0;
             font-size: 1.16rem; line-height: 1.75; max-width: 30rem;
@@ -2316,7 +2402,7 @@ html { overflow-x: clip; }
             <div class="hero-copy">
                 <h1 class="hero-h1">
                     <span class="reveal-line"><span>Your school life,</span></span>
-                    <span class="reveal-line accent-line"><span>finally in one calm place.</span></span>
+                    <span class="reveal-line accent-line"><span>finally in one <span class="word-pill" aria-label="calm"><span class="word-dot"></span><span class="word-rot"><span class="w w-calm">calm</span><span class="w w-even">even</span><span class="w w-perfect">perfect</span></span></span> place.</span></span>
                 </h1>
                 <p class="hero-sub">Every class, deadline, and study session in one workspace that plans your days around your real workload — and how you're feeling. A calendar shows you the load; <strong>AevenSpace actually lightens it.</strong></p>
                 <div class="hero-actions">
