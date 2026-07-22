@@ -19,7 +19,7 @@
     <meta name="twitter:image" content="https://aevenspace.org/assets/aeven-logo-greenorange.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Nunito+Sans:opsz,wght@6..12,300;6..12,400;6..12,600&display=swap" rel="stylesheet">
     <style>
 /* ============================================================
    AevenSpace — Premium AI Student OS
@@ -56,8 +56,8 @@
     --radius-xs: 7px;
     --radius-pill: 999px;
     --transition: 0.22s cubic-bezier(0.22,1,0.36,1);
-    --font-display: 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
-    --font-hero: 'Kalam', 'Segoe Print', cursive;
+    --font-display: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Avenir', 'Segoe UI', sans-serif;
+    --font-hero: 'Amatic SC', 'Kalam', cursive;
     --font-serif: var(--font-display);
 }
 
@@ -69,10 +69,11 @@ body {
     position: relative;
     background-color: var(--paper);
     color: var(--ink-soft);
-    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Avenir', sans-serif;
+    font-weight: 300;
     overflow-x: hidden;
-    line-height: 1.7;
-    letter-spacing: -0.006em;
+    line-height: 1.75;
+    letter-spacing: 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -91,7 +92,7 @@ button { font-family: var(--font-display); }
 p { font-family: var(--font-serif); }
 a { text-decoration: none; color: inherit; }
 button { cursor: pointer; }
-input, select, textarea { font-family: 'Geist', -apple-system, sans-serif; }
+input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif; }
 
 :focus-visible {
     outline: 2px solid var(--sky);
@@ -340,8 +341,8 @@ input, select, textarea { font-family: 'Geist', -apple-system, sans-serif; }
     padding: 0 1.75rem;
 }
 .logo {
-    font-family: 'Geist', -apple-system, sans-serif;
-    font-weight: 500; font-size: 1.14rem; letter-spacing: -0.01em;
+    font-family: 'Nunito Sans', -apple-system, sans-serif;
+    font-weight: 700; font-size: 1.16rem; letter-spacing: 0.01em;
     color: var(--ink); display: flex; align-items: center; gap: 0.5rem;
 }
 .logo-mark {
@@ -594,9 +595,9 @@ input, select, textarea { font-family: 'Geist', -apple-system, sans-serif; }
 }
 
 .hero-h1 {
-    font-family: 'Kalam', cursive;
-    font-size: clamp(2rem, 4vw, 3.4rem);
-    line-height: 1.05; letter-spacing: 0;
+    font-family: var(--font-hero);
+    font-size: clamp(3rem, 6.5vw, 5.4rem);
+    line-height: 0.95; letter-spacing: 0.5px;
     color: var(--ink); font-weight: 700;
     text-transform: none;
     margin-bottom: 1.5rem;
@@ -1456,16 +1457,19 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
         /* Typography refinement: Kalam runs airy, so a touch more line-height
            and size, with a hair of negative tracking, makes the two-line
            handwritten headline feel composed rather than cramped. */
+        /* Amatic SC is condensed + light, so it needs a bigger size, tighter
+           line-height and a touch of positive tracking to read as a confident
+           display headline rather than thin/spindly. */
         .hero-copy .hero-h1 {
             align-items: flex-start;
-            font-size: clamp(2.4rem, 4.4vw, 3.9rem);
-            line-height: 1.12; letter-spacing: -0.005em;
-            margin-bottom: 1.35rem;
+            font-size: clamp(3.2rem, 6vw, 5.6rem);
+            line-height: 0.92; letter-spacing: 0.5px;
+            margin-bottom: 1.4rem;
         }
         .hero-copy .hero-sub {
             margin-left: 0; margin-right: 0;
-            font-size: 1.12rem; line-height: 1.72; max-width: 30rem;
-            color: var(--slate);
+            font-size: 1.16rem; line-height: 1.75; max-width: 30rem;
+            font-weight: 300; color: var(--slate);
         }
         .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: flex-start; }
 
