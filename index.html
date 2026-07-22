@@ -320,26 +320,45 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
    at rest, almost no chrome, and state is carried by weight + a 2px
    underline rather than pill backgrounds. Craft comes from restraint:
    tight type, exact spacing, a border that only appears once needed. */
+/* ─── Floating glass pill nav ───────────────────────────
+   A translucent frosted pill that floats near the top, centered, with a
+   soft border and ambient shadow so it reads as elevated over the hero. */
 .glass-nav {
-    position: fixed; top: 0; width: 100%;
-    height: var(--nav-height);
-    background: rgba(239,235,225,0.62);
-    backdrop-filter: blur(16px) saturate(1.4);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    border-bottom: 1px solid transparent;
+    position: fixed; top: 0.9rem; left: 0; right: 0;
     z-index: 100;
-    transition: background var(--transition), box-shadow var(--transition), border-color var(--transition);
-}
-.glass-nav.scrolled {
-    background: rgba(239,235,225,0.92);
-    border-bottom-color: var(--border);
-    box-shadow: 0 1px 0 rgba(60,48,30,0.03);
+    display: flex; justify-content: center;
+    padding: 0 1rem;
+    pointer-events: none; /* only the pill itself is interactive */
+    transition: transform 0.35s var(--ease-out-smooth), top 0.3s var(--ease-out-smooth);
 }
 .nav-content {
-    max-width: 1180px; margin: 0 auto; height: 100%;
+    pointer-events: auto;
+    width: 100%; max-width: 1080px;
+    height: 58px;
     display: flex; justify-content: space-between; align-items: center;
-    padding: 0 1.75rem;
+    padding: 0 0.75rem 0 1.4rem;
+    border-radius: 999px;
+    background: rgba(247,247,244,0.55);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    border: 1px solid rgba(255,255,255,0.55);
+    box-shadow:
+        0 1px 1px rgba(60,48,30,0.04),
+        0 8px 24px rgba(60,48,30,0.08),
+        inset 0 1px 0 rgba(255,255,255,0.5);
+    transition: background 0.3s var(--ease-out-smooth), box-shadow 0.3s var(--ease-out-smooth), border-color 0.3s var(--ease-out-smooth);
 }
+/* on scroll: a touch more opaque + a slightly deeper lift for legibility */
+.glass-nav.scrolled .nav-content {
+    background: rgba(247,247,244,0.78);
+    border-color: rgba(60,48,30,0.08);
+    box-shadow:
+        0 1px 1px rgba(60,48,30,0.05),
+        0 10px 30px rgba(60,48,30,0.12),
+        inset 0 1px 0 rgba(255,255,255,0.55);
+}
+/* hide-on-scroll-down (JS toggles .nav-hidden) */
+.glass-nav.nav-hidden { transform: translateY(-140%); }
 .logo {
     font-family: 'Nunito Sans', -apple-system, sans-serif;
     font-weight: 700; font-size: 1.16rem; letter-spacing: 0.01em;
@@ -351,46 +370,59 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
     display: inline-block; flex-shrink: 0;
 }
 
-/* Plain, tight link row — weight + a thin underline carry the state, no
-   background pills, no shadows. This is the single biggest lever for
-   "expensive vs. templated": doing less, more precisely. */
+/* Uppercase, letter-spaced link row. State carried by a soft pill on hover
+   and a color shift — clean, modern, and legible on the glass. */
 .nav-links {
-    display: flex; align-items: center; gap: 2rem;
+    display: flex; align-items: center; gap: 0.15rem;
+    margin: 0 auto; /* pushes the row toward center between logo and CTA */
 }
 .nav-links a {
     position: relative;
-    color: var(--slate); font-size: 0.83rem; font-weight: 500;
-    letter-spacing: -0.005em;
-    padding: 0.2rem 0;
-    transition: color 0.15s var(--ease-out-smooth);
+    color: var(--slate); font-size: 0.7rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.09em;
+    padding: 0.5rem 0.85rem; border-radius: 999px;
+    transition: color 0.18s var(--ease-out-smooth), background 0.18s var(--ease-out-smooth);
 }
-.nav-links a::after {
-    content: '';
-    position: absolute; left: 0; right: 0; bottom: -21px;
-    height: 2px;
-    background: var(--ink);
-    transform: scaleX(0); transform-origin: center;
-    transition: transform 0.25s var(--ease-out-smooth);
-}
-.nav-links a:hover { color: var(--ink); }
-.nav-links a.active { color: var(--ink); font-weight: 600; }
-.nav-links a.active::after { transform: scaleX(1); }
+.nav-links a:hover { color: var(--ink); background: rgba(60,48,30,0.05); }
+.nav-links a.active { color: var(--ink); background: rgba(143,168,107,0.16); }
 
-.nav-right { display: flex; align-items: center; gap: 1.5rem; }
+.nav-right { display: flex; align-items: center; gap: 0.6rem; }
+
+/* Compact language selector (EN ▾) */
+.nav-lang {
+    display: inline-flex; align-items: center; gap: 0.34rem;
+    padding: 0.42rem 0.6rem 0.42rem 0.7rem; border-radius: 999px;
+    background: transparent; border: 1px solid transparent;
+    color: var(--slate); font-size: 0.7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    font-family: var(--font-display); cursor: pointer;
+    transition: background 0.18s var(--ease-out-smooth), color 0.18s var(--ease-out-smooth), border-color 0.18s var(--ease-out-smooth);
+}
+.nav-lang:hover { background: rgba(60,48,30,0.05); color: var(--ink); border-color: rgba(60,48,30,0.08); }
+.nav-lang .nav-lang-globe { width: 14px; height: 14px; opacity: 0.7; }
+.nav-lang .nav-lang-chev { width: 11px; height: 11px; opacity: 0.6; transition: transform 0.2s var(--ease-out-smooth); }
+.nav-lang:hover .nav-lang-chev { transform: translateY(1px); }
+@media (max-width: 860px) { .nav-lang { display: none; } }
+/* Solid deep-ink pill CTA — high contrast against the glass, hover elevation */
 .nav-cta {
     display: inline-flex; align-items: center; gap: 0.4rem;
     background: var(--ink);
     color: var(--paper); border: none;
-    padding: 0.55rem 1.15rem; border-radius: 10px;
-    font-size: 0.82rem; font-weight: 700; letter-spacing: -0.005em;
-    transition: background 0.2s var(--ease-out-smooth), transform 0.15s var(--ease-out-smooth), box-shadow 0.2s var(--ease-out-smooth);
+    padding: 0.56rem 1.2rem; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    transition: background 0.2s var(--ease-out-smooth), transform 0.18s var(--ease-out-smooth), box-shadow 0.2s var(--ease-out-smooth);
     font-family: var(--font-display);
-    box-shadow: 0 2px 10px rgba(60,48,30,0.2);
+    box-shadow: 0 2px 8px rgba(60,48,30,0.18), inset 0 1px 0 rgba(255,255,255,0.1);
 }
-.nav-cta svg { opacity: 0.7; transition: transform 0.2s var(--ease-out-smooth); }
-.nav-cta:hover { background: var(--sky-deep); box-shadow: 0 6px 20px rgba(91,138,46,0.35); }
+.nav-cta svg { opacity: 0.75; transition: transform 0.2s var(--ease-out-smooth); }
+.nav-cta:hover {
+    background: var(--sky-deep);
+    box-shadow: 0 6px 18px rgba(91,138,46,0.32), inset 0 1px 0 rgba(255,255,255,0.16);
+    transform: translateY(-1px);
+}
 .nav-cta:hover svg { transform: translateX(2px); opacity: 1; }
-.nav-cta:active { transform: scale(0.97); }
+.nav-cta:active { transform: translateY(0) scale(0.97); }
 
 /* Mobile menu toggle — hidden on desktop, becomes the only way to reach the
    nav links once the link row collapses below 640px. */
@@ -410,19 +442,22 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 .glass-nav.menu-open .nav-burger span::before { transform: translateY(5px) rotate(45deg); }
 .glass-nav.menu-open .nav-burger span::after { transform: translateY(-5px) rotate(-45deg); }
 
-/* Mobile drop panel: plain list, no card chrome beyond a hairline border */
+/* Mobile drop panel: a floating frosted card that matches the pill */
 .nav-mobile-panel {
     display: none;
-    position: fixed; top: var(--nav-height); left: 0; right: 0;
-    background: rgba(239,235,225,0.98);
-    backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border);
-    padding: 0.5rem 1.75rem 1rem; z-index: 99;
-    opacity: 0; transform: translateY(-6px);
+    position: fixed; top: 4.6rem; left: 1rem; right: 1rem;
+    background: rgba(247,247,244,0.9);
+    backdrop-filter: blur(20px) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    border: 1px solid rgba(255,255,255,0.55);
+    border-radius: 20px;
+    box-shadow: 0 12px 34px rgba(60,48,30,0.14);
+    padding: 0.6rem 1.1rem 1rem; z-index: 99;
+    opacity: 0; transform: translateY(-8px) scale(0.98);
     pointer-events: none;
-    transition: opacity 0.2s var(--ease-out-smooth), transform 0.2s var(--ease-out-smooth);
+    transition: opacity 0.22s var(--ease-out-smooth), transform 0.22s var(--ease-out-smooth);
 }
-.glass-nav.menu-open .nav-mobile-panel { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.glass-nav.menu-open .nav-mobile-panel { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
 .nav-mobile-panel a {
     display: flex; align-items: center; justify-content: space-between;
     padding: 0.85rem 0.1rem;
@@ -432,8 +467,11 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 .nav-mobile-panel a:last-of-type { border-bottom: none; }
 .nav-mobile-panel a.active { color: var(--ink); font-weight: 600; }
 .nav-mobile-panel a svg { opacity: 0.3; }
-.nav-mobile-cta { margin-top: 0.7rem; }
-.nav-mobile-cta .nav-cta { width: 100%; justify-content: center; padding: 0.7rem; }
+.nav-mobile-cta { margin-top: 0.85rem; }
+.nav-mobile-cta .nav-cta {
+    width: 100%; justify-content: center; padding: 0.85rem;
+    font-size: 0.78rem; color: var(--paper);
+}
 
 /* ─── Buttons ──────────────────────────────────────────
    Vivid gradient-filled, squared (not pill) CTAs with a saturated glow. */
@@ -1360,12 +1398,14 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
     .footer-content { flex-direction: column; gap: 2.5rem; }
     .footer-links { flex-wrap: wrap; gap: 2rem; }
 }
-@media (max-width: 640px) {
-    .hero-h1 { letter-spacing: 0.5px; }
-    .cta-form { flex-direction: column; }
+@media (max-width: 860px) {
     .nav-links { display: none; }
     .nav-burger { display: flex; }
     .nav-mobile-panel { display: block; }
+}
+@media (max-width: 640px) {
+    .hero-h1 { letter-spacing: 0.5px; }
+    .cta-form { flex-direction: column; }
     .footer-bottom { flex-direction: column; gap: 0.5rem; text-align: center; }
 }
 
@@ -2390,6 +2430,11 @@ html { overflow-x: clip; }
                 <a href="/contact">Contact</a>
             </div>
             <div class="nav-right">
+                <button class="nav-lang" type="button" aria-label="Language: English">
+                    <svg class="nav-lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+                    <span>EN</span>
+                    <svg class="nav-lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
                 <a href="/auth/signin" class="nav-cta magnetic" data-magnetic>
                     <span>Sign In</span>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
