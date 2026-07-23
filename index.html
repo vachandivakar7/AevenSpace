@@ -2323,8 +2323,10 @@ body::after {
 }
 /* No sideways page-shift ever: body already hides overflow, but iOS lets the
    root element pan when decorative layers (sketches, orbs) poke past the
-   edge — clip at the root too. */
-html { overflow-x: clip; }
+   edge — clip at the root too. NOTE: must be `hidden`, not `clip` — `clip`
+   on <html> silently breaks position:sticky for every descendant in the
+   page (verified), which is exactly what the cloud-scroll sequence needs. */
+html { overflow-x: hidden; }
 @media (max-width: 360px) {
     .nav-content { padding: 0 0.9rem; }
 }
@@ -2396,6 +2398,123 @@ html { overflow-x: clip; }
 }
 @media (max-width: 480px) {
     .hero { padding-top: calc(var(--nav-height) + 2.1rem); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   CLOUD-SCROLL SEQUENCE
+   A tall (400vh) wrapper with a sticky 100vh viewport inside. As the user
+   scrolls through the wrapper's height, JS computes a 0→1 progress value and
+   writes it to --cs-progress on the section; every visual below reads that
+   one variable, so the whole choreography is driven by a single number
+   (cheap: no layout thrash, transforms/opacity only).
+   ══════════════════════════════════════════════════════════ */
+.cloud-scroll {
+    position: relative;
+    height: 400vh; /* 4 screens of scroll = room for 3 stage transitions */
+    --cs-progress: 0; /* 0 (top, clear sky) → 1 (bottom, fully landed) */
+}
+.cs-sticky {
+    /* position: sticky is toggled to fixed by JS while the section is in
+       view (some cascade in this page's CSS makes native sticky misbehave
+       here — fixed + scroll-math pinning sidesteps it and is what most
+       production scrollytelling sections use anyway). */
+    position: sticky; top: 0; height: 100vh; width: 100%;
+}
+.cs-sticky.cs-pinned { position: fixed; top: 0; left: 0; }
+.cs-sticky.cs-pinned-bottom { position: absolute; bottom: 0; left: 0; }
+/* cloud layers: soft filled blobs, three depths for parallax. Each drifts
+   upward and fades as progress increases, at a different rate — the back
+   layer moves least (furthest away), the front layer clears first/fastest
+   so it feels like flying UP out of the cloud bank. */
+.cs-clouds { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.cs-cloud-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cs-cloud-layer ellipse { fill: #eef3f8; }
+.cs-cloud-back {
+    opacity: calc(0.9 - var(--cs-progress) * 0.9);
+    transform: translateY(calc(var(--cs-progress) * -12vh)) scale(calc(1 + var(--cs-progress) * 0.08));
+    filter: blur(2px);
+}
+.cs-cloud-mid {
+    opacity: calc(0.95 - var(--cs-progress) * 0.95);
+    transform: translateY(calc(var(--cs-progress) * -28vh)) scale(calc(1 + var(--cs-progress) * 0.14));
+    filter: blur(1px);
+}
+.cs-cloud-front {
+    opacity: calc(1 - var(--cs-progress) * 1.15);
+    transform: translateY(calc(var(--cs-progress) * -48vh)) scale(calc(1 + var(--cs-progress) * 0.22));
+}
+
+/* stage cards: three feature reveals, each visible only in its own progress
+   window (about a third of the scroll each), stacked in the same spot so
+   only one shows at a time — the next literally emerges as the last clears. */
+.cs-stages { position: absolute; inset: 0; z-index: 3; }
+.cs-stage {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center; gap: clamp(2rem, 5vw, 5rem);
+    padding: 0 2rem; flex-wrap: wrap;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s linear;
+}
+.cs-stage.cs-active { opacity: 1; pointer-events: auto; }
+.cs-stage-copy { max-width: 380px; text-align: left; }
+.cs-stage-n {
+    display: inline-block; font-family: var(--font-display); font-size: 0.72rem;
+    font-weight: 700; letter-spacing: 0.14em; color: var(--sky);
+    background: rgba(143,227,154,0.14); border: 1px solid rgba(143,227,154,0.3);
+    padding: 0.28rem 0.7rem; border-radius: var(--radius-pill); margin-bottom: 1rem;
+}
+.cs-stage-copy h3 {
+    font-family: var(--font-hero); font-weight: 700; color: #fff;
+    font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.05; letter-spacing: 0.3px;
+    margin-bottom: 0.8rem; text-shadow: 0 2px 20px rgba(0,0,0,0.45);
+}
+.cs-stage-copy p { color: rgba(255,255,255,0.85); font-size: 1.02rem; line-height: 1.6; text-shadow: 0 1px 12px rgba(0,0,0,0.4); }
+
+/* mini live-demo card per stage — same visual language as the hero window,
+   scaled down, no new component system. */
+.cs-stage-card {
+    width: min(400px, 90vw); border-radius: 16px; overflow: hidden;
+    background: rgba(18,24,36,0.72);
+    backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid rgba(255,255,255,0.16);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.cs-card-bar { display: flex; gap: 6px; padding: 0.7rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.cs-card-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.25); }
+.cs-card-bar i:nth-child(1) { background: #ff6b6b; } .cs-card-bar i:nth-child(2) { background: #f0c64e; } .cs-card-bar i:nth-child(3) { background: #6fd08a; }
+.cs-card-body { padding: 1.1rem 1.15rem 1.3rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.cs-card-line { height: 10px; border-radius: 5px; background: rgba(255,255,255,0.12); }
+.cs-card-line.w70 { width: 70%; } .cs-card-line.w60 { width: 60%; } .cs-card-line.w50 { width: 50%; }
+.cs-card-chip {
+    font-size: 0.8rem; color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 9px; padding: 0.5rem 0.7rem;
+}
+.cs-card-step {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.82rem; color: rgba(255,255,255,0.72);
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 9px; padding: 0.55rem 0.7rem;
+}
+.cs-card-step span { font-family: var(--font-display); font-size: 0.7rem; color: rgba(255,255,255,0.45); }
+.cs-card-step.done { color: #fff; border-color: rgba(143,227,154,0.3); background: rgba(143,227,154,0.08); }
+.cs-card-step.done::before { content: '✓'; color: var(--sky); font-weight: 700; margin-right: 0.5rem; }
+.cs-card-step.glow { border-color: rgba(240,198,78,0.4); background: rgba(240,198,78,0.1); box-shadow: 0 0 0 1px rgba(240,198,78,0.15); }
+.cs-card-energy { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8rem; color: rgba(255,255,255,0.75); }
+.cs-card-slider { position: relative; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.12); }
+.cs-card-slider i { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--sky); transform: translate(-50%,-50%); box-shadow: 0 0 0 4px rgba(143,227,154,0.2); }
+
+@media (max-width: 760px) {
+    .cloud-scroll { height: 340vh; }
+    .cs-stage { flex-direction: column; text-align: center; gap: 1.4rem; }
+    .cs-stage-copy { text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cs-cloud-layer { transition: none; }
+    .cloud-scroll { height: auto; }
+    .cs-sticky { position: relative; height: auto; padding: 4rem 0; }
+    .cs-stages { position: relative; }
+    .cs-stage { position: relative; opacity: 1; pointer-events: auto; padding: 2rem; flex-direction: column; text-align: center; }
+    .cs-clouds { display: none; }
 }
 
 </style>
@@ -2692,6 +2811,81 @@ html { overflow-x: clip; }
             </div>
         </div>
     </header>
+
+    <!-- CLOUD-SCROLL SEQUENCE — scrolling "descends" through the clouds from
+         the aurora sky, revealing a feature at each stage. The aurora photo
+         stays pinned behind (same image, no new asset); three soft cloud
+         layers part as you scroll, each at a different speed for depth. -->
+    <section class="cloud-scroll" id="cloud-scroll" aria-label="How AevenSpace works, in three steps">
+        <div class="cs-sticky">
+            <div class="cs-clouds" aria-hidden="true">
+                <svg class="cs-cloud-layer cs-cloud-back" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+                    <ellipse cx="200" cy="780" rx="420" ry="180"/><ellipse cx="650" cy="820" rx="480" ry="200"/>
+                    <ellipse cx="1150" cy="770" rx="440" ry="190"/><ellipse cx="1550" cy="810" rx="380" ry="170"/>
+                </svg>
+                <svg class="cs-cloud-layer cs-cloud-mid" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+                    <ellipse cx="80" cy="850" rx="360" ry="160"/><ellipse cx="480" cy="880" rx="440" ry="190"/>
+                    <ellipse cx="950" cy="860" rx="420" ry="180"/><ellipse cx="1380" cy="890" rx="400" ry="170"/>
+                </svg>
+                <svg class="cs-cloud-layer cs-cloud-front" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+                    <ellipse cx="-50" cy="920" rx="420" ry="200"/><ellipse cx="350" cy="950" rx="500" ry="220"/>
+                    <ellipse cx="850" cy="930" rx="480" ry="210"/><ellipse cx="1300" cy="960" rx="440" ry="200"/>
+                    <ellipse cx="1700" cy="920" rx="420" ry="200"/>
+                </svg>
+            </div>
+            <div class="cs-stages">
+                <div class="cs-stage" data-stage="1">
+                    <div class="cs-stage-copy">
+                        <span class="cs-stage-n">01</span>
+                        <h3>Paste any assignment.</h3>
+                        <p>Aeven AI breaks it into ordered, time-boxed steps — no blank-page paralysis.</p>
+                    </div>
+                    <div class="cs-stage-card">
+                        <div class="cs-card-bar"><i></i><i></i><i></i></div>
+                        <div class="cs-card-body">
+                            <div class="cs-card-line w70"></div>
+                            <div class="cs-card-chip">Research paper on climate policy</div>
+                            <div class="cs-card-step done">Outline thesis &amp; sources <span>15m</span></div>
+                            <div class="cs-card-step">Draft intro paragraph <span>25m</span></div>
+                            <div class="cs-card-step">Body section 1 <span>40m</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="cs-stage" data-stage="2">
+                    <div class="cs-stage-copy">
+                        <span class="cs-stage-n">02</span>
+                        <h3>Your plan reads the room.</h3>
+                        <p>A quick energy check-in reshapes the day — lighter blocks when you're low, deeper focus when you're sharp.</p>
+                    </div>
+                    <div class="cs-stage-card">
+                        <div class="cs-card-bar"><i></i><i></i><i></i></div>
+                        <div class="cs-card-body">
+                            <div class="cs-card-line w50"></div>
+                            <div class="cs-card-energy"><span>How's your energy?</span><div class="cs-card-slider"><i style="left:62%"></i></div></div>
+                            <div class="cs-card-step done">Lighter focus block scheduled <span>20m</span></div>
+                            <div class="cs-card-step done">Extra break added <span>10m</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="cs-stage" data-stage="3">
+                    <div class="cs-stage-copy">
+                        <span class="cs-stage-n">03</span>
+                        <h3>Watch the day come together.</h3>
+                        <p>Focus sessions, breaks, and deadlines — organized automatically, updating live as you check things off.</p>
+                    </div>
+                    <div class="cs-stage-card">
+                        <div class="cs-card-bar"><i></i><i></i><i></i></div>
+                        <div class="cs-card-body">
+                            <div class="cs-card-line w60"></div>
+                            <div class="cs-card-step done">Essay draft <span>9:00</span></div>
+                            <div class="cs-card-step done">Problem set 6 <span>10:20</span></div>
+                            <div class="cs-card-step glow">Study break <span>11:15</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- TRUST MARQUEE — the ecosystem AevenSpace plugs into -->
     <section class="trust-band" aria-label="Works with the tools schools already use">
@@ -3195,6 +3389,46 @@ html { overflow-x: clip; }
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+
+    /* ── CLOUD-SCROLL SEQUENCE ──
+       One scroll listener computes progress (0→1) across the wrapper's
+       height and writes it to a CSS var the clouds/stages already read.
+       rAF-throttled so it never runs more than once per frame; a
+       prefers-reduced-motion user gets the plain, always-visible fallback
+       defined in CSS and this script does nothing for them. */
+    (function cloudScroll() {
+        const wrap = document.getElementById('cloud-scroll'); if (!wrap) return;
+        const sticky = wrap.querySelector('.cs-sticky');
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const stages = [...wrap.querySelectorAll('.cs-stage')];
+        let ticking = false;
+
+        const update = () => {
+            ticking = false;
+            const rect = wrap.getBoundingClientRect();
+            const total = rect.height - window.innerHeight;
+            // progress: 0 when the wrapper's top just reaches the viewport top,
+            // 1 when its bottom reaches the viewport bottom (pinned child holds
+            // for the whole span in between).
+            const raw = total > 0 ? (-rect.top) / total : 0;
+            const progress = Math.min(1, Math.max(0, raw));
+            wrap.style.setProperty('--cs-progress', progress.toFixed(4));
+
+            // manual pin (see .cs-sticky CSS note): fixed while the wrapper spans
+            // the viewport, absolute-at-bottom once scrolled past, static before.
+            if (rect.top > 0) { sticky.classList.remove('cs-pinned', 'cs-pinned-bottom'); }
+            else if (rect.bottom < window.innerHeight) { sticky.classList.remove('cs-pinned'); sticky.classList.add('cs-pinned-bottom'); }
+            else { sticky.classList.remove('cs-pinned-bottom'); sticky.classList.add('cs-pinned'); }
+
+            // which third of the scroll owns the visible stage
+            const idx = Math.min(stages.length - 1, Math.floor(progress * stages.length));
+            stages.forEach((s, i) => s.classList.toggle('cs-active', i === idx));
+        };
+        const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll);
+        update(); // paint the correct state immediately (e.g. on reload mid-page)
+    })();
 
     /* ===== ANIMATED PRODUCT DEMOS ===== */
     // ─────────────────────────────────────────────────────────
