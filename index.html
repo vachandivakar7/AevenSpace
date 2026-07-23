@@ -27,29 +27,29 @@
    ============================================================ */
 
 :root {
-    /* ── Shared design tokens — IDENTICAL to the app (app/app.css) so
-       landing → app feels like one product. ── */
-    --paper: #EFEBE1;
-    --paper-2: #E6E1D4;
-    --surface: #FDFBF6;
-    --ink: #23223A;
-    --ink-soft: #3A3A57;
-    --slate: #6E6A63;
-    --slate-light: #8E897E;
-    --sky: #8FA86B;
-    --sky-deep: #5F7A3E;
-    --sky-glow: rgba(143,168,107,0.12);
-    --sky-glow-strong: rgba(143,168,107,0.22);
-    --amber: #E8A33D;
-    --amber-deep: #CE8A24;
-    --green: #22a06b;
-    --red: #e5534b;
-    --border: rgba(60, 48, 30, 0.10);
-    --border-strong: rgba(60, 48, 30, 0.18);
-    --shadow-xs: 0 1px 2px rgba(60,48,30,0.05), 0 1px 3px rgba(60,48,30,0.04);
-    --shadow-sm: 0 2px 6px rgba(60,48,30,0.07), 0 6px 16px rgba(60,48,30,0.05);
-    --shadow-md: 0 6px 20px rgba(60,48,30,0.10), 0 16px 40px rgba(60,48,30,0.07);
-    --shadow-lg: 0 10px 36px rgba(60,48,30,0.13), 0 28px 72px rgba(60,48,30,0.09);
+    /* ── Aurora theme — same token NAMES as before (and as site.css), values
+       flipped to light-on-dark so the whole homepage matches the hero. ── */
+    --paper: #141a26;
+    --paper-2: #1b2230;
+    --surface: rgba(18,24,36,0.62);
+    --ink: #FDFBF6;
+    --ink-soft: rgba(255,255,255,0.88);
+    --slate: rgba(255,255,255,0.68);
+    --slate-light: rgba(255,255,255,0.5);
+    --sky: #8FE39A;
+    --sky-deep: #6FD08A;
+    --sky-glow: rgba(143,227,154,0.14);
+    --sky-glow-strong: rgba(143,227,154,0.24);
+    --amber: #F0C64E;
+    --amber-deep: #E0B22E;
+    --green: #4fd88f;
+    --red: #ff7a70;
+    --border: rgba(255,255,255,0.12);
+    --border-strong: rgba(255,255,255,0.22);
+    --shadow-xs: 0 1px 2px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.15);
+    --shadow-sm: 0 2px 6px rgba(0,0,0,0.25), 0 6px 16px rgba(0,0,0,0.18);
+    --shadow-md: 0 6px 20px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.2);
+    --shadow-lg: 0 10px 36px rgba(0,0,0,0.35), 0 28px 72px rgba(0,0,0,0.24);
     --nav-height: 64px;
     --radius: 16px;
     --radius-sm: 11px;
@@ -63,11 +63,13 @@
 
 /* ─── Reset ──────────────────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; font-size: 16px; }
+html { scroll-behavior: smooth; font-size: 16px; background: #0c101a; }
 
 body {
     position: relative;
-    background-color: var(--paper);
+    background:
+        linear-gradient(180deg, rgba(10,14,22,0.72), rgba(10,14,22,0.86)),
+        url("assets/aurora-hero.jpg") center 20% / cover no-repeat fixed;
     color: var(--ink-soft);
     font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Avenir', sans-serif;
     font-weight: 300;
@@ -599,23 +601,22 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
     align-items: center; justify-content: center;
     padding: var(--nav-height) 2rem 4rem;
     overflow: hidden;
-    background:
-        url("assets/aurora-hero.jpg") center 30% / cover no-repeat,
-        var(--ink);
-    background-attachment: scroll;
+    /* no separate background image here — body's fixed aurora photo already
+       covers the whole page, so the hero just adds its own legibility scrim */
 }
-/* legibility scrim + brand-warm bottom fade, layered over the photo */
+/* legibility scrim over the page-wide aurora */
 .hero::before {
     content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
     background:
         /* darken the left where the copy sits, so white text pops */
-        linear-gradient(100deg, rgba(12,16,26,0.86) 0%, rgba(12,16,26,0.66) 34%, rgba(12,16,26,0.28) 60%, rgba(12,16,26,0.05) 82%, transparent 100%),
+        linear-gradient(100deg, rgba(12,16,26,0.7) 0%, rgba(12,16,26,0.5) 34%, rgba(12,16,26,0.2) 60%, rgba(12,16,26,0.02) 82%, transparent 100%),
         /* extra floor under the copy column for the paragraph + meta row */
-        linear-gradient(180deg, transparent 30%, rgba(12,16,26,0.28) 70%, rgba(12,16,26,0.12) 88%, transparent 100%),
+        linear-gradient(180deg, transparent 30%, rgba(12,16,26,0.24) 70%, rgba(12,16,26,0.1) 88%, transparent 100%),
         /* gentle top vignette for the nav */
-        linear-gradient(180deg, rgba(12,16,26,0.4) 0%, transparent 22%),
-        /* fade the bottom into the warm page below — the seam disappears */
-        linear-gradient(180deg, transparent 64%, rgba(239,235,225,0.5) 88%, var(--paper) 100%);
+        linear-gradient(180deg, rgba(12,16,26,0.32) 0%, transparent 22%),
+        /* soft floor at the bottom so the next section's content stays legible
+           right at the seam — same dark tone as the rest of the page now */
+        linear-gradient(180deg, transparent 82%, rgba(12,16,26,0.22) 100%);
 }
 /* subtle dot texture, faint, over the darker photo */
 .hero::after {
@@ -2379,19 +2380,13 @@ html { overflow-x: clip; }
 .glass-nav .nav-lang:hover { color: #fff; background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.22); }
 .glass-nav .nav-burger { color: #FDFBF6; }
 
-/* ── nav once scrolled onto the warm page: dark text on warm glass ── */
+/* ── nav once scrolled: the whole page is aurora now, so the nav just gets
+   a touch more opaque for legibility — no light/dark flip needed. ── */
 .glass-nav.scrolled .nav-bar {
-    background: rgba(247,247,244,0.86);
-    border-color: rgba(60,48,30,0.09);
-    box-shadow: 0 8px 26px rgba(60,48,30,0.13), inset 0 1px 0 rgba(255,255,255,0.6);
+    background: rgba(12,16,26,0.72);
+    border-color: rgba(255,255,255,0.16);
+    box-shadow: 0 8px 26px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.14);
 }
-.glass-nav.scrolled .logo { color: var(--ink); text-shadow: none; }
-.glass-nav.scrolled .nav-links a { color: var(--slate); }
-.glass-nav.scrolled .nav-links a:hover { color: var(--ink); background: rgba(60,48,30,0.05); }
-.glass-nav.scrolled .nav-links a.active { color: var(--ink); background: rgba(143,168,107,0.16); }
-.glass-nav.scrolled .nav-lang { color: var(--slate); }
-.glass-nav.scrolled .nav-lang:hover { color: var(--ink); background: rgba(60,48,30,0.05); border-color: rgba(60,48,30,0.08); }
-.glass-nav.scrolled .nav-burger { color: var(--ink); }
 
 /* Mobile: the floating nav's real footprint (top offset + pill height) is
    taller than the old --nav-height (64px) padding accounted for, so the
