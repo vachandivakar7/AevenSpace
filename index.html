@@ -722,7 +722,9 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
        solid opaque color, not clipped/transparent */
     background: none !important;
     -webkit-background-clip: border-box !important; background-clip: border-box !important;
-    -webkit-text-fill-color: #2f5a1f !important; color: #2f5a1f !important;
+    -webkit-text-fill-color: #fff !important; color: #fff !important;
+    font-weight: 900 !important;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.35);
     opacity: 0;
     animation: wordCycle 6s ease infinite;
     white-space: nowrap;
@@ -1607,13 +1609,17 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
 
 
         /* ===== ANIMATED PRODUCT DEMOS (hero + feature demos) ===== */
-        /* ── two-column hero: copy + big animated demo ── */
+        /* ── stacked hero: copy on top, big animated demo full-width below ── */
         .hero-split {
             position: relative; z-index: 1;
-            display: grid; grid-template-columns: 0.5fr 2.6fr; gap: clamp(0.75rem, 2vw, 1.75rem);
-            align-items: center; width: 100%; max-width: 1860px; margin: 0 auto;
+            display: flex; flex-direction: column; align-items: center;
+            gap: clamp(1.5rem, 3vw, 2.5rem);
+            width: 100%; max-width: 1180px; margin: 0 auto;
         }
-        .hero-copy { text-align: left; }
+        .hero-copy { text-align: center; width: 100%; }
+        .hero-copy .hero-h1 { align-items: center; }
+        .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: center; }
+        .hero-demo { width: 100%; max-width: 1180px; }
         /* Typography refinement: Kalam runs airy, so a touch more line-height
            and size, with a hair of negative tracking, makes the two-line
            handwritten headline feel composed rather than cramped. */
@@ -1621,7 +1627,7 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
            line-height and a touch of positive tracking to read as a confident
            display headline rather than thin/spindly. */
         .hero-copy .hero-h1 {
-            align-items: flex-start;
+            align-items: center;
             font-size: clamp(2.7rem, 4.6vw, 4.4rem);
             line-height: 0.94; letter-spacing: 0.5px;
             font-weight: 700;
@@ -1637,14 +1643,15 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
         .hero-copy .hero-h1 .accent-line > span {
             -webkit-text-stroke: 1.2px var(--sky-deep);
         }
-        /* pill words: their own bold stroke, not the accent gradient stroke */
-        .hero-copy .hero-h1 .word-rot .w { font-weight: 700; -webkit-text-stroke: 0.8px var(--ink); }
+        /* pill words: white + heavy weight so the color cycle reads clearly,
+           independent of the accent gradient stroke on the sentence itself */
+        .hero-copy .hero-h1 .word-rot .w { font-weight: 900; -webkit-text-stroke: 0; color: #fff; }
         .hero-copy .hero-sub {
-            margin-left: 0; margin-right: 0;
-            font-size: 1.16rem; line-height: 1.75; max-width: 30rem;
+            margin-left: auto; margin-right: auto;
+            font-size: 1.16rem; line-height: 1.75; max-width: 34rem;
             font-weight: 300; color: var(--slate);
         }
-        .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: flex-start; }
+        .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: center; }
 
         /* the big product-demo window */
         .hero-demo {
@@ -1683,12 +1690,12 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
                 radial-gradient(50% 50% at 30% 75%, rgba(110,200,240,0.20), transparent 72%);
             filter: blur(46px);
         }
-        /* Match the REAL app's warm parchment palette + sage accent, so the demo
-           looks like an actual AevenSpace window (not the green landing theme). */
+        /* Match the REAL app's Forest theme, so the demo shows the app the way
+           it actually looks when explaining a feature — not the default. */
         .hd-window {
-            --app-paper: #EFEBE1; --app-surface: #FDFBF6; --app-ink: #23223A; --app-ink-soft: #3A3A57;
-            --app-slate: #6E6A63; --app-slate-light: #9a948a; --app-border: rgba(60,48,30,0.12);
-            --app-acc: #8FA86B; --app-acc-deep: #5F7A3E; --app-acc-glow: rgba(143,168,107,0.16);
+            --app-paper: #E4EAD9; --app-surface: #F3F6EC; --app-ink: #223321; --app-ink-soft: #35502F;
+            --app-slate: #607257; --app-slate-light: #97A889; --app-border: rgba(50,80,40,0.12);
+            --app-acc: #6FA83B; --app-acc-deep: #4A7A24; --app-acc-glow: rgba(111,168,59,0.16);
             background: var(--app-surface);
         }
         .hd-bar {
@@ -2342,8 +2349,8 @@ html { overflow-x: clip; }
     text-shadow: none;
     filter: drop-shadow(0 2px 22px rgba(110,215,150,0.28));
 }
-/* pill word stays dark on its light glass pill */
-.hero .hero-h1 .word-rot .w { text-shadow: none; }
+/* pill word: white + heavy, with a dark shadow so it pops on every pill color */
+.hero .hero-h1 .word-rot .w { color: #fff; font-weight: 900; text-shadow: 0 1px 3px rgba(0,0,0,0.4); }
 
 /* ── hero body copy ── */
 .hero .hero-sub { color: rgba(255,255,255,0.94); text-shadow: 0 1px 18px rgba(0,0,0,0.6); }
