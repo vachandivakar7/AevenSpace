@@ -27,29 +27,29 @@
    ============================================================ */
 
 :root {
-    /* ── Aurora theme — same token NAMES as before (and as site.css), values
-       flipped to light-on-dark so the whole homepage matches the hero. ── */
-    --paper: #141a26;
-    --paper-2: #1b2230;
-    --surface: rgba(18,24,36,0.62);
-    --ink: #FDFBF6;
-    --ink-soft: rgba(255,255,255,0.88);
-    --slate: rgba(255,255,255,0.68);
-    --slate-light: rgba(255,255,255,0.5);
-    --sky: #8FE39A;
-    --sky-deep: #6FD08A;
-    --sky-glow: rgba(143,227,154,0.14);
-    --sky-glow-strong: rgba(143,227,154,0.24);
-    --amber: #F0C64E;
-    --amber-deep: #E0B22E;
-    --green: #4fd88f;
-    --red: #ff7a70;
-    --border: rgba(255,255,255,0.12);
-    --border-strong: rgba(255,255,255,0.22);
-    --shadow-xs: 0 1px 2px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.15);
-    --shadow-sm: 0 2px 6px rgba(0,0,0,0.25), 0 6px 16px rgba(0,0,0,0.18);
-    --shadow-md: 0 6px 20px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.2);
-    --shadow-lg: 0 10px 36px rgba(0,0,0,0.35), 0 28px 72px rgba(0,0,0,0.24);
+    /* ── Shared design tokens — IDENTICAL to the app (app/app.css) so
+       landing → app feels like one product. ── */
+    --paper: #EFEBE1;
+    --paper-2: #E6E1D4;
+    --surface: #FDFBF6;
+    --ink: #23223A;
+    --ink-soft: #3A3A57;
+    --slate: #6E6A63;
+    --slate-light: #8E897E;
+    --sky: #8FA86B;
+    --sky-deep: #5F7A3E;
+    --sky-glow: rgba(143,168,107,0.12);
+    --sky-glow-strong: rgba(143,168,107,0.22);
+    --amber: #E8A33D;
+    --amber-deep: #CE8A24;
+    --green: #22a06b;
+    --red: #e5534b;
+    --border: rgba(60, 48, 30, 0.10);
+    --border-strong: rgba(60, 48, 30, 0.18);
+    --shadow-xs: 0 1px 2px rgba(60,48,30,0.05), 0 1px 3px rgba(60,48,30,0.04);
+    --shadow-sm: 0 2px 6px rgba(60,48,30,0.07), 0 6px 16px rgba(60,48,30,0.05);
+    --shadow-md: 0 6px 20px rgba(60,48,30,0.10), 0 16px 40px rgba(60,48,30,0.07);
+    --shadow-lg: 0 10px 36px rgba(60,48,30,0.13), 0 28px 72px rgba(60,48,30,0.09);
     --nav-height: 64px;
     --radius: 16px;
     --radius-sm: 11px;
@@ -63,13 +63,11 @@
 
 /* ─── Reset ──────────────────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; font-size: 16px; background: #0c101a; }
+html { scroll-behavior: smooth; font-size: 16px; }
 
 body {
     position: relative;
-    background:
-        linear-gradient(180deg, rgba(10,14,22,0.72), rgba(10,14,22,0.86)),
-        url("assets/aurora-hero.jpg") center 20% / cover no-repeat fixed;
+    background-color: var(--paper);
     color: var(--ink-soft);
     font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Avenir', sans-serif;
     font-weight: 300;
@@ -325,50 +323,42 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 /* ─── Floating glass pill nav ───────────────────────────
    A translucent frosted pill that floats near the top, centered, with a
    soft border and ambient shadow so it reads as elevated over the hero. */
-/* Floating rectangular glass bar, aligned to the RIGHT, nearly transparent so
-   the aurora shows through. Logo floats free on the left, outside the bar. */
 .glass-nav {
-    position: fixed; top: 1.1rem; left: 0; right: 0;
+    position: fixed; top: 0.9rem; left: 0; right: 0;
     z-index: 100;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 1.6rem;
-    pointer-events: none; /* only the children are interactive */
-    transition: transform 0.35s var(--ease-out-smooth);
+    display: flex; justify-content: center;
+    padding: 0 1rem;
+    pointer-events: none; /* only the pill itself is interactive */
+    transition: transform 0.35s var(--ease-out-smooth), top 0.3s var(--ease-out-smooth);
 }
 .nav-content {
     pointer-events: auto;
-    width: 100%;
+    width: 100%; max-width: 1080px;
+    height: 58px;
     display: flex; justify-content: space-between; align-items: center;
-    padding: 0;
-    background: none; border: none; box-shadow: none;
+    padding: 0 0.75rem 0 1.4rem;
+    border-radius: 999px;
+    background: rgba(247,247,244,0.55);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    border: 1px solid rgba(255,255,255,0.55);
+    box-shadow:
+        0 1px 1px rgba(60,48,30,0.04),
+        0 8px 24px rgba(60,48,30,0.08),
+        inset 0 1px 0 rgba(255,255,255,0.5);
+    transition: background 0.3s var(--ease-out-smooth), box-shadow 0.3s var(--ease-out-smooth), border-color 0.3s var(--ease-out-smooth);
 }
-/* the interactive bar itself: rectangular, right-side, translucent glass */
-.nav-links, .nav-right { pointer-events: auto; }
-.nav-content > .logo { pointer-events: auto; }
-/* group links + right cluster into one right-aligned glass rectangle */
-.nav-bar {
-    pointer-events: auto;
-    display: flex; align-items: center; gap: 0.4rem;
-    margin-left: auto;
-    padding: 0.4rem 0.5rem 0.4rem 0.9rem;
-    border-radius: 14px;
-    background: rgba(255,255,255,0.10);
-    backdrop-filter: blur(14px) saturate(1.4);
-    -webkit-backdrop-filter: blur(14px) saturate(1.4);
-    border: 1px solid rgba(255,255,255,0.18);
-    box-shadow: 0 8px 30px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.22);
-    transition: background 0.3s var(--ease-out-smooth), border-color 0.3s var(--ease-out-smooth), box-shadow 0.3s var(--ease-out-smooth);
-}
-/* on scroll (past the aurora, over warm page): swap to a light warm glass */
-.glass-nav.scrolled .nav-bar {
-    background: rgba(247,247,244,0.82);
+/* on scroll: a touch more opaque + a slightly deeper lift for legibility */
+.glass-nav.scrolled .nav-content {
+    background: rgba(247,247,244,0.78);
     border-color: rgba(60,48,30,0.08);
-    box-shadow: 0 8px 26px rgba(60,48,30,0.12), inset 0 1px 0 rgba(255,255,255,0.5);
+    box-shadow:
+        0 1px 1px rgba(60,48,30,0.05),
+        0 10px 30px rgba(60,48,30,0.12),
+        inset 0 1px 0 rgba(255,255,255,0.55);
 }
-.glass-nav.nav-hidden { transform: translateY(-160%); }
-
-/* (nav light/dark state colors live in the AURORA OVERRIDES block at the end
-   of this stylesheet, so they win against the base rules defined below) */
+/* hide-on-scroll-down (JS toggles .nav-hidden) */
+.glass-nav.nav-hidden { transform: translateY(-140%); }
 .logo {
     font-family: 'Nunito Sans', -apple-system, sans-serif;
     font-weight: 700; font-size: 1.16rem; letter-spacing: 0.01em;
@@ -591,43 +581,24 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 /* ═══════════════════════════════════════════════════════
    HERO
 ═══════════════════════════════════════════════════════ */
-/* ── Aurora hero ──
-   A full-bleed northern-lights photo behind the hero, with light text on top.
-   A dark→transparent scrim keeps the copy readable, and the bottom fades into
-   the warm parchment so the rest of the page (unchanged, warm) blends in. */
 .hero {
     position: relative; min-height: 100vh;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     padding: var(--nav-height) 2rem 4rem;
     overflow: hidden;
-    /* no separate background image here — body's fixed aurora photo already
-       covers the whole page, so the hero just adds its own legibility scrim */
+    background-image:
+        radial-gradient(circle, rgba(60,48,30,0.05) 1px, transparent 1.6px);
+    background-size: 26px 26px;
 }
-/* legibility scrim over the page-wide aurora */
+/* One warm light source, top-left, fading to clean paper. A single hue reads
+   intentional and premium; the old four-corner rainbow read AI-generated. */
 .hero::before {
     content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
     background:
-        /* darken the left where the copy sits, so white text pops */
-        linear-gradient(100deg, rgba(12,16,26,0.7) 0%, rgba(12,16,26,0.5) 34%, rgba(12,16,26,0.2) 60%, rgba(12,16,26,0.02) 82%, transparent 100%),
-        /* extra floor under the copy column for the paragraph + meta row */
-        linear-gradient(180deg, transparent 30%, rgba(12,16,26,0.24) 70%, rgba(12,16,26,0.1) 88%, transparent 100%),
-        /* gentle top vignette for the nav */
-        linear-gradient(180deg, rgba(12,16,26,0.32) 0%, transparent 22%),
-        /* soft floor at the bottom so the next section's content stays legible
-           right at the seam — same dark tone as the rest of the page now */
-        linear-gradient(180deg, transparent 82%, rgba(12,16,26,0.22) 100%);
+        radial-gradient(64% 56% at 6% 0%, rgba(155,203,75,0.16), transparent 56%),
+        radial-gradient(40% 45% at 96% 100%, rgba(232,163,61,0.05), transparent 60%);
 }
-/* subtle dot texture, faint, over the darker photo */
-.hero::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-    background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1.6px);
-    background-size: 26px 26px;
-    opacity: 0.5;
-}
-
-/* (hero light-text overrides live in the AURORA OVERRIDES block at the end of
-   this stylesheet, so they win against the base rules defined below) */
 
 /* Orbs: the soft radial gradients ARE the blur, so no expensive blur() filter
    or mix-blend-mode is used (animating a blurred layer is the single worst
@@ -723,9 +694,7 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
        solid opaque color, not clipped/transparent */
     background: none !important;
     -webkit-background-clip: border-box !important; background-clip: border-box !important;
-    -webkit-text-fill-color: #fff !important; color: #fff !important;
-    font-weight: 900 !important;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.35);
+    -webkit-text-fill-color: #2f5a1f !important; color: #2f5a1f !important;
     opacity: 0;
     animation: wordCycle 6s ease infinite;
     white-space: nowrap;
@@ -1610,17 +1579,13 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
 
 
         /* ===== ANIMATED PRODUCT DEMOS (hero + feature demos) ===== */
-        /* ── stacked hero: copy on top, big animated demo full-width below ── */
+        /* ── two-column hero: copy + big animated demo ── */
         .hero-split {
             position: relative; z-index: 1;
-            display: flex; flex-direction: column; align-items: center;
-            gap: clamp(1.5rem, 3vw, 2.5rem);
-            width: 100%; max-width: 1180px; margin: 0 auto;
+            display: grid; grid-template-columns: 0.5fr 2.6fr; gap: clamp(0.75rem, 2vw, 1.75rem);
+            align-items: center; width: 100%; max-width: 1860px; margin: 0 auto;
         }
-        .hero-copy { text-align: center; width: 100%; }
-        .hero-copy .hero-h1 { align-items: center; }
-        .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: center; }
-        .hero-demo { width: 100%; max-width: 1180px; }
+        .hero-copy { text-align: left; }
         /* Typography refinement: Kalam runs airy, so a touch more line-height
            and size, with a hair of negative tracking, makes the two-line
            handwritten headline feel composed rather than cramped. */
@@ -1628,7 +1593,7 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
            line-height and a touch of positive tracking to read as a confident
            display headline rather than thin/spindly. */
         .hero-copy .hero-h1 {
-            align-items: center;
+            align-items: flex-start;
             font-size: clamp(2.7rem, 4.6vw, 4.4rem);
             line-height: 0.94; letter-spacing: 0.5px;
             font-weight: 700;
@@ -1644,15 +1609,14 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
         .hero-copy .hero-h1 .accent-line > span {
             -webkit-text-stroke: 1.2px var(--sky-deep);
         }
-        /* pill words: white + heavy weight so the color cycle reads clearly,
-           independent of the accent gradient stroke on the sentence itself */
-        .hero-copy .hero-h1 .word-rot .w { font-weight: 900; -webkit-text-stroke: 0; color: #fff; }
+        /* pill words: their own bold stroke, not the accent gradient stroke */
+        .hero-copy .hero-h1 .word-rot .w { font-weight: 700; -webkit-text-stroke: 0.8px var(--ink); }
         .hero-copy .hero-sub {
-            margin-left: auto; margin-right: auto;
-            font-size: 1.16rem; line-height: 1.75; max-width: 34rem;
+            margin-left: 0; margin-right: 0;
+            font-size: 1.16rem; line-height: 1.75; max-width: 30rem;
             font-weight: 300; color: var(--slate);
         }
-        .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: center; }
+        .hero-copy .hero-actions, .hero-copy .hero-meta { justify-content: flex-start; }
 
         /* the big product-demo window */
         .hero-demo {
@@ -1682,21 +1646,17 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
             box-shadow: 0 1px 1px rgba(60,48,30,0.06), 0 14px 30px rgba(60,48,30,0.12), 0 36px 76px rgba(60,48,30,0.15);
         }
         /* faint contact puddle beneath the window — grounds it, minimal bloom */
-        /* Aurora-tinted halo so the bright app window feels lit BY the scene,
-           not pasted on top of it — echoes the green/cyan northern lights. */
         .hero-demo::before {
-            content: ''; position: absolute; inset: -12% -8% -14% -8%; z-index: -1; border-radius: 40px;
-            background:
-                radial-gradient(55% 55% at 60% 40%, rgba(120,225,160,0.28), transparent 70%),
-                radial-gradient(50% 50% at 30% 75%, rgba(110,200,240,0.20), transparent 72%);
-            filter: blur(46px);
+            content: ''; position: absolute; inset: auto 8% -6% 8%; height: 40%; z-index: -1; border-radius: 50%;
+            background: radial-gradient(60% 60% at 50% 60%, rgba(60,48,30,0.10), transparent 72%);
+            filter: blur(28px);
         }
-        /* Match the REAL app's Forest theme, so the demo shows the app the way
-           it actually looks when explaining a feature — not the default. */
+        /* Match the REAL app's warm parchment palette + sage accent, so the demo
+           looks like an actual AevenSpace window (not the green landing theme). */
         .hd-window {
-            --app-paper: #E4EAD9; --app-surface: #F3F6EC; --app-ink: #223321; --app-ink-soft: #35502F;
-            --app-slate: #607257; --app-slate-light: #97A889; --app-border: rgba(50,80,40,0.12);
-            --app-acc: #6FA83B; --app-acc-deep: #4A7A24; --app-acc-glow: rgba(111,168,59,0.16);
+            --app-paper: #EFEBE1; --app-surface: #FDFBF6; --app-ink: #23223A; --app-ink-soft: #3A3A57;
+            --app-slate: #6E6A63; --app-slate-light: #9a948a; --app-border: rgba(60,48,30,0.12);
+            --app-acc: #8FA86B; --app-acc-deep: #5F7A3E; --app-acc-glow: rgba(143,168,107,0.16);
             background: var(--app-surface);
         }
         .hd-bar {
@@ -2323,198 +2283,10 @@ body::after {
 }
 /* No sideways page-shift ever: body already hides overflow, but iOS lets the
    root element pan when decorative layers (sketches, orbs) poke past the
-   edge — clip at the root too. NOTE: must be `hidden`, not `clip` — `clip`
-   on <html> silently breaks position:sticky for every descendant in the
-   page (verified), which is exactly what the cloud-scroll sequence needs. */
-html { overflow-x: hidden; }
+   edge — clip at the root too. */
+html { overflow-x: clip; }
 @media (max-width: 360px) {
     .nav-content { padding: 0 0.9rem; }
-}
-
-/* ══════════════════════════════════════════════════════════
-   AURORA OVERRIDES — must be last so they beat the base rules
-   Hero sits on the northern-lights photo (light text); the rest of the
-   page stays warm parchment (dark text). The nav flips between the two.
-══════════════════════════════════════════════════════════ */
-
-/* ── hero headline ── */
-.hero .hero-h1 .reveal-line:not(.accent-line) > span {
-    color: #FDFBF6;
-    -webkit-text-stroke: 1.2px #FDFBF6; text-stroke: 1.2px #FDFBF6;
-    text-shadow: 0 2px 26px rgba(0,0,0,0.45);
-}
-.hero .accent-line > span {
-    background: linear-gradient(100deg, #EAF7D6 8%, #93E9A2 52%, #6FD1F0 100%);
-    background-size: 200% auto;
-    -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent;
-    -webkit-text-stroke: 0;
-    text-shadow: none;
-    filter: drop-shadow(0 2px 22px rgba(110,215,150,0.28));
-}
-/* pill word: white + heavy, with a dark shadow so it pops on every pill color */
-.hero .hero-h1 .word-rot .w { color: #fff; font-weight: 900; text-shadow: 0 1px 3px rgba(0,0,0,0.4); }
-
-/* ── hero body copy ── */
-.hero .hero-sub { color: rgba(255,255,255,0.94); text-shadow: 0 1px 18px rgba(0,0,0,0.6); }
-.hero .hero-sub strong { color: #B6EF9A; }
-.hero .hero-meta-item { color: rgba(255,255,255,0.82); text-shadow: 0 1px 12px rgba(0,0,0,0.5); }
-.hero .hero-meta-item svg { color: #A9E88C; }
-.hero .hero-meta-sep { background: rgba(255,255,255,0.4); }
-
-/* ── hero buttons ── */
-.hero .btn-ghost {
-    color: #FDFBF6; border-color: rgba(255,255,255,0.4);
-    background: rgba(255,255,255,0.08);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-}
-.hero .btn-ghost:hover { border-color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.16); }
-.hero .btn-ghost .play-icon { color: #FDFBF6; }
-.hero .scroll-hint { color: rgba(255,255,255,0.82); }
-.hero .scroll-pill { border-color: rgba(255,255,255,0.65); }
-
-/* ── nav over the aurora: light text on translucent dark glass ── */
-.glass-nav .logo { color: #FDFBF6; text-shadow: 0 1px 14px rgba(0,0,0,0.4); }
-.glass-nav .nav-links a { color: rgba(255,255,255,0.84); }
-.glass-nav .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.16); }
-.glass-nav .nav-links a.active { color: #fff; background: rgba(143,168,107,0.38); }
-.glass-nav .nav-lang { color: rgba(255,255,255,0.86); }
-.glass-nav .nav-lang:hover { color: #fff; background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.22); }
-.glass-nav .nav-burger { color: #FDFBF6; }
-
-/* ── nav once scrolled: the whole page is aurora now, so the nav just gets
-   a touch more opaque for legibility — no light/dark flip needed. ── */
-.glass-nav.scrolled .nav-bar {
-    background: rgba(12,16,26,0.72);
-    border-color: rgba(255,255,255,0.16);
-    box-shadow: 0 8px 26px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.14);
-}
-
-/* Mobile: the floating nav's real footprint (top offset + pill height) is
-   taller than the old --nav-height (64px) padding accounted for, so the
-   headline started underneath it. Push hero content down to clear it. */
-@media (max-width: 860px) {
-    .hero { padding-top: calc(var(--nav-height) + 1.6rem); }
-}
-@media (max-width: 480px) {
-    .hero { padding-top: calc(var(--nav-height) + 2.1rem); }
-}
-
-/* ══════════════════════════════════════════════════════════
-   CLOUD-SCROLL SEQUENCE
-   A tall (400vh) wrapper with a sticky 100vh viewport inside. As the user
-   scrolls through the wrapper's height, JS computes a 0→1 progress value and
-   writes it to --cs-progress on the section; every visual below reads that
-   one variable, so the whole choreography is driven by a single number
-   (cheap: no layout thrash, transforms/opacity only).
-   ══════════════════════════════════════════════════════════ */
-.cloud-scroll {
-    position: relative;
-    height: 400vh; /* 4 screens of scroll = room for 3 stage transitions */
-    --cs-progress: 0; /* 0 (top, clear sky) → 1 (bottom, fully landed) */
-}
-.cs-sticky {
-    /* position: sticky is toggled to fixed by JS while the section is in
-       view (some cascade in this page's CSS makes native sticky misbehave
-       here — fixed + scroll-math pinning sidesteps it and is what most
-       production scrollytelling sections use anyway). */
-    position: sticky; top: 0; height: 100vh; width: 100%;
-}
-.cs-sticky.cs-pinned { position: fixed; top: 0; left: 0; }
-.cs-sticky.cs-pinned-bottom { position: absolute; bottom: 0; left: 0; }
-/* cloud layers: soft filled blobs, three depths for parallax. Each drifts
-   upward and fades as progress increases, at a different rate — the back
-   layer moves least (furthest away), the front layer clears first/fastest
-   so it feels like flying UP out of the cloud bank. */
-.cs-clouds { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.cs-cloud-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cs-cloud-layer ellipse { fill: #eef3f8; }
-.cs-cloud-back {
-    opacity: calc(0.9 - var(--cs-progress) * 0.9);
-    transform: translateY(calc(var(--cs-progress) * -12vh)) scale(calc(1 + var(--cs-progress) * 0.08));
-    filter: blur(2px);
-}
-.cs-cloud-mid {
-    opacity: calc(0.95 - var(--cs-progress) * 0.95);
-    transform: translateY(calc(var(--cs-progress) * -28vh)) scale(calc(1 + var(--cs-progress) * 0.14));
-    filter: blur(1px);
-}
-.cs-cloud-front {
-    opacity: calc(1 - var(--cs-progress) * 1.15);
-    transform: translateY(calc(var(--cs-progress) * -48vh)) scale(calc(1 + var(--cs-progress) * 0.22));
-}
-
-/* stage cards: three feature reveals, each visible only in its own progress
-   window (about a third of the scroll each), stacked in the same spot so
-   only one shows at a time — the next literally emerges as the last clears. */
-.cs-stages { position: absolute; inset: 0; z-index: 3; }
-.cs-stage {
-    position: absolute; inset: 0;
-    display: flex; align-items: center; justify-content: center; gap: clamp(2rem, 5vw, 5rem);
-    padding: 0 2rem; flex-wrap: wrap;
-    opacity: 0; pointer-events: none;
-    transition: opacity 0.25s linear;
-}
-.cs-stage.cs-active { opacity: 1; pointer-events: auto; }
-.cs-stage-copy { max-width: 380px; text-align: left; }
-.cs-stage-n {
-    display: inline-block; font-family: var(--font-display); font-size: 0.72rem;
-    font-weight: 700; letter-spacing: 0.14em; color: var(--sky);
-    background: rgba(143,227,154,0.14); border: 1px solid rgba(143,227,154,0.3);
-    padding: 0.28rem 0.7rem; border-radius: var(--radius-pill); margin-bottom: 1rem;
-}
-.cs-stage-copy h3 {
-    font-family: var(--font-hero); font-weight: 700; color: #fff;
-    font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.05; letter-spacing: 0.3px;
-    margin-bottom: 0.8rem; text-shadow: 0 2px 20px rgba(0,0,0,0.45);
-}
-.cs-stage-copy p { color: rgba(255,255,255,0.85); font-size: 1.02rem; line-height: 1.6; text-shadow: 0 1px 12px rgba(0,0,0,0.4); }
-
-/* mini live-demo card per stage — same visual language as the hero window,
-   scaled down, no new component system. */
-.cs-stage-card {
-    width: min(400px, 90vw); border-radius: 16px; overflow: hidden;
-    background: rgba(18,24,36,0.72);
-    backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    border: 1px solid rgba(255,255,255,0.16);
-    box-shadow: 0 20px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
-}
-.cs-card-bar { display: flex; gap: 6px; padding: 0.7rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
-.cs-card-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.25); }
-.cs-card-bar i:nth-child(1) { background: #ff6b6b; } .cs-card-bar i:nth-child(2) { background: #f0c64e; } .cs-card-bar i:nth-child(3) { background: #6fd08a; }
-.cs-card-body { padding: 1.1rem 1.15rem 1.3rem; display: flex; flex-direction: column; gap: 0.6rem; }
-.cs-card-line { height: 10px; border-radius: 5px; background: rgba(255,255,255,0.12); }
-.cs-card-line.w70 { width: 70%; } .cs-card-line.w60 { width: 60%; } .cs-card-line.w50 { width: 50%; }
-.cs-card-chip {
-    font-size: 0.8rem; color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.12); border-radius: 9px; padding: 0.5rem 0.7rem;
-}
-.cs-card-step {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 0.82rem; color: rgba(255,255,255,0.72);
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 9px; padding: 0.55rem 0.7rem;
-}
-.cs-card-step span { font-family: var(--font-display); font-size: 0.7rem; color: rgba(255,255,255,0.45); }
-.cs-card-step.done { color: #fff; border-color: rgba(143,227,154,0.3); background: rgba(143,227,154,0.08); }
-.cs-card-step.done::before { content: '✓'; color: var(--sky); font-weight: 700; margin-right: 0.5rem; }
-.cs-card-step.glow { border-color: rgba(240,198,78,0.4); background: rgba(240,198,78,0.1); box-shadow: 0 0 0 1px rgba(240,198,78,0.15); }
-.cs-card-energy { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8rem; color: rgba(255,255,255,0.75); }
-.cs-card-slider { position: relative; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.12); }
-.cs-card-slider i { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--sky); transform: translate(-50%,-50%); box-shadow: 0 0 0 4px rgba(143,227,154,0.2); }
-
-@media (max-width: 760px) {
-    .cloud-scroll { height: 340vh; }
-    .cs-stage { flex-direction: column; text-align: center; gap: 1.4rem; }
-    .cs-stage-copy { text-align: center; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .cs-cloud-layer { transition: none; }
-    .cloud-scroll { height: auto; }
-    .cs-sticky { position: relative; height: auto; padding: 4rem 0; }
-    .cs-stages { position: relative; }
-    .cs-stage { position: relative; opacity: 1; pointer-events: auto; padding: 2rem; flex-direction: column; text-align: center; }
-    .cs-clouds { display: none; }
 }
 
 </style>
@@ -2650,26 +2422,24 @@ html { overflow-x: hidden; }
                 <span class="logo-mark"></span>
                 AevenSpace
             </a>
-            <div class="nav-bar">
-                <div class="nav-links" id="nav-links">
-                    <a href="#hero" id="nav-home" data-section="hero">Home</a>
-                    <a href="/impact">Impact</a>
-                    <a href="/mission">Mission</a>
-                    <a href="/faqs">FAQs</a>
-                    <a href="/contact">Contact</a>
-                </div>
-                <div class="nav-right">
-                    <button class="nav-lang" type="button" aria-label="Language: English">
-                        <svg class="nav-lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
-                        <span>EN</span>
-                        <svg class="nav-lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
-                    <a href="/auth/signin" class="nav-cta magnetic" data-magnetic>
-                        <span>Sign In</span>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                    </a>
-                    <button class="nav-burger" id="nav-burger" aria-label="Open menu" aria-expanded="false"><span></span></button>
-                </div>
+            <div class="nav-links" id="nav-links">
+                <a href="#hero" id="nav-home" data-section="hero">Home</a>
+                <a href="/impact">Impact</a>
+                <a href="/mission">Mission</a>
+                <a href="/faqs">FAQs</a>
+                <a href="/contact">Contact</a>
+            </div>
+            <div class="nav-right">
+                <button class="nav-lang" type="button" aria-label="Language: English">
+                    <svg class="nav-lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+                    <span>EN</span>
+                    <svg class="nav-lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <a href="/auth/signin" class="nav-cta magnetic" data-magnetic>
+                    <span>Sign In</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+                <button class="nav-burger" id="nav-burger" aria-label="Open menu" aria-expanded="false"><span></span></button>
             </div>
         </div>
         <div class="nav-mobile-panel" id="nav-mobile-panel">
@@ -2811,81 +2581,6 @@ html { overflow-x: hidden; }
             </div>
         </div>
     </header>
-
-    <!-- CLOUD-SCROLL SEQUENCE — scrolling "descends" through the clouds from
-         the aurora sky, revealing a feature at each stage. The aurora photo
-         stays pinned behind (same image, no new asset); three soft cloud
-         layers part as you scroll, each at a different speed for depth. -->
-    <section class="cloud-scroll" id="cloud-scroll" aria-label="How AevenSpace works, in three steps">
-        <div class="cs-sticky">
-            <div class="cs-clouds" aria-hidden="true">
-                <svg class="cs-cloud-layer cs-cloud-back" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
-                    <ellipse cx="200" cy="780" rx="420" ry="180"/><ellipse cx="650" cy="820" rx="480" ry="200"/>
-                    <ellipse cx="1150" cy="770" rx="440" ry="190"/><ellipse cx="1550" cy="810" rx="380" ry="170"/>
-                </svg>
-                <svg class="cs-cloud-layer cs-cloud-mid" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
-                    <ellipse cx="80" cy="850" rx="360" ry="160"/><ellipse cx="480" cy="880" rx="440" ry="190"/>
-                    <ellipse cx="950" cy="860" rx="420" ry="180"/><ellipse cx="1380" cy="890" rx="400" ry="170"/>
-                </svg>
-                <svg class="cs-cloud-layer cs-cloud-front" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
-                    <ellipse cx="-50" cy="920" rx="420" ry="200"/><ellipse cx="350" cy="950" rx="500" ry="220"/>
-                    <ellipse cx="850" cy="930" rx="480" ry="210"/><ellipse cx="1300" cy="960" rx="440" ry="200"/>
-                    <ellipse cx="1700" cy="920" rx="420" ry="200"/>
-                </svg>
-            </div>
-            <div class="cs-stages">
-                <div class="cs-stage" data-stage="1">
-                    <div class="cs-stage-copy">
-                        <span class="cs-stage-n">01</span>
-                        <h3>Paste any assignment.</h3>
-                        <p>Aeven AI breaks it into ordered, time-boxed steps — no blank-page paralysis.</p>
-                    </div>
-                    <div class="cs-stage-card">
-                        <div class="cs-card-bar"><i></i><i></i><i></i></div>
-                        <div class="cs-card-body">
-                            <div class="cs-card-line w70"></div>
-                            <div class="cs-card-chip">Research paper on climate policy</div>
-                            <div class="cs-card-step done">Outline thesis &amp; sources <span>15m</span></div>
-                            <div class="cs-card-step">Draft intro paragraph <span>25m</span></div>
-                            <div class="cs-card-step">Body section 1 <span>40m</span></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="cs-stage" data-stage="2">
-                    <div class="cs-stage-copy">
-                        <span class="cs-stage-n">02</span>
-                        <h3>Your plan reads the room.</h3>
-                        <p>A quick energy check-in reshapes the day — lighter blocks when you're low, deeper focus when you're sharp.</p>
-                    </div>
-                    <div class="cs-stage-card">
-                        <div class="cs-card-bar"><i></i><i></i><i></i></div>
-                        <div class="cs-card-body">
-                            <div class="cs-card-line w50"></div>
-                            <div class="cs-card-energy"><span>How's your energy?</span><div class="cs-card-slider"><i style="left:62%"></i></div></div>
-                            <div class="cs-card-step done">Lighter focus block scheduled <span>20m</span></div>
-                            <div class="cs-card-step done">Extra break added <span>10m</span></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="cs-stage" data-stage="3">
-                    <div class="cs-stage-copy">
-                        <span class="cs-stage-n">03</span>
-                        <h3>Watch the day come together.</h3>
-                        <p>Focus sessions, breaks, and deadlines — organized automatically, updating live as you check things off.</p>
-                    </div>
-                    <div class="cs-stage-card">
-                        <div class="cs-card-bar"><i></i><i></i><i></i></div>
-                        <div class="cs-card-body">
-                            <div class="cs-card-line w60"></div>
-                            <div class="cs-card-step done">Essay draft <span>9:00</span></div>
-                            <div class="cs-card-step done">Problem set 6 <span>10:20</span></div>
-                            <div class="cs-card-step glow">Study break <span>11:15</span></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
 
     <!-- TRUST MARQUEE — the ecosystem AevenSpace plugs into -->
     <section class="trust-band" aria-label="Works with the tools schools already use">
@@ -3389,46 +3084,6 @@ html { overflow-x: hidden; }
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-
-    /* ── CLOUD-SCROLL SEQUENCE ──
-       One scroll listener computes progress (0→1) across the wrapper's
-       height and writes it to a CSS var the clouds/stages already read.
-       rAF-throttled so it never runs more than once per frame; a
-       prefers-reduced-motion user gets the plain, always-visible fallback
-       defined in CSS and this script does nothing for them. */
-    (function cloudScroll() {
-        const wrap = document.getElementById('cloud-scroll'); if (!wrap) return;
-        const sticky = wrap.querySelector('.cs-sticky');
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const stages = [...wrap.querySelectorAll('.cs-stage')];
-        let ticking = false;
-
-        const update = () => {
-            ticking = false;
-            const rect = wrap.getBoundingClientRect();
-            const total = rect.height - window.innerHeight;
-            // progress: 0 when the wrapper's top just reaches the viewport top,
-            // 1 when its bottom reaches the viewport bottom (pinned child holds
-            // for the whole span in between).
-            const raw = total > 0 ? (-rect.top) / total : 0;
-            const progress = Math.min(1, Math.max(0, raw));
-            wrap.style.setProperty('--cs-progress', progress.toFixed(4));
-
-            // manual pin (see .cs-sticky CSS note): fixed while the wrapper spans
-            // the viewport, absolute-at-bottom once scrolled past, static before.
-            if (rect.top > 0) { sticky.classList.remove('cs-pinned', 'cs-pinned-bottom'); }
-            else if (rect.bottom < window.innerHeight) { sticky.classList.remove('cs-pinned'); sticky.classList.add('cs-pinned-bottom'); }
-            else { sticky.classList.remove('cs-pinned-bottom'); sticky.classList.add('cs-pinned'); }
-
-            // which third of the scroll owns the visible stage
-            const idx = Math.min(stages.length - 1, Math.floor(progress * stages.length));
-            stages.forEach((s, i) => s.classList.toggle('cs-active', i === idx));
-        };
-        const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-        window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onScroll);
-        update(); // paint the correct state immediately (e.g. on reload mid-page)
-    })();
 
     /* ===== ANIMATED PRODUCT DEMOS ===== */
     // ─────────────────────────────────────────────────────────
