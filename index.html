@@ -612,16 +612,8 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 /* ═══════════════════════════════════════════════════════
    HERO
 ═══════════════════════════════════════════════════════ */
-/* the runway the hero scrubs across: tall enough to give six discrete
-   scroll "stops," one per demo screen, while .hero itself stays pinned */
-.hero-scrub-stage { height: 420vh; position: relative; }
-@media (max-width: 900px) {
-    /* touch scrolling + a two-column layout collapsing to one column makes
-       scroll-scrubbing feel janky on phones — keep the timer-driven demo there */
-    .hero-scrub-stage { height: auto; }
-}
 .hero {
-    position: sticky; top: 0; min-height: 100vh;
+    position: relative; min-height: 100vh;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     padding: var(--nav-height) 2rem 4rem;
@@ -630,22 +622,6 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
         radial-gradient(circle, rgba(60,48,30,0.05) 1px, transparent 1.6px);
     background-size: 26px 26px;
 }
-@media (max-width: 900px) {
-    .hero { position: relative; }
-}
-/* fills left-to-right as you scrub through the six demo screens */
-.hero-progress-rail {
-    display: flex; gap: 0.4rem; margin-top: 1.7rem; max-width: 22rem;
-}
-.hero-progress-rail i {
-    flex: 1; height: 3px; border-radius: 2px; background: var(--border-strong);
-    position: relative; overflow: hidden; font-style: normal;
-}
-.hero-progress-rail i em {
-    position: absolute; inset: 0; background: var(--sky-deep); border-radius: 2px;
-    transform-origin: left; transform: scaleX(var(--fill, 0)); font-style: normal;
-}
-@media (max-width: 900px) { .hero-progress-rail { display: none; } }
 /* One warm light source, top-left, fading to clean paper. A single hue reads
    intentional and premium; the old four-corner rainbow read AI-generated. */
 .hero::before {
@@ -2416,13 +2392,8 @@ body::after {
 }
 /* No sideways page-shift ever: body already hides overflow, but iOS lets the
    root element pan when decorative layers (sketches, orbs) poke past the
-   edge — clip at the root too. Scoped to ≤900px only: above that the hero
-   demo uses position:sticky scroll-scrubbing, and a non-visible overflow on
-   BOTH html and body breaks sticky in WebKit/Safari. body's overflow-x:hidden
-   already contains the decor on desktop, so the root clip isn't needed there. */
-@media (max-width: 900px) {
-    html { overflow-x: clip; }
-}
+   edge — clip at the root too. */
+html { overflow-x: clip; }
 @media (max-width: 360px) {
     .nav-content { padding: 0 0.9rem; }
 }
@@ -2601,9 +2572,7 @@ body::after {
         </div>
     </nav>
 
-    <!-- HERO — pinned inside a tall scroll runway so the product demo
-         steps through its screens as you scroll, instead of on a timer -->
-    <div class="hero-scrub-stage" id="hero-scrub-stage">
+    <!-- HERO — the product demo auto-loops continuously through its screens -->
     <header class="hero" id="hero">
         <div class="orb orb-1"></div>
         <div class="orb orb-2"></div>
@@ -2627,20 +2596,11 @@ body::after {
                         See the features
                     </button>
                 </div>
-                <div class="hero-progress-rail" id="hero-progress-rail" aria-hidden="true">
-                    <i data-n="0"><em></em></i>
-                    <i data-n="1"><em></em></i>
-                    <i data-n="2"><em></em></i>
-                    <i data-n="3"><em></em></i>
-                    <i data-n="4"><em></em></i>
-                    <i data-n="5"><em></em></i>
-                </div>
             </div>
 
-            <!-- BIG PRODUCT DEMO — animated app window, screens step forward as
-                 you scroll through .hero-scrub-stage above (desktop/tablet only;
-                 see heroDemo() JS). Falls back to the old timer-driven autoplay
-                 on narrow screens where scroll-scrubbing feels janky. -->
+            <!-- BIG PRODUCT DEMO — animated app window that auto-loops through
+                 its screens continuously, with a hand-drawn caption naming each
+                 screen as the loop advances (see heroDemo() JS). -->
             <div class="hero-demo" id="hero-demo" aria-label="AevenSpace product demo">
                 <div class="hd-window">
                     <div class="hd-bar">
@@ -2735,7 +2695,6 @@ body::after {
             </div>
         </div>
     </header>
-    </div>
 
     <!-- TRUST MARQUEE — the ecosystem AevenSpace plugs into -->
     <section class="trust-band" aria-label="Works with the tools schools already use">
@@ -3296,8 +3255,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 reg(setTimeout(done, 2500));
             },
         };
-        const stage = document.getElementById('hero-scrub-stage');
-        const rail = [...document.querySelectorAll('#hero-progress-rail i em')];
         const annot = document.getElementById('hd-annot');
         // one short label per screen — names what you're looking at as it changes
         const CAPTIONS = [
@@ -3321,78 +3278,40 @@ document.addEventListener('DOMContentLoaded', () => {
                 annot.classList.add('show');
             }, 180);
         };
-        const scrubEligible = stage && window.matchMedia('(min-width: 901px)').matches
-            && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        if (scrubEligible) {
-            // ── Scroll-scrubbed mode: which screen is visible is a function of
-            // scroll position through the tall .hero-scrub-stage runway, not a
-            // timer. The live-cursor click/typing choreography (acts[n]) still
-            // plays — but it's fired ONCE each time you newly arrive on a
-            // screen, and reset when you leave, so scrubbing back and forth
-            // replays it cleanly instead of piling up half-finished animations.
-            let ticking = false, current = -1;
-            // Don't run the cursor choreography while the page-load intro is
-            // still covering the screen — otherwise the dashboard's demo plays
-            // and resets underneath the loader, so the first thing you see is
-            // a static screen. Wait for the loader to dismiss, then play.
-            const loaderEl = document.getElementById('page-loader');
-            const introOver = () => !loaderEl || loaderEl.classList.contains('pl-done');
-            let introWait = null;
-            const playScreen = (n) => {
-                clear();                       // cancel any in-flight timers
-                if (introWait) { clearInterval(introWait); introWait = null; }
-                cursor.classList.remove('in');
-                if (resets[n]) resets[n]();    // reset this screen to its start state
-                const run = () => reg(setTimeout(() => { acts[n] && acts[n](() => cursor.classList.remove('in')); }, 400));
-                if (introOver()) { run(); return; }
-                // intro still up — poll briefly until it's gone, then play
-                introWait = setInterval(() => {
-                    if (introOver()) { clearInterval(introWait); introWait = null; run(); }
-                }, 80);
-            };
-            const onScroll = () => {
-                if (ticking) return;
-                ticking = true;
-                requestAnimationFrame(() => {
-                    const rect = stage.getBoundingClientRect();
-                    const total = rect.height - window.innerHeight;
-                    const scrolled = Math.min(Math.max(-rect.top, 0), total);
-                    const frac = total > 0 ? scrolled / total : 0;
-                    const n = Math.min(5, Math.floor(frac * 6));
-                    if (n !== current) {
-                        if (current !== -1 && resets[current]) resets[current](); // clean up screen we left
-                        current = n;
-                        show(n);
-                        setCaption(n);
-                        playScreen(n);
-                    }
-                    rail.forEach((em, i) => {
-                        const localFrac = Math.min(Math.max((frac * 6) - i, 0), 1);
-                        em.style.transform = `scaleX(${localFrac})`;
-                    });
-                    ticking = false;
+        // ── Continuous auto-loop: the demo cycles through its six screens
+        // forever while it's on-screen. Each screen shows, its live-cursor
+        // choreography plays, the annotation names it, then it advances to the
+        // next. Pauses when scrolled out of view (and under reduced motion) to
+        // save work, resuming from where it left off. ──
+        // Don't start until the page-load intro is gone, or the dashboard's
+        // first pass plays and resets underneath the loader.
+        const loaderEl = document.getElementById('page-loader');
+        const introOver = () => !loaderEl || loaderEl.classList.contains('pl-done');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let n = 0;
+        const step = () => {
+            if (!running) return;
+            show(n);
+            setCaption(n);
+            reg(setTimeout(() => {
+                acts[n](() => {
+                    cursor.classList.remove('in');
+                    reg(setTimeout(() => { resets[n] && resets[n](); n = (n + 1) % 6; step(); }, 450));
                 });
-            };
-            document.addEventListener('scroll', onScroll, { passive: true });
-            onScroll();
+            }, 520)); // let each screen settle before the cursor moves
+        };
+        const start = () => {
+            if (running) return;
+            if (!introOver()) { reg(setTimeout(start, 120)); return; } // wait out the loader
+            running = true; step();
+        };
+        if (reducedMotion) {
+            // no motion: just show the dashboard, labelled, and don't loop
+            show(0); setCaption(0);
         } else {
-            // ── Fallback: original timer-driven autoplay (mobile, or
-            // reduced-motion where the hero isn't pinned/tall) ──
-            let n = 0;
-            const step = () => {
-                if (!running) return;
-                show(n);
-                reg(setTimeout(() => {
-                    acts[n](() => {
-                        cursor.classList.remove('in');
-                        reg(setTimeout(() => { resets[n] && resets[n](); n = (n + 1) % 6; step(); }, 450));
-                    });
-                }, 520)); // let each screen settle before the cursor moves
-            };
             const io = new IntersectionObserver((es) => es.forEach((e) => {
-                if (e.isIntersecting && !running) { running = true; n = 0; step(); }
-                else if (!e.isIntersecting && running) { running = false; clear(); cursor.classList.remove('in'); }
+                if (e.isIntersecting) { start(); }
+                else if (running) { running = false; clear(); cursor.classList.remove('in'); }
             }), { threshold: 0.3 });
             io.observe(demo);
         }
