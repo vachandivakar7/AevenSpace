@@ -29,9 +29,9 @@
 :root {
     /* ── Shared design tokens — IDENTICAL to the app (app/app.css) so
        landing → app feels like one product. ── */
-    --paper: #EFEBE1;
-    --paper-2: #E6E1D4;
-    --surface: #FDFBF6;
+    --paper: #FFFFFF;
+    --paper-2: #F4F5F7;
+    --surface: #FFFFFF;
     --ink: #23223A;
     --ink-soft: #3A3A57;
     --slate: #6E6A63;
@@ -44,8 +44,8 @@
     --amber-deep: #CE8A24;
     --green: #22a06b;
     --red: #e5534b;
-    --border: rgba(60, 48, 30, 0.10);
-    --border-strong: rgba(60, 48, 30, 0.18);
+    --border: rgba(20, 22, 40, 0.09);
+    --border-strong: rgba(20, 22, 40, 0.16);
     --shadow-xs: 0 1px 2px rgba(60,48,30,0.05), 0 1px 3px rgba(60,48,30,0.04);
     --shadow-sm: 0 2px 6px rgba(60,48,30,0.07), 0 6px 16px rgba(60,48,30,0.05);
     --shadow-md: 0 6px 20px rgba(60,48,30,0.10), 0 16px 40px rgba(60,48,30,0.07);
@@ -513,17 +513,11 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
     padding: 0.9rem 2rem; border-radius: 12px;
     font-size: 0.975rem; font-weight: 700;
     font-family: var(--font-display); letter-spacing: -0.01em;
-    transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), box-shadow 0.22s cubic-bezier(0.22,1,0.36,1), background 0.22s ease;
-    box-shadow: 0 1px 2px rgba(60,48,30,0.16), 0 4px 12px rgba(60,48,30,0.12), inset 0 1px 0 rgba(255,255,255,0.10);
+    transition: background 0.2s ease;
     position: relative; overflow: hidden;
 }
-/* Effortless lift: small travel, a real layered shadow that grows with it —
-   depth, not glow. Green shift on hover ties it to the brand accent. */
-.btn-primary:hover {
-    background: var(--sky-deep);
-    box-shadow: 0 2px 4px rgba(60,48,30,0.14), 0 10px 24px rgba(91,138,46,0.24), inset 0 1px 0 rgba(255,255,255,0.16);
-    transform: translateY(-2px);
-}
+/* Simple: just a colour shift to the brand accent on hover — no lift, no glow. */
+.btn-primary:hover { background: var(--sky-deep); }
 /* press state (scale) is defined once, further down, for all buttons */
 
 .btn-ghost {
@@ -533,13 +527,9 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
     padding: 0.875rem 1.6rem; border-radius: 12px;
     font-size: 0.975rem; font-weight: 500;
     font-family: var(--font-display);
-    transition: border-color 0.22s ease, background 0.22s ease, transform 0.22s cubic-bezier(0.22,1,0.36,1), box-shadow 0.22s ease;
+    transition: border-color 0.2s ease, background 0.2s ease;
 }
-.btn-ghost:hover {
-    border-color: var(--sky); background: var(--sky-glow);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(60,48,30,0.08);
-}
+.btn-ghost:hover { border-color: var(--sky); background: var(--sky-glow); }
 
 .btn-ghost-sm {
     background: transparent; color: var(--slate); border: 1px solid var(--border-strong);
@@ -622,12 +612,12 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
         radial-gradient(circle, rgba(60,48,30,0.05) 1px, transparent 1.6px);
     background-size: 26px 26px;
 }
-/* One warm light source, top-left, fading to clean paper. A single hue reads
-   intentional and premium; the old four-corner rainbow read AI-generated. */
+/* One warm light source, top-left, fading to clean paper — a golden sun-glow
+   (not green), so the corner reads as sunlight. */
 .hero::before {
     content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
     background:
-        radial-gradient(64% 56% at 6% 0%, rgba(155,203,75,0.16), transparent 56%),
+        radial-gradient(64% 56% at 6% 0%, rgba(255,205,70,0.18), transparent 56%),
         radial-gradient(40% 45% at 96% 100%, rgba(232,163,61,0.05), transparent 60%);
 }
 
@@ -641,7 +631,7 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 }
 .orb-1 {
     width: 620px; height: 620px;
-    background: radial-gradient(circle, rgba(155,203,75,0.18) 0%, transparent 66%);
+    background: radial-gradient(circle, rgba(255,205,70,0.20) 0%, transparent 66%);
     top: -180px; left: -180px;
     animation: driftA 26s ease-in-out infinite;
 }
@@ -1193,8 +1183,8 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 }
 .email-input::placeholder { color: var(--slate-light); }
 .email-input:focus { border-color: var(--sky); background: rgba(255,255,255,0.85); box-shadow: 0 0 0 3px rgba(155,203,75,0.12); }
-.cta-btn { background: linear-gradient(135deg, #F2B24D 0%, var(--amber-deep) 100%); color: var(--ink); box-shadow: 0 8px 24px rgba(232,163,61,0.35); white-space: nowrap; border-radius: 12px; }
-.cta-btn:hover { background: linear-gradient(135deg, #F2B24D 0%, #B8760F 100%); box-shadow: 0 14px 36px rgba(232,163,61,0.45); }
+.cta-btn { background: var(--amber-deep); color: var(--ink); box-shadow: none; white-space: nowrap; border-radius: 12px; }
+.cta-btn:hover { background: #B8760F; }
 .cta-note { font-size: 0.76rem; color: var(--slate-light); letter-spacing: 0.02em; }
 
 /* ═══════════════════════════════════════════════════════
@@ -1761,8 +1751,8 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
         /* Match the REAL app's warm parchment palette + sage accent, so the demo
            looks like an actual AevenSpace window (not the green landing theme). */
         .hd-window {
-            --app-paper: #EFEBE1; --app-surface: #FDFBF6; --app-ink: #23223A; --app-ink-soft: #3A3A57;
-            --app-slate: #6E6A63; --app-slate-light: #9a948a; --app-border: rgba(60,48,30,0.12);
+            --app-paper: #F4F5F7; --app-surface: #FFFFFF; --app-ink: #23223A; --app-ink-soft: #3A3A57;
+            --app-slate: #6E6A63; --app-slate-light: #9a948a; --app-border: rgba(20,22,40,0.12);
             --app-acc: #8FA86B; --app-acc-deep: #5F7A3E; --app-acc-glow: rgba(143,168,107,0.16);
             background: var(--app-surface);
         }
