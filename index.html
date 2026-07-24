@@ -3345,12 +3345,24 @@ document.addEventListener('DOMContentLoaded', () => {
             // screen, and reset when you leave, so scrubbing back and forth
             // replays it cleanly instead of piling up half-finished animations.
             let ticking = false, current = -1;
+            // Don't run the cursor choreography while the page-load intro is
+            // still covering the screen — otherwise the dashboard's demo plays
+            // and resets underneath the loader, so the first thing you see is
+            // a static screen. Wait for the loader to dismiss, then play.
+            const loaderEl = document.getElementById('page-loader');
+            const introOver = () => !loaderEl || loaderEl.classList.contains('pl-done');
+            let introWait = null;
             const playScreen = (n) => {
                 clear();                       // cancel any in-flight timers
+                if (introWait) { clearInterval(introWait); introWait = null; }
                 cursor.classList.remove('in');
                 if (resets[n]) resets[n]();    // reset this screen to its start state
-                // small settle delay, then run the cursor choreography once
-                reg(setTimeout(() => { acts[n] && acts[n](() => cursor.classList.remove('in')); }, 400));
+                const run = () => reg(setTimeout(() => { acts[n] && acts[n](() => cursor.classList.remove('in')); }, 400));
+                if (introOver()) { run(); return; }
+                // intro still up — poll briefly until it's gone, then play
+                introWait = setInterval(() => {
+                    if (introOver()) { clearInterval(introWait); introWait = null; run(); }
+                }, 80);
             };
             const onScroll = () => {
                 if (ticking) return;
