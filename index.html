@@ -198,11 +198,12 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 @media (max-width: 700px) { .dc-2, .dc-4 { display: none; } .doodle-cloud { opacity: 0.12; } }
 
 /* ─── Intentional decoration pass ───
-   The hand-drawn doodle-clouds, the 14 scattered book/pencil/stack sketches,
-   and the drifting planes read as randomly-floating clutter. Removed so the
-   composition feels deliberate; the near-invisible filled .cloud-* layer stays
-   as the only ambient texture, plus a single soft light source. */
-.study-sketch, .planes-layer { display: none !important; }
+   The hand-drawn doodle-clouds and the 14 scattered book/pencil/stack sketches
+   read as randomly-floating clutter. Removed so the composition feels
+   deliberate; the near-invisible filled .cloud-* layer stays as the only
+   ambient texture, plus a single soft light source. The drifting planes are
+   kept — they read as a deliberate touch, not clutter. */
+.study-sketch { display: none !important; }
 /* keep just two faint hand-drawn clouds, tucked high and low behind content,
    so there's a whisper of the brand's playful sketch — not a scatter. */
 .dc-2, .dc-3, .dc-5 { display: none; }
