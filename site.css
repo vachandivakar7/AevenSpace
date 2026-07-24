@@ -1,14 +1,14 @@
 /* ============================================================
    AevenSpace — shared site styles (subpages)
    Meadow Green #9BCB4B · Deep Navy #1A2238 · Warm White #F7F7F4
-   Headers: Abolition (condensed, uppercase) · Body: Fraunces (serif)
+   Headers: Amatic SC (handwritten display) · Body: Nunito Sans
    ============================================================ */
 
 :root {
     /* ── Shared design tokens — IDENTICAL to the app (app/app.css) so the
        landing and the product read as one thing. Warm parchment palette,
        meadow-green accent, warm-tinted borders/shadows, 16/11/7 radii,
-       Kalam headings + Jakarta/system sans body. ── */
+       Amatic SC headings + Nunito Sans body. ── */
     --paper: #EFEBE1;
     --paper-2: #E6E1D4;
     --surface: #FDFBF6;
@@ -39,8 +39,8 @@
     --ease-out-smooth: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
     --dur-base: 0.32s;
-    --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif;
-    --font-hero: 'Kalam', 'Segoe Print', cursive;
+    --font-display: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Avenir', 'Segoe UI', sans-serif;
+    --font-hero: 'Amatic SC', 'Kalam', cursive;
     --font-serif: var(--font-display);
 }
 
@@ -122,7 +122,7 @@ button { cursor: pointer; }
     max-width: 1180px; margin: 0 auto; height: 100%;
     display: flex; justify-content: space-between; align-items: center; padding: 0 1.75rem;
 }
-.logo { font-family: 'Outfit', -apple-system, sans-serif; font-weight: 300; font-size: 1.14rem; letter-spacing: 0.01em; color: var(--ink); display: flex; align-items: center; gap: 0.5rem; }
+.logo { font-family: var(--font-display); font-weight: 700; font-size: 1.14rem; letter-spacing: 0.01em; color: var(--ink); display: flex; align-items: center; gap: 0.5rem; }
 .logo-mark { width: 22px; height: 22px; background: url("assets/aeven-logo-greenorange.png") center/contain no-repeat; display: inline-block; flex-shrink: 0; }
 
 .nav-links { display: flex; align-items: center; gap: 2rem; }
@@ -294,37 +294,6 @@ button { cursor: pointer; }
     -webkit-text-fill-color: transparent; color: transparent;
 }
 
-/* ─── Aurora background wash (matches the landing hero) ───
-   A fixed, layered multi-hue glow behind everything so the sub-pages feel
-   like the same vivid world as home. Sits at z-index -1 (behind the existing
-   sun/clouds decor and all content). Pure gradients (no blur() filter) and
-   no animation on mobile — cheap to paint. */
-body::before {
-    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background:
-        radial-gradient(50% 45% at 10% 6%, rgba(155,203,75,0.22), transparent 60%),
-        radial-gradient(45% 42% at 92% 14%, rgba(111,152,240,0.17), transparent 62%),
-        radial-gradient(48% 45% at 84% 90%, rgba(232,163,61,0.16), transparent 60%),
-        radial-gradient(42% 40% at 14% 94%, rgba(180,140,224,0.14), transparent 62%);
-}
-.sub-orb {
-    position: fixed; border-radius: 50%; pointer-events: none; z-index: -1;
-    will-change: transform;
-}
-.sub-orb-1 {
-    width: 520px; height: 520px; top: -120px; left: -140px;
-    background: radial-gradient(circle, rgba(155,203,75,0.26) 0%, rgba(111,183,232,0.09) 44%, transparent 70%);
-    animation: subDriftA 28s ease-in-out infinite;
-}
-.sub-orb-2 {
-    width: 440px; height: 440px; bottom: -100px; right: -110px;
-    background: radial-gradient(circle, rgba(232,163,61,0.20) 0%, rgba(229,122,108,0.09) 46%, transparent 70%);
-    animation: subDriftB 34s ease-in-out infinite;
-}
-@keyframes subDriftA { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(46px,30px,0) scale(1.06)} }
-@keyframes subDriftB { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(-38px,-32px,0) scale(1.05)} }
-@media (max-width: 760px) { .sub-orb { animation: none !important; } }
-@media (prefers-reduced-motion: reduce) { .sub-orb { animation: none !important; } }
 
 /* ─── Generic content shell ─── */
 .page-section { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 3.5rem 2rem; }
