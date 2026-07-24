@@ -105,59 +105,47 @@ button { cursor: pointer; }
    row with weight + a 2px underline for state (no pill hovers), near
    transparent at rest with a border that appears only on scroll, and a
    squared gradient CTA. Same markup + mobile burger on every page. */
+/* Fully transparent, rigid full-width bar — matches the landing page nav:
+   no glass/blur, no rounding, compact links close together, handwritten
+   wordmark, and a plain-letters Sign In (not a button). */
 .glass-nav {
     position: fixed; top: 0; width: 100%; height: var(--nav-height);
-    background: rgba(239,235,225,0.62);
-    backdrop-filter: blur(16px) saturate(1.4);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    border-bottom: 1px solid transparent; z-index: 100;
-    transition: background var(--transition), box-shadow var(--transition), border-color var(--transition);
+    background: transparent; border-bottom: 1px solid transparent; z-index: 100;
+    transition: transform var(--transition);
 }
-.glass-nav.scrolled {
-    background: rgba(239,235,225,0.92);
-    border-bottom-color: var(--border);
-    box-shadow: 0 1px 0 rgba(60,48,30,0.04);
-}
+.glass-nav.scrolled { background: transparent; border-bottom-color: transparent; box-shadow: none; }
 .nav-content {
     max-width: 1180px; margin: 0 auto; height: 100%;
-    display: flex; justify-content: space-between; align-items: center; padding: 0 1.75rem;
+    display: flex; justify-content: space-between; align-items: center; padding: 0 1.4rem;
 }
-.logo { font-family: var(--font-display); font-weight: 700; font-size: 1.14rem; letter-spacing: 0.01em; color: var(--ink); display: flex; align-items: center; gap: 0.5rem; }
+.logo { font-family: var(--font-hero); font-weight: 700; font-size: 1.65rem; letter-spacing: 0.01em; color: var(--ink); display: flex; align-items: center; gap: 0.45rem; }
 .logo-mark { width: 22px; height: 22px; background: url("assets/aeven-logo-greenorange.png") center/contain no-repeat; display: inline-block; flex-shrink: 0; }
 
-.nav-links { display: flex; align-items: center; gap: 2rem; }
+.nav-links { display: flex; align-items: center; gap: 0; }
 .nav-links a {
-    position: relative; color: var(--slate); font-size: 0.83rem; font-weight: 500;
-    letter-spacing: -0.005em; padding: 0.2rem 0;
-    font-family: var(--font-display);
-    transition: color 0.15s var(--ease-out-smooth);
+    position: relative; color: var(--slate); font-size: 0.7rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.09em; padding: 0.4rem 0.6rem;
+    border-radius: 999px; font-family: var(--font-display);
+    transition: color 0.18s var(--ease-out-smooth), background 0.18s var(--ease-out-smooth);
 }
-.nav-links a::after {
-    content: ''; position: absolute; left: 0; right: 0; bottom: -21px;
-    height: 2px; background: var(--ink);
-    transform: scaleX(0); transform-origin: center;
-    transition: transform 0.25s var(--ease-out-smooth);
-}
-.nav-links a:hover { color: var(--ink); }
-.nav-links a.active { color: var(--ink); font-weight: 600; }
-.nav-links a.active::after { transform: scaleX(1); }
+.nav-links a:hover { color: var(--ink); background: rgba(60,48,30,0.05); }
+.nav-links a.active { color: var(--ink); background: rgba(143,168,107,0.16); }
 
-.nav-right { display: flex; align-items: center; gap: 1.5rem; }
-/* CTA — identical to the app's primary button (solid ink, radius-sm,
-   hovers to the accent). No gradients. */
+.nav-right { display: flex; align-items: center; gap: 0.3rem; }
+/* Sign In — plain clickable letters, not a button. */
 .nav-cta {
-    display: inline-flex; align-items: center; gap: 0.4rem;
-    background: var(--ink);
-    color: var(--paper); border: none;
-    height: 38px; padding: 0 1.05rem; border-radius: var(--radius-sm);
-    font-size: 0.85rem; font-weight: 600; letter-spacing: -0.005em;
-    box-shadow: var(--shadow-xs);
-    transition: background 0.2s var(--ease-out-smooth), transform 0.15s var(--ease-out-smooth), box-shadow 0.2s var(--ease-out-smooth);
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    background: none; border: none; box-shadow: none;
+    color: var(--ink); padding: 0.4rem 0.6rem;
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    font-family: var(--font-display);
+    transition: color 0.18s var(--ease-out-smooth);
 }
-.nav-cta svg { opacity: 0.7; transition: transform 0.2s var(--ease-out-smooth); }
-.nav-cta:hover { background: var(--sky-deep); color: #fff; box-shadow: 0 6px 20px var(--sky-glow-strong); }
+.nav-cta svg { opacity: 0.7; transition: transform 0.2s var(--ease-out-smooth), opacity 0.2s var(--ease-out-smooth); }
+.nav-cta:hover { color: var(--sky-deep); }
 .nav-cta:hover svg { transform: translateX(2px); opacity: 1; }
-.nav-cta:active { transform: scale(0.97); }
+.nav-cta:active { transform: translateY(0.5px); }
 
 /* Mobile menu toggle + drop panel (same as landing) */
 .nav-burger {
