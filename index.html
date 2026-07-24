@@ -506,38 +506,26 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 
 /* ─── Buttons ──────────────────────────────────────────
    Vivid gradient-filled, squared (not pill) CTAs with a saturated glow. */
-.btn-primary {
-    display: inline-flex; align-items: center; gap: 0.5rem;
-    background: var(--ink);
-    color: var(--paper); border: none;
-    padding: 0.9rem 2rem; border-radius: 12px;
-    font-size: 0.975rem; font-weight: 700;
-    font-family: var(--font-display); letter-spacing: -0.01em;
-    transition: background 0.2s ease;
-    position: relative; overflow: hidden;
+/* All CTAs are plain clickable letters (same treatment as the nav Sign In) —
+   no filled backgrounds, borders, or pills. Just ink text that shifts to the
+   accent on hover, with the arrow nudging along. */
+.btn-primary, .btn-ghost, .cta-btn, .btn-ghost-sm {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    background: none; border: none; box-shadow: none;
+    color: var(--ink);
+    padding: 0.4rem 0.2rem; border-radius: 0;
+    font-size: 0.95rem; font-weight: 700;
+    font-family: var(--font-display); letter-spacing: 0.01em;
+    transition: color 0.18s var(--ease-out-smooth);
 }
-/* Simple: just a colour shift to the brand accent on hover — no lift, no glow. */
-.btn-primary:hover { background: var(--sky-deep); }
-/* press state (scale) is defined once, further down, for all buttons */
-
-.btn-ghost {
-    display: inline-flex; align-items: center; gap: 0.55rem;
-    background: transparent; color: var(--ink-soft);
-    border: 1.5px solid var(--border-strong);
-    padding: 0.875rem 1.6rem; border-radius: 12px;
-    font-size: 0.975rem; font-weight: 500;
-    font-family: var(--font-display);
-    transition: border-color 0.2s ease, background 0.2s ease;
+.btn-primary svg, .btn-ghost svg, .cta-btn svg {
+    opacity: 0.7; transition: transform 0.2s var(--ease-out-smooth), opacity 0.2s var(--ease-out-smooth);
 }
-.btn-ghost:hover { border-color: var(--sky); background: var(--sky-glow); }
-
-.btn-ghost-sm {
-    background: transparent; color: var(--slate); border: 1px solid var(--border-strong);
-    padding: 0.4rem 0.85rem; border-radius: var(--radius-xs);
-    font-size: 0.8rem; font-weight: 500;
-    transition: border-color var(--transition), color var(--transition);
-}
-.btn-ghost-sm:hover { border-color: var(--sky-deep); color: var(--sky-deep); }
+.btn-primary:hover, .btn-ghost:hover, .cta-btn:hover, .btn-ghost-sm:hover { color: var(--sky-deep); }
+.btn-primary:hover svg, .btn-ghost:hover svg, .cta-btn:hover svg { transform: translateX(2px); opacity: 1; }
+.btn-primary:active, .btn-ghost:active, .cta-btn:active { transform: translateY(0.5px); }
+/* the "See the features" play icon becomes a small inline glyph, not a filled disc */
+.play-icon { background: none !important; color: var(--sky-deep) !important; width: auto !important; height: auto !important; padding: 0 !important; }
 
 .play-icon {
     width: 26px; height: 26px; border-radius: 50%;
@@ -1183,8 +1171,7 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 }
 .email-input::placeholder { color: var(--slate-light); }
 .email-input:focus { border-color: var(--sky); background: rgba(255,255,255,0.85); box-shadow: 0 0 0 3px rgba(155,203,75,0.12); }
-.cta-btn { background: var(--amber-deep); color: var(--ink); box-shadow: none; white-space: nowrap; border-radius: 12px; }
-.cta-btn:hover { background: #B8760F; }
+.cta-btn { white-space: nowrap; }  /* styled as a text link — see the shared .btn-primary/.cta-btn rule */
 .cta-note { font-size: 0.76rem; color: var(--slate-light); letter-spacing: 0.02em; }
 
 /* ═══════════════════════════════════════════════════════
@@ -1547,14 +1534,8 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
                 transform var(--dur-fast) var(--ease-out-smooth),
                 box-shadow var(--dur-base) var(--ease-out-smooth);
 }
-.btn-primary:active {
-    transform: scale(0.965);
-    transition-duration: 0.1s;
-}
-.btn-ghost:active, .btn-ghost-sm:active {
-    transform: scale(0.97);
-    transition-duration: 0.1s;
-}
+/* (buttons are text links now — the tiny translateY press is set in the
+   shared .btn-primary/.btn-ghost/.cta-btn rule near the top; no scale-shrink) */
 
 /* (removed the animated shine-sweep on primary buttons — reads as a flashy
    template effect; the layered shadow lift carries the premium feel instead) */
@@ -3625,16 +3606,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function spawnRipple(btn, e) {
-        if (!btn.classList.contains('btn-primary') || REDUCED_MOTION) return;
-        const rect = btn.getBoundingClientRect();
-        const size = Math.max(rect.width, rect.height) * 1.4;
-        const ripple = document.createElement('span');
-        ripple.className = 'btn-ripple';
-        ripple.style.width = ripple.style.height = size + 'px';
-        ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
-        ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
-        btn.appendChild(ripple);
-        setTimeout(() => ripple.remove(), 620);
+        // buttons are text links now — no ripple
+        return;
     }
     initMagnetic();
 
