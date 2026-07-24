@@ -360,8 +360,11 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 }
 /* transparent stays transparent on scroll too */
 .glass-nav.scrolled .nav-content { background: transparent; box-shadow: none; }
-/* hide-on-scroll-down (JS toggles .nav-hidden) */
-.glass-nav.nav-hidden { transform: translateY(-140%); }
+/* hide-on-scroll-down: only the center links slide/fade away — the wordmark
+   and Sign In stay pinned so the primary actions are always reachable. */
+.glass-nav.nav-hidden .nav-links {
+    opacity: 0; transform: translateY(-8px); pointer-events: none;
+}
 .logo {
     font-family: var(--font-hero);    /* handwritten header face, like the app */
     font-weight: 700; font-size: 1.65rem; letter-spacing: 0.01em;
@@ -406,6 +409,7 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 .nav-links {
     display: flex; align-items: center; gap: 0;
     margin: 0 auto; /* pushes the row toward center between logo and CTA */
+    transition: opacity 0.3s var(--ease-out-smooth), transform 0.3s var(--ease-out-smooth);
 }
 .nav-links a {
     position: relative;
@@ -1564,10 +1568,10 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
 .glass-nav {
     transition: background var(--dur-base) var(--ease-out-smooth),
                 box-shadow var(--dur-base) var(--ease-out-smooth),
-                border-color var(--dur-base) var(--ease-out-smooth),
-                transform var(--dur-base) var(--ease-in-out-smooth);
+                border-color var(--dur-base) var(--ease-out-smooth);
 }
-.glass-nav.nav-hidden { transform: translateY(-110%); }
+/* (nav no longer slides fully out of view; only .nav-links hide — see the
+   .glass-nav.nav-hidden .nav-links rule near the top of the stylesheet) */
 
 /* ─── Buttons: physical press states, no gradients, light sweep on hover ─── */
 .btn-primary, .btn-ghost, .nav-cta {
@@ -1666,7 +1670,7 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
     .reveal-line span { opacity: 1; transform: none; filter: none; }
     .notebook { animation: none; }
     .grain-overlay, .cursor-glow { display: none; }
-    .glass-nav.nav-hidden { transform: none; }
+    .nav-links, .glass-nav.nav-hidden .nav-links { transition: none; }
 }
 
 
