@@ -224,25 +224,25 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 .sun-rays {
     position: absolute; inset: -18%;
     border-radius: 50%;
-    background: repeating-conic-gradient(rgba(255,214,90,0.10) 0deg 4deg, transparent 4deg 26deg);
+    background: repeating-conic-gradient(rgba(255,206,60,0.18) 0deg 4deg, transparent 4deg 26deg);
     animation: sunRotate 70s linear infinite;
-    opacity: 0.55;
+    opacity: 0.7;
 }
-/* Calmer sun: it stays as a warm signature in the corner, but its yellow bloom
-   is pulled back so the single green light source leads, not a yellow+green mix. */
+/* A warm yellow sun in the corner — its bloom reads clearly golden against
+   the green landing theme rather than getting muddied into it. */
 .sun-glow {
     position: absolute; inset: 0;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,224,120,0.34) 0%, rgba(255,196,50,0.14) 40%, transparent 72%);
+    background: radial-gradient(circle, rgba(255,213,74,0.6) 0%, rgba(255,188,40,0.3) 42%, transparent 72%);
     filter: blur(34px);
     animation: sunPulse 6s ease-in-out infinite;
 }
 .sun-core {
     position: absolute; top: 37%; left: 37%; width: 26%; height: 26%;
     border-radius: 50%;
-    background: radial-gradient(circle, #FFF6CE 0%, #FFD23F 52%, rgba(255,200,50,0) 76%);
+    background: radial-gradient(circle, #FFF3B0 0%, #FFCB2E 52%, rgba(255,190,30,0) 76%);
     filter: blur(1px);
-    box-shadow: 0 0 80px 16px rgba(255,205,70,0.45);
+    box-shadow: 0 0 90px 20px rgba(255,196,50,0.6);
     animation: sunPulse 6s ease-in-out infinite;
 }
 @keyframes sunRotate { to { transform: rotate(360deg); } }
