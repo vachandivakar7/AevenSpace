@@ -386,6 +386,34 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
     display: inline-block; flex-shrink: 0;
 }
 
+/* ─── Page-load intro: the green/orange Aeven logo mark beats like a
+   heartbeat (two quick pulses, a pause, repeat — real cardiac rhythm, not
+   a plain sine pulse), then the whole thing fades out. Purely a first-
+   impression flourish — the page underneath is already fully laid out,
+   this just sits on top of it. */
+.page-loader {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--paper);
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.6s var(--ease-out-smooth), visibility 0.6s;
+}
+.page-loader.pl-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.pl-mark {
+    width: 64px; height: 64px;
+    background: url("assets/aeven-logo-greenorange.png") center/contain no-repeat;
+    animation: plHeartbeat 1.15s ease-in-out infinite;
+}
+@keyframes plHeartbeat {
+    0%, 100% { transform: scale(1); }
+    14%      { transform: scale(1.16); }
+    28%      { transform: scale(1); }
+    42%      { transform: scale(1.1); }
+    56%      { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .page-loader { display: none; }
+}
+
 /* Uppercase, letter-spaced link row. State carried by a soft pill on hover
    and a color shift — clean, modern, and legible on the glass. */
 .nav-links {
@@ -597,8 +625,16 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
 /* ═══════════════════════════════════════════════════════
    HERO
 ═══════════════════════════════════════════════════════ */
+/* the runway the hero scrubs across: tall enough to give six discrete
+   scroll "stops," one per demo screen, while .hero itself stays pinned */
+.hero-scrub-stage { height: 420vh; position: relative; }
+@media (max-width: 900px) {
+    /* touch scrolling + a two-column layout collapsing to one column makes
+       scroll-scrubbing feel janky on phones — keep the timer-driven demo there */
+    .hero-scrub-stage { height: auto; }
+}
 .hero {
-    position: relative; min-height: 100vh;
+    position: sticky; top: 0; min-height: 100vh;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     padding: var(--nav-height) 2rem 4rem;
@@ -607,6 +643,22 @@ input, select, textarea { font-family: 'Nunito Sans', -apple-system, sans-serif;
         radial-gradient(circle, rgba(60,48,30,0.05) 1px, transparent 1.6px);
     background-size: 26px 26px;
 }
+@media (max-width: 900px) {
+    .hero { position: relative; }
+}
+/* fills left-to-right as you scrub through the six demo screens */
+.hero-progress-rail {
+    display: flex; gap: 0.4rem; margin-top: 1.7rem; max-width: 22rem;
+}
+.hero-progress-rail i {
+    flex: 1; height: 3px; border-radius: 2px; background: var(--border-strong);
+    position: relative; overflow: hidden; font-style: normal;
+}
+.hero-progress-rail i em {
+    position: absolute; inset: 0; background: var(--sky-deep); border-radius: 2px;
+    transform-origin: left; transform: scaleX(var(--fill, 0)); font-style: normal;
+}
+@media (max-width: 900px) { .hero-progress-rail { display: none; } }
 /* One warm light source, top-left, fading to clean paper. A single hue reads
    intentional and premium; the old four-corner rainbow read AI-generated. */
 .hero::before {
@@ -1681,6 +1733,41 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
             opacity: 0; animation: heroFadeBlur 0.9s var(--ease-out-smooth) forwards 0.5s;
             perspective: 1400px;
         }
+        /* in-screen annotation: sits in the lower-left whitespace of each demo
+           screen, a hand-drawn arc pointing up at the content it names. The
+           handwritten label + sketch arc echo the site's Amatic/doodle
+           identity, so it reads as a designed annotation, not a tooltip. */
+        .hd-annot {
+            position: absolute; left: 1.5rem; bottom: 1.2rem; z-index: 8;
+            display: flex; align-items: flex-end; gap: 0.5rem;
+            pointer-events: none;
+            opacity: 0; transform: translateY(8px);
+            transition: opacity 0.45s var(--ease-out-smooth), transform 0.45s var(--ease-out-smooth);
+        }
+        .hd-annot.show { opacity: 1; transform: translateY(0); }
+        /* the AI screen fills its full height (greeting centered, input docked
+           at the bottom) — no bottom whitespace there, so dock the annotation
+           into the empty upper-right area and flip the arc to point up-right. */
+        .hd-annot.top-right {
+            left: auto; right: 1.5rem; bottom: auto; top: 1.4rem;
+            align-items: flex-start;
+        }
+        .hd-annot.top-right .hd-annot-arc { transform: scaleY(-1); margin: 0.15rem 0 0; }
+        .hd-annot-arc {
+            width: 52px; height: 38px; flex-shrink: 0; color: var(--app-acc-deep, #5F7A3E);
+            margin-bottom: 0.15rem; opacity: 0.85;
+        }
+        .hd-annot-body { line-height: 1.15; }
+        .hd-annot-body b {
+            display: block; font-family: var(--font-hero);
+            font-size: 1.32rem; color: var(--app-ink, #23223A); font-weight: 700;
+            letter-spacing: 0.01em;
+        }
+        .hd-annot-body span {
+            display: block; font-family: var(--font-display);
+            font-size: 0.72rem; color: var(--app-slate, #6E6A63); margin-top: 0.05rem;
+        }
+        @media (max-width: 900px) { .hd-annot { display: none; } }
         .hd-window {
             position: relative; border-radius: 20px; overflow: hidden;
             background: var(--surface); border: 1px solid rgba(60,48,30,0.14);
@@ -2342,8 +2429,13 @@ body::after {
 }
 /* No sideways page-shift ever: body already hides overflow, but iOS lets the
    root element pan when decorative layers (sketches, orbs) poke past the
-   edge — clip at the root too. */
-html { overflow-x: clip; }
+   edge — clip at the root too. Scoped to ≤900px only: above that the hero
+   demo uses position:sticky scroll-scrubbing, and a non-visible overflow on
+   BOTH html and body breaks sticky in WebKit/Safari. body's overflow-x:hidden
+   already contains the decor on desktop, so the root clip isn't needed there. */
+@media (max-width: 900px) {
+    html { overflow-x: clip; }
+}
 @media (max-width: 360px) {
     .nav-content { padding: 0 0.9rem; }
 }
@@ -2351,6 +2443,12 @@ html { overflow-x: clip; }
 </style>
 </head>
 <body>
+
+    <!-- PAGE-LOAD INTRO — the Aeven logo mark beats like a heartbeat, then
+         dismisses. Skipped entirely under prefers-reduced-motion (see CSS). -->
+    <div class="page-loader" id="page-loader" aria-hidden="true">
+        <span class="pl-mark"></span>
+    </div>
 
     <div class="scroll-progress" id="scroll-progress"></div>
     <div class="spotlight" id="spotlight"></div>
@@ -2516,7 +2614,9 @@ html { overflow-x: clip; }
         </div>
     </nav>
 
-    <!-- HERO -->
+    <!-- HERO — pinned inside a tall scroll runway so the product demo
+         steps through its screens as you scroll, instead of on a timer -->
+    <div class="hero-scrub-stage" id="hero-scrub-stage">
     <header class="hero" id="hero">
         <div class="orb orb-1"></div>
         <div class="orb orb-2"></div>
@@ -2540,9 +2640,20 @@ html { overflow-x: clip; }
                         See the features
                     </button>
                 </div>
+                <div class="hero-progress-rail" id="hero-progress-rail" aria-hidden="true">
+                    <i data-n="0"><em></em></i>
+                    <i data-n="1"><em></em></i>
+                    <i data-n="2"><em></em></i>
+                    <i data-n="3"><em></em></i>
+                    <i data-n="4"><em></em></i>
+                    <i data-n="5"><em></em></i>
+                </div>
             </div>
 
-            <!-- BIG SELF-PLAYING PRODUCT DEMO — animated app window with a live cursor -->
+            <!-- BIG PRODUCT DEMO — animated app window, screens step forward as
+                 you scroll through .hero-scrub-stage above (desktop/tablet only;
+                 see heroDemo() JS). Falls back to the old timer-driven autoplay
+                 on narrow screens where scroll-scrubbing feels janky. -->
             <div class="hero-demo" id="hero-demo" aria-label="AevenSpace product demo">
                 <div class="hd-window">
                     <div class="hd-bar">
@@ -2620,6 +2731,16 @@ html { overflow-x: clip; }
                                 <div class="hd-thread"></div>
                                 <div class="hd-ai-in">Plan my week around my deadlines<span class="hd-send" data-hot="send"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span></div>
                             </div>
+                            <!-- annotation callout: sits in the screen's lower
+                                 whitespace, a hand-drawn connector pointing up at
+                                 the content it names. Text swaps per screen. -->
+                            <div class="hd-annot" id="hd-annot" aria-hidden="true">
+                                <svg class="hd-annot-arc" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                                    <path d="M6 42 C 6 20, 22 8, 50 6" />
+                                    <path d="M43 3 L 51 6 L 46 13" />
+                                </svg>
+                                <div class="hd-annot-body"><b></b><span></span></div>
+                            </div>
                         </div>
                     </div>
                     <div class="hd-cursor"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 3l14 7-5.5 1.8L11 19 5 3z" fill="#1b1b2b" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
@@ -2627,6 +2748,7 @@ html { overflow-x: clip; }
             </div>
         </div>
     </header>
+    </div>
 
     <!-- TRUST MARQUEE — the ecosystem AevenSpace plugs into -->
     <section class="trust-band" aria-label="Works with the tools schools already use">
@@ -3090,6 +3212,16 @@ html { overflow-x: clip; }
 
 document.addEventListener('DOMContentLoaded', () => {
 
+    /* ===== PAGE-LOAD INTRO ===== */
+    (function pageLoader() {
+        const loader = document.getElementById('page-loader'); if (!loader) return;
+        window.addEventListener('load', () => {
+            setTimeout(() => loader.classList.add('pl-done'), 1000);
+        });
+        // safety net: if load never fires cleanly, don't leave the loader stuck
+        setTimeout(() => loader.classList.add('pl-done'), 3000);
+    })();
+
     /* ===== ANIMATED PRODUCT DEMOS ===== */
     // ─────────────────────────────────────────────────────────
     // 12b. ANIMATED PRODUCT DEMOS — moving cursor + live UI (no video files)
@@ -3177,22 +3309,94 @@ document.addEventListener('DOMContentLoaded', () => {
                 reg(setTimeout(done, 2500));
             },
         };
-        let n = 0;
-        const step = () => {
-            if (!running) return;
-            show(n);
-            reg(setTimeout(() => {
-                acts[n](() => {
-                    cursor.classList.remove('in');
-                    reg(setTimeout(() => { resets[n] && resets[n](); n = (n + 1) % 6; step(); }, 450));
-                });
-            }, 520)); // let each screen settle before the cursor moves
+        const stage = document.getElementById('hero-scrub-stage');
+        const rail = [...document.querySelectorAll('#hero-progress-rail i em')];
+        const annot = document.getElementById('hd-annot');
+        // one short label per screen — names what you're looking at as it changes
+        const CAPTIONS = [
+            ['Dashboard', 'Your whole week at a glance'],
+            ['Assignments', 'Every deadline, one list'],
+            ['Planner', 'Drag work onto real days'],
+            ['Today', 'A plan shaped to your energy'],
+            ['Learning', 'Courses wired to free lessons'],
+            ['Aeven AI', 'Ask it anything, out loud or typed'],
+        ];
+        const setCaption = (n) => {
+            if (!annot) return;
+            const [title, sub] = CAPTIONS[n] || ['', ''];
+            annot.classList.remove('show');
+            // let the old label fade out, then swap text and fade the new one in
+            setTimeout(() => {
+                annot.querySelector('b').textContent = title;
+                annot.querySelector('span').textContent = sub;
+                // screen 5 (Aeven AI) has no bottom whitespace — dock top-right
+                annot.classList.toggle('top-right', n === 5);
+                annot.classList.add('show');
+            }, 180);
         };
-        const io = new IntersectionObserver((es) => es.forEach((e) => {
-            if (e.isIntersecting && !running) { running = true; n = 0; step(); }
-            else if (!e.isIntersecting && running) { running = false; clear(); cursor.classList.remove('in'); }
-        }), { threshold: 0.3 });
-        io.observe(demo);
+        const scrubEligible = stage && window.matchMedia('(min-width: 901px)').matches
+            && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (scrubEligible) {
+            // ── Scroll-scrubbed mode: which screen is visible is a function of
+            // scroll position through the tall .hero-scrub-stage runway, not a
+            // timer. The live-cursor click/typing choreography (acts[n]) still
+            // plays — but it's fired ONCE each time you newly arrive on a
+            // screen, and reset when you leave, so scrubbing back and forth
+            // replays it cleanly instead of piling up half-finished animations.
+            let ticking = false, current = -1;
+            const playScreen = (n) => {
+                clear();                       // cancel any in-flight timers
+                cursor.classList.remove('in');
+                if (resets[n]) resets[n]();    // reset this screen to its start state
+                // small settle delay, then run the cursor choreography once
+                reg(setTimeout(() => { acts[n] && acts[n](() => cursor.classList.remove('in')); }, 400));
+            };
+            const onScroll = () => {
+                if (ticking) return;
+                ticking = true;
+                requestAnimationFrame(() => {
+                    const rect = stage.getBoundingClientRect();
+                    const total = rect.height - window.innerHeight;
+                    const scrolled = Math.min(Math.max(-rect.top, 0), total);
+                    const frac = total > 0 ? scrolled / total : 0;
+                    const n = Math.min(5, Math.floor(frac * 6));
+                    if (n !== current) {
+                        if (current !== -1 && resets[current]) resets[current](); // clean up screen we left
+                        current = n;
+                        show(n);
+                        setCaption(n);
+                        playScreen(n);
+                    }
+                    rail.forEach((em, i) => {
+                        const localFrac = Math.min(Math.max((frac * 6) - i, 0), 1);
+                        em.style.transform = `scaleX(${localFrac})`;
+                    });
+                    ticking = false;
+                });
+            };
+            document.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+        } else {
+            // ── Fallback: original timer-driven autoplay (mobile, or
+            // reduced-motion where the hero isn't pinned/tall) ──
+            let n = 0;
+            const step = () => {
+                if (!running) return;
+                show(n);
+                reg(setTimeout(() => {
+                    acts[n](() => {
+                        cursor.classList.remove('in');
+                        reg(setTimeout(() => { resets[n] && resets[n](); n = (n + 1) % 6; step(); }, 450));
+                    });
+                }, 520)); // let each screen settle before the cursor moves
+            };
+            const io = new IntersectionObserver((es) => es.forEach((e) => {
+                if (e.isIntersecting && !running) { running = true; n = 0; step(); }
+                else if (!e.isIntersecting && running) { running = false; clear(); cursor.classList.remove('in'); }
+            }), { threshold: 0.3 });
+            io.observe(demo);
+        }
     })();
 
     // ── FURTHER demos: each plays (and loops) while in view ──
