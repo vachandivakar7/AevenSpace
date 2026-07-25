@@ -1,7 +1,7 @@
 /** Assignments — a clean, focused list: search, status filter, sort, and
  *  per-item actions (Aeven breakdown, edit, delete). No board/drag clutter. */
 import { Assignments, Courses, todayStr } from "../store.js";
-import { h, icon, iconEl, openModal, closeModal, confirmModal, toast, seg, emptyState, pageHead, relDue, fmt, diffDots } from "../ui.js";
+import { h, icon, iconEl, openModal, closeModal, confirmModal, toast, toastUndo, seg, emptyState, pageHead, relDue, fmt, diffDots } from "../ui.js";
 import { breakdown } from "../ai.js";
 import { start, setTask } from "../timer.js";
 
@@ -128,7 +128,7 @@ function rowEl(a, rerender) {
   const done = a.status === "done";
   return h("div", { class: "row-item" + (done ? " done" : "") },
     h("span", { class: `prio ${a.priority}` }),
-    h("button", { class: "checkbox" + (done ? " checked" : ""), "aria-label": "toggle", html: icon("check", 11, 3.4), onClick: () => { Assignments.toggle(a.id); rerender(); } }),
+    h("button", { class: "checkbox" + (done ? " checked" : ""), "aria-label": "toggle", html: icon("check", 11, 3.4), onClick: () => { const wasDone = a.status === "done"; Assignments.toggle(a.id); if (!wasDone) toastUndo("Marked done", () => { Assignments.toggle(a.id); rerender(); }); rerender(); } }),
     h("div", { class: "ri-body" },
       h("div", { class: "ri-title" }, a.title),
       h("div", { class: "ri-meta" }, courseTag(a), dueTag(a),
@@ -141,7 +141,7 @@ function rowEl(a, rerender) {
       // deadlines have no work to break down — hide the Aeven breakdown action
       a.type !== "deadline" ? h("button", { class: "mini-btn", title: "Aeven breakdown", html: icon("spark", 14), onClick: () => showBreakdown(a) }) : null,
       h("button", { class: "mini-btn", title: "Edit", html: icon("edit", 14), onClick: () => openAssignmentModal(a) }),
-      h("button", { class: "mini-btn danger", title: "Delete", html: icon("trash", 14), onClick: async () => { if (await confirmModal("Delete assignment?", `“${a.title}” will be removed permanently.`)) { Assignments.remove(a.id); toast("Assignment deleted"); rerender(); } } })));
+      h("button", { class: "mini-btn danger", title: "Delete", html: icon("trash", 14), onClick: async () => { if (await confirmModal("Delete assignment?", `“${a.title}” will be removed permanently.`)) { const snap = { ...a }; Assignments.remove(a.id); toastUndo("Assignment deleted", () => { Assignments.restore(snap); rerender(); }); rerender(); } } })));
 }
 
 /* ── view ── */

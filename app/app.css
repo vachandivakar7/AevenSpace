@@ -1878,6 +1878,17 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 .toast.out { animation: toastOut 0.3s ease both; }
 .toast .t-ico { width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--acc-glow-strong); color: var(--acc); }
 .toast.error .t-ico { background: rgba(229,83,75,0.2); color: #ff9d97; }
+/* undo variant: message flexes, an Undo button sits at the end */
+.toast.has-undo .t-msg { flex: 1; }
+.toast .t-undo {
+    flex-shrink: 0; margin-left: 0.3rem; padding: 0.3rem 0.7rem; border-radius: 8px;
+    font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.01em;
+    color: var(--paper); background: color-mix(in srgb, var(--paper) 18%, transparent);
+    transition: background var(--transition);
+}
+.toast .t-undo:hover { background: color-mix(in srgb, var(--paper) 30%, transparent); }
+[data-theme="space"] .toast .t-undo, [data-theme="night"] .toast .t-undo { color: var(--acc); background: var(--acc-glow-strong); }
+[data-theme="space"] .toast .t-undo:hover, [data-theme="night"] .toast .t-undo:hover { background: color-mix(in srgb, var(--acc) 30%, transparent); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 @keyframes toastOut { to { opacity: 0; transform: translateY(8px); } }
 

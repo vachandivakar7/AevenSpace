@@ -322,6 +322,15 @@ export const Courses = {
     S.assignments = S.assignments.filter((a) => a.courseId !== id);
     save();
   },
+  // Snapshot everything a remove() would cascade-delete, so Undo can put the
+  // course AND its assignments back together.
+  snapshot(id) { const c = this.get(id); return c ? { course: { ...c }, assignments: S.assignments.filter((a) => a.courseId === id).map((a) => ({ ...a })) } : null; },
+  restore(snap) {
+    if (!snap || !snap.course) return;
+    if (!this.get(snap.course.id)) S.courses.push(snap.course);
+    snap.assignments.forEach((a) => { if (!S.assignments.some((x) => x.id === a.id)) S.assignments.push(a); });
+    save();
+  },
   stats(id) {
     const as = S.assignments.filter((a) => a.courseId === id);
     const done = as.filter((a) => a.status === "done").length;
@@ -389,6 +398,9 @@ export const Assignments = {
   },
   update(id, data) { const a = this.get(id); if (a) Object.assign(a, data); save(); return a; },
   remove(id) { const a = this.get(id); S.assignments = S.assignments.filter((x) => x.id !== id); if (a) logActivity("delete", `Deleted “${a.title}”`); save(); },
+  // Put a previously-removed assignment back exactly as it was (keeps its id,
+  // status, timestamps). Used by Undo. No-op if it's somehow already present.
+  restore(a) { if (a && !this.get(a.id)) { S.assignments.push(a); save(); } },
   setStatus(id, status) {
     const a = this.get(id); if (!a) return;
     a.status = status; a.completedAt = status === "done" ? Date.now() : null;
@@ -475,6 +487,7 @@ export const Extracurriculars = {
   },
   update(id, data) { const e = this.get(id); if (e) Object.assign(e, data); save(); return e; },
   remove(id) { const e = this.get(id); S.extracurriculars = S.extracurriculars.filter((x) => x.id !== id); if (e) logActivity("delete", `Removed activity “${e.name}”`); save(); },
+  restore(e) { if (e && !this.get(e.id)) { S.extracurriculars.push(e); save(); } },
   // Activities scheduled to happen on a given date (by weekday). Empty days[]
   // means it happens every day.
   onDate(dateStr) {

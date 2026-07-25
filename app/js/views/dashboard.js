@@ -2,7 +2,7 @@
  *  strip, what's due next, the week's focus rhythm, courses at a glance,
  *  and recent activity. One primary action. */
 import { S, Assignments, Courses, streak, completionsByDay, hoursByDay, todayStr } from "../store.js";
-import { h, icon, iconEl, pageHead, countUp, relDue, fmt, emptyState, toast, barChart } from "../ui.js";
+import { h, icon, iconEl, pageHead, countUp, relDue, fmt, emptyState, toast, toastUndo, barChart } from "../ui.js";
 import { openAssignmentModal } from "./assignments.js";
 
 function greeting() {
@@ -49,7 +49,7 @@ const W = {
       const c = Courses.get(a.courseId); const r = relDue(a.due, t);
       return h("div", { class: "row-item" },
         h("span", { class: `prio ${a.priority}` }),
-        h("button", { class: "checkbox", html: icon("check", 11, 3.4), onClick: (e) => { Assignments.toggle(a.id); e.currentTarget.closest(".row-item").style.opacity = "0.4"; toast("Marked done"); setTimeout(() => window.dispatchEvent(new Event("aeven:refresh")), 350); } }),
+        h("button", { class: "checkbox", html: icon("check", 11, 3.4), onClick: (e) => { Assignments.toggle(a.id); e.currentTarget.closest(".row-item").style.opacity = "0.4"; toastUndo("Marked done", () => { Assignments.toggle(a.id); window.dispatchEvent(new Event("aeven:refresh")); }); setTimeout(() => window.dispatchEvent(new Event("aeven:refresh")), 350); } }),
         h("div", { class: "ri-body" },
           h("div", { class: "ri-title" }, a.title),
           h("div", { class: "ri-meta" },

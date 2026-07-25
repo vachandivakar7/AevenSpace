@@ -200,6 +200,32 @@ export function toast(msg, type = "ok") {
   setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 300); }, 3200);
 }
 
+/* ── toast with an Undo action ──
+ * Same look as toast(), plus an Undo button. Clicking Undo runs onUndo()
+ * (which restores the prior state) and dismisses the toast; otherwise it
+ * fades on its own after a longer-than-usual window (undo needs reaction
+ * time). Keyboard-reachable and screen-reader friendly (role=alert). */
+export function toastUndo(msg, onUndo) {
+  const root = document.getElementById("toast-root");
+  let done = false;
+  const undoBtn = h("button", { class: "t-undo", type: "button" }, "Undo");
+  const t = h("div", { class: "toast has-undo", role: "alert" },
+    h("span", { class: "t-ico", html: icon("check", 13) }),
+    h("span", { class: "t-msg" }, msg),
+    undoBtn);
+  const dismiss = () => { if (t.isConnected) { t.classList.add("out"); setTimeout(() => t.remove(), 300); } };
+  undoBtn.addEventListener("click", () => {
+    if (done) return; done = true;
+    try { onUndo(); } catch (e) { console.error("[aeven] undo failed:", e); }
+    dismiss();
+    toast("Change undone");
+  });
+  root.append(t);
+  // Undo gets a longer window than a plain toast — 6s to react.
+  setTimeout(dismiss, 6000);
+  return t;
+}
+
 /* ── segmented control ── */
 export function seg(options, value, onChange) {
   const wrap = h("div", { class: "seg", role: "tablist" });

@@ -3,7 +3,7 @@
  *  particulars, and its full assignment list. Reached at #/course?id=<id>;
  *  reads the id straight from the hash. */
 import { Courses, Assignments, gradePoints, weightedGradePoints, effectiveLetter, COURSE_LEVELS, todayStr } from "../store.js";
-import { h, icon, iconEl, confirmModal, toast, ringChart, relDue, fmt } from "../ui.js";
+import { h, icon, iconEl, confirmModal, toast, toastUndo, ringChart, relDue, fmt } from "../ui.js";
 import { openAssignmentModal } from "./assignments.js";
 import { khanLinkFor } from "../catalog.js";
 
@@ -37,7 +37,7 @@ function assignmentRow(a, rerender) {
         a.status === "doing" ? h("span", { class: "tag warn" }, "In progress") : null)),
     h("div", { class: "ri-actions" },
       h("button", { class: "mini-btn", title: "Edit", html: icon("edit", 14), onClick: () => openAssignmentModal(a, {}, rerender) }),
-      h("button", { class: "mini-btn danger", title: "Delete", html: icon("trash", 14), onClick: async () => { if (await confirmModal("Delete assignment?", `“${a.title}” will be removed permanently.`)) { Assignments.remove(a.id); toast("Assignment deleted"); rerender(); } } })));
+      h("button", { class: "mini-btn danger", title: "Delete", html: icon("trash", 14), onClick: async () => { if (await confirmModal("Delete assignment?", `“${a.title}” will be removed permanently.`)) { const snap = { ...a }; Assignments.remove(a.id); toastUndo("Assignment deleted", () => { Assignments.restore(snap); rerender(); }); rerender(); } } })));
 }
 
 export default {
@@ -88,7 +88,9 @@ export default {
             h("button", { class: "btn sm", onClick: () => (location.hash = `#/course-edit?id=${c.id}`) }, iconEl("edit", 13), "Edit"),
             h("button", { class: "btn sm danger", onClick: async () => {
               if (await confirmModal("Delete course?", `“${c.name}” and its ${st.total} assignment${st.total === 1 ? "" : "s"} will be permanently removed.`)) {
-                Courses.remove(c.id); toast("Course deleted"); location.hash = "#/courses";
+                const snap = Courses.snapshot(c.id);
+                Courses.remove(c.id); location.hash = "#/courses";
+                toastUndo("Course deleted", () => { Courses.restore(snap); location.hash = `#/course?id=${c.id}`; });
               }
             } }, iconEl("trash", 13), "Delete")))));
 

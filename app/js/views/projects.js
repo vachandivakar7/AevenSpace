@@ -5,7 +5,7 @@
  *  Unlike assignments (one-off, a single due date), these recur: you set what
  *  it's about, how many minutes a day it takes, and which days it happens. */
 import { Extracurriculars, todayStr } from "../store.js";
-import { h, icon, iconEl, pageHead, emptyState, toast, fmt, openModal, closeModal, confirmModal } from "../ui.js";
+import { h, icon, iconEl, pageHead, emptyState, toast, toastUndo, fmt, openModal, closeModal, confirmModal } from "../ui.js";
 
 const DAYS = [["Su", 0], ["Mo", 1], ["Tu", 2], ["We", 3], ["Th", 4], ["Fr", 5], ["Sa", 6]];
 
@@ -93,7 +93,7 @@ function activityCard(e, rerender) {
       h("div", { class: "ec-actions" },
         h("button", { class: "mini-btn", title: "Edit", html: icon("edit", 14), onClick: () => openActivityModal(e, rerender) }),
         h("button", { class: "mini-btn danger", title: "Remove", html: icon("trash", 14), onClick: async () => {
-          if (await confirmModal("Remove activity?", `“${e.name}” will be removed from your schedule.`, "Remove")) { Extracurriculars.remove(e.id); toast("Activity removed"); rerender(); }
+          if (await confirmModal("Remove activity?", `“${e.name}” will be removed from your schedule.`, "Remove")) { const snap = { ...e }; Extracurriculars.remove(e.id); toastUndo("Activity removed", () => { Extracurriculars.restore(snap); rerender(); }); rerender(); }
         } }))));
 }
 
