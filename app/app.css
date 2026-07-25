@@ -333,16 +333,19 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
     position: relative; white-space: nowrap;
     transition: background var(--transition), color var(--transition), transform 0.18s var(--ease-out);
 }
-/* vibrant per-item icon tint (set inline via --tint), soft chip behind the icon */
-.sb-item svg { flex-shrink: 0; position: relative; z-index: 1; color: var(--tint, currentColor); transition: transform 0.22s var(--ease-spring); }
-.sb-item:hover svg { transform: scale(1.12); }
+/* Monochrome nav: icons rest in neutral slate; the brand accent appears only
+   on hover/active — one accent, earned. (No per-item rainbow; --tint is still
+   emitted by the markup but no longer colors the resting state.) */
+.sb-item svg { flex-shrink: 0; position: relative; z-index: 1; color: var(--slate); transition: transform 0.22s var(--ease-spring), color var(--transition); }
+.sb-item:hover svg { transform: scale(1.12); color: var(--acc-deep); }
+.sb-item.active svg { color: var(--acc-deep); }
 /* Dashboard's nav icon is the actual brand mark, not an SVG glyph. Sized to
    the exact same 20px footprint as the SVG icons (a negative margin here
    would misalign its left edge against the other icons' column — scale
    the artwork up visually via transform instead, which doesn't touch layout). */
 .sb-brand-mark { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; position: relative; z-index: 1; transform: scale(1.35); }
-.sb-item:hover { background: color-mix(in srgb, var(--tint, var(--acc)) 10%, transparent); color: var(--ink); }
-.sb-item.active { background: color-mix(in srgb, var(--tint, var(--acc)) 16%, transparent); color: var(--ink); font-weight: 700; }
+.sb-item:hover { background: color-mix(in srgb, var(--acc) 9%, transparent); color: var(--ink); }
+.sb-item.active { background: var(--acc-glow); color: var(--ink); font-weight: 700; }
 
 /* ── Bubbly hover tooltip (collapsed sidebar only) ──
    A rounded, playful bubble that pops up to the right of the icon on hover,
@@ -382,14 +385,14 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
 }
 .sb-item.active::before {
     content: ''; position: absolute; left: 2px; top: 22%; bottom: 22%;
-    width: 3px; border-radius: 3px; background: var(--tint, var(--acc-deep));
+    width: 3px; border-radius: 3px; background: var(--acc-deep);
 }
 .sb-item .sb-count {
     margin-left: auto; font-size: 0.66rem; font-family: var(--font-mono);
     background: var(--paper-2); color: var(--slate); border-radius: var(--radius-pill);
     padding: 0.05rem 0.45rem; transition: opacity 0.15s;
 }
-.sb-item.active .sb-count { background: color-mix(in srgb, var(--tint, var(--acc)) 24%, transparent); color: var(--ink); }
+.sb-item.active .sb-count { background: color-mix(in srgb, var(--acc) 24%, transparent); color: var(--ink); }
 .sb-label { overflow: hidden; transition: opacity 0.15s; }
 
 /* Aeven AI nav item — follows the user's chosen accent like every other item.
@@ -956,7 +959,7 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 .catc {
     position: relative; overflow: hidden;
     display: flex; flex-direction: column;
-    min-height: 168px; padding: 20px;
+    min-height: 132px; padding: 18px 20px;
     background:
         linear-gradient(155deg, color-mix(in srgb, var(--tint) 6%, transparent), transparent 42%),
         linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, #fff 5%), var(--surface) 34%);
@@ -2020,7 +2023,7 @@ body.focus-mode #view { padding-top: 3rem; }
 /* dock is icon-only — labels are shown via the hover bubble instead */
 :root[data-nav="bottom"] .sb-label { display: none; }
 /* active marker: a small dot under the icon (classic dock indicator) */
-:root[data-nav="bottom"] .sb-item.active { background: color-mix(in srgb, var(--tint, var(--acc)) 16%, transparent); }
+:root[data-nav="bottom"] .sb-item.active { background: var(--acc-glow); }
 :root[data-nav="bottom"] .sb-item.active::before {
     top: auto; bottom: 4px; left: 50%; transform: translateX(-50%); right: auto;
     width: 5px; height: 5px; border-radius: 50%;
@@ -2902,7 +2905,7 @@ body, #view { overflow-x: hidden; }
     .cal-more { display: none; }
 
     /* Catalog + activity cards: keep proportions, trim excess */
-    .catc { padding: 16px; min-height: 148px; }
+    .catc { padding: 16px; min-height: 120px; }
     .cat-toolbar { margin-bottom: 24px; }
     .cat-section { margin-bottom: 32px; }
     .ec-grid { grid-template-columns: 1fr; }
