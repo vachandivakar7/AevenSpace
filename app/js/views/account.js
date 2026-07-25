@@ -8,7 +8,7 @@ import { setAevenVoice } from "../voice.js";
 
 // Valid theme ids. "light" is the default (no data-theme). "dusk" is retired —
 // migrate any lingering users to light.
-const THEMES = ["light", "sky", "space", "forest", "sunset"];
+const THEMES = ["light", "sky", "space", "forest", "sunset", "night"];
 let lastTheme = null;
 
 /* ── automatic performance mode ──

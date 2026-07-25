@@ -20,6 +20,7 @@ const THEME_TILES = [
   { v: "space",  label: "Space",  bg: "linear-gradient(160deg,#0A0E24 0%, #1B2347 100%)" },
   { v: "forest", label: "Forest", bg: "linear-gradient(160deg,#4A7A24 0%, #E4EAD9 75%)" },
   { v: "sunset", label: "Sunset", bg: "linear-gradient(160deg,#F0794C 0%, #FCE4D6 75%)" },
+  { v: "night",  label: "Night",  bg: "linear-gradient(160deg,#16161C 0%, #282832 100%)" },
 ];
 
 let activeCat = "appearance";
