@@ -1532,14 +1532,35 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
     background: transparent; border: none; box-shadow: none;
     min-width: 0; color: var(--ink-soft);
 }
+/* User message: no profile avatar — the text sits in a rounded, bordered
+   pill so it reads clearly as "what you said". */
 .msg.user .msg-bubble {
-    padding: 0.65rem 1rem; border-radius: 18px 18px 4px 18px;
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-    color: var(--ink);
+    padding: 0.6rem 1.05rem; border-radius: 20px;
+    background: var(--surface);
+    border: 1.5px solid var(--border-strong);
+    color: var(--ink); box-shadow: var(--shadow-xs);
 }
-[data-theme="space"] .msg.user .msg-bubble, [data-theme="night"] .msg.user .msg-bubble { background: color-mix(in srgb, #fff 10%, transparent); color: var(--ink); }
+[data-theme="space"] .msg.user .msg-bubble, [data-theme="night"] .msg.user .msg-bubble { background: var(--surface-2); border-color: var(--border-strong); color: var(--ink); }
 .msg.aeven .msg-bubble { padding-top: 0.35rem; }
 .msg-bubble b { color: var(--ink); font-weight: 600; }
+/* Aeven's message column: bubble + the Copy/Reply action row beneath it */
+.msg-body { display: flex; flex-direction: column; min-width: 0; }
+.msg-actions { display: flex; gap: 0.3rem; margin-top: 0.15rem; }
+.msg-act {
+    display: inline-flex; align-items: center; gap: 0.32rem;
+    padding: 0.28rem 0.55rem; border-radius: 8px;
+    font-size: 0.72rem; font-weight: 600; color: var(--slate);
+    background: transparent; transition: background var(--transition), color var(--transition);
+}
+.msg-act svg { width: 13px; height: 13px; }
+.msg-act:hover { background: var(--acc-glow); color: var(--acc-deep); }
+.msg-act.done { color: var(--acc-deep); }
+/* actions stay subtle until you hover the message (pointer devices only —
+   touch devices have no hover, so keep them visible there) */
+@media (hover: hover) {
+    .msg.aeven .msg-actions { opacity: 0; transition: opacity var(--transition); }
+    .msg.aeven:hover .msg-actions, .msg.aeven:focus-within .msg-actions { opacity: 1; }
+}
 .typing { display: inline-flex; gap: 4px; padding: 0.5rem 0; }
 .typing i { width: 6px; height: 6px; border-radius: 50%; background: linear-gradient(135deg, var(--acc), var(--acc-deep)); animation: tyb 1.2s ease-in-out infinite; }
 .typing i:nth-child(2){animation-delay:0.15s} .typing i:nth-child(3){animation-delay:0.3s}

@@ -103,15 +103,68 @@ function blockEl(b) {
 // of the logo, matching the same gradient used for its sidebar nav icon —
 // distinct from the green-white mark used everywhere else in the app.
 const LOGO_SRC = "../../../assets/aeven-logo-google.png";
-function msgEl(m) {
+
+/* Type a reply out progressively, word by word (chunked so markdown like
+   **bold** stays intact), then append any structured tool blocks and call
+   done(). Keeps the view scrolled to the newest text. Honors reduced motion
+   by rendering instantly. */
+function typeOut(bubble, text, blocks, done, scroll) {
+  const finish = () => {
+    bubble.innerHTML = md(text);
+    (blocks || []).forEach((b) => { const be = blockEl(b); if (be) bubble.append(be); });
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+    done && done();
+  };
+  const reduced = document.documentElement.dataset.motion === "reduced"
+    || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || !text) { finish(); return; }
+
+  const words = text.split(/(\s+)/); // keep whitespace tokens so spacing is preserved
+  let i = 0;
+  // ~28ms per word feels like brisk, confident typing; cap total so long
+  // replies don't drag (fall back to instant past a threshold).
+  if (words.length > 260) { finish(); return; }
+  const tick = () => {
+    if (i >= words.length) { finish(); return; }
+    // reveal a few words per frame for a natural cadence
+    i += 2;
+    bubble.innerHTML = md(words.slice(0, i).join(""));
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+    setTimeout(tick, 28);
+  };
+  tick();
+}
+function msgEl(m, opts = {}) {
   const bubble = h("div", { class: "msg-bubble" });
   bubble.innerHTML = md(m.text || "");
   (m.blocks || []).forEach((b) => { const be = blockEl(b); if (be) bubble.append(be); });
-  return h("div", { class: `msg ${m.role}` },
-    m.role === "aeven"
-      ? h("div", { class: "msg-avatar" }, h("img", { src: LOGO_SRC, class: "aeven-mark", alt: "Aeven" }))
-      : h("div", { class: "msg-avatar" }, h("span", { class: "avatar", style: "width:30px;height:30px;border-radius:9px;font-size:0.66rem" }, initials())),
-    bubble);
+  // Aeven replies get a Copy + Reply action row beneath them. User messages
+  // no longer show a profile avatar — the text sits in a bordered pill.
+  if (m.role === "aeven") {
+    const body = h("div", { class: "msg-body" }, bubble, msgActions(m, opts));
+    return h("div", { class: "msg aeven" },
+      h("div", { class: "msg-avatar" }, h("img", { src: LOGO_SRC, class: "aeven-mark", alt: "Aeven" })),
+      body);
+  }
+  return h("div", { class: "msg user" }, bubble);
+}
+
+/* Copy + Reply actions shown beneath each Aeven reply. Copy puts the plain
+   text on the clipboard; Reply focuses the composer and quotes the message
+   so the student can respond to that specific answer. */
+function msgActions(m, opts = {}) {
+  const copyBtn = h("button", { class: "msg-act", type: "button", title: "Copy", "aria-label": "Copy message" },
+    iconEl("copy", 13), h("span", null, "Copy"));
+  copyBtn.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(m.text || ""); } catch { /* clipboard blocked */ }
+    copyBtn.classList.add("done");
+    copyBtn.querySelector("span").textContent = "Copied";
+    setTimeout(() => { copyBtn.classList.remove("done"); copyBtn.querySelector("span").textContent = "Copy"; }, 1600);
+  });
+  const replyBtn = h("button", { class: "msg-act", type: "button", title: "Reply", "aria-label": "Reply to this message" },
+    iconEl("reply", 13), h("span", null, "Reply"));
+  replyBtn.addEventListener("click", () => opts.onReply && opts.onReply(m));
+  return h("div", { class: "msg-actions" }, copyBtn, replyBtn);
 }
 function initials() {
   const n = (S.profile.name || "You").trim().split(/\s+/);
@@ -183,6 +236,18 @@ export default {
       if (!Convos.list().length) convList.append(h("p", { style: "font-size:0.72rem;color:var(--slate-light);padding:0.5rem;font-family:var(--font-serif)" }, "Right-click a chat to delete it."));
     };
 
+    // Reply to a specific Aeven message: quote it in the composer and focus,
+    // so the student's next message responds to that exact answer.
+    const onReply = (m) => {
+      const quoted = (m.text || "").replace(/\s+/g, " ").trim();
+      const snippet = quoted.length > 120 ? quoted.slice(0, 120) + "…" : quoted;
+      input.value = `> ${snippet}\n\n`;
+      input.dispatchEvent(new Event("input"));
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+      input.scrollIntoView({ block: "nearest" });
+    };
+
     const paintMessages = () => {
       scroll.innerHTML = "";
       const c = activeId && Convos.get(activeId);
@@ -191,7 +256,7 @@ export default {
       // the screen. Once a message exists, the layout flips to a normal
       // chat — messages fill the scroll area, input bar pins to the bottom.
       main.classList.toggle("is-empty", empty);
-      if (!empty) c.messages.forEach((m) => scroll.append(msgEl(m)));
+      if (!empty) c.messages.forEach((m) => scroll.append(msgEl(m, { onReply })));
       scroll.scrollTop = scroll.scrollHeight;
     };
 
@@ -225,13 +290,26 @@ export default {
       } catch {
         reply = { text: "I hit a snag answering that — try again in a moment." };
       }
-      // Keep a tiny "thinking" beat so instant local replies don't flash.
-      const minDelay = 200;
-      const wait = Math.max(0, minDelay - (Date.now() - started));
+      // Aeven "thinks" for about a second before answering (never less —
+      // an instant local reply still gets the deliberate beat), then types
+      // the answer out progressively instead of dropping it in whole.
+      const thinkFor = 1000;
+      const wait = Math.max(0, thinkFor - (Date.now() - started));
       setTimeout(() => {
         typing.remove();
+        // Persist the full reply now (so history/re-renders have it), but
+        // render THIS one with a typewriter reveal.
         Convos.push(activeId, { role: "aeven", text: reply.text, blocks: reply.blocks || [] });
-        paintMessages();
+        const m = { role: "aeven", text: reply.text, blocks: reply.blocks || [] };
+        const el2 = msgEl(m, { onReply });
+        // hide the action row until the type-out finishes
+        const actions = el2.querySelector(".msg-actions");
+        if (actions) actions.style.visibility = "hidden";
+        const bubble = el2.querySelector(".msg-bubble");
+        scroll.append(el2);
+        typeOut(bubble, reply.text, m.blocks, () => {
+          if (actions) actions.style.visibility = "";
+        }, scroll);
         if (reply.offline) toast("Aeven's daily AI limit is reached — replying in offline mode", "error");
         if (voiceReplyOn) speak(reply.text);
       }, wait);
