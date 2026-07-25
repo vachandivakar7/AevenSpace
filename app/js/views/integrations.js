@@ -29,17 +29,26 @@ function disconnect(id) { delete conns()[id]; save(); }
 function importItems(items, sourceLabel) {
   let added = 0, skipped = 0;
   const courseByName = new Map(Courses.list().map((c) => [c.name.toLowerCase(), c]));
-  const existingTitles = new Set(Assignments.list().map((a) => a.title.toLowerCase()));
+  const nameById = new Map(Courses.list().map((c) => [c.id, c.name.toLowerCase()]));
   const palette = ["#9BCB4B", "#6FB7E8", "#E8A33D", "#B48CE0", "#1E9E7A", "#B23A5C"];
+
+  // Dedup on title + course + due date, NOT title alone — two different
+  // courses can each have a "Reading Response", and a weekly "Lab Quiz"
+  // recurs on many dates. Keying on title alone silently dropped those.
+  const dedupKey = (title, courseName, due) => `${(title || "").toLowerCase()}|${(courseName || "").toLowerCase()}|${due || ""}`;
+  const seen = new Set(Assignments.list().map((a) => dedupKey(a.title, nameById.get(a.courseId) || "", a.due)));
 
   items.forEach((it) => {
     if (!it.title) return;
-    if (existingTitles.has(it.title.toLowerCase())) { skipped++; return; }
     let course = it.course ? courseByName.get(it.course.toLowerCase()) : null;
     if (it.course && !course) {
       course = Courses.add({ name: it.course, code: it.course.slice(0, 8).toUpperCase(), color: palette[courseByName.size % palette.length] });
       courseByName.set(it.course.toLowerCase(), course);
+      nameById.set(course.id, it.course.toLowerCase());
     }
+    const courseName = course?.name || it.course || "";
+    const key = dedupKey(it.title, courseName, it.due || null);
+    if (seen.has(key)) { skipped++; return; }
     Assignments.add({
       title: it.title,
       courseId: course?.id || null,
@@ -47,7 +56,7 @@ function importItems(items, sourceLabel) {
       type: /exam|midterm|final|quiz|test/i.test(it.title) ? "exam" : "assignment",
       notes: it.points ? `Worth ${it.points} points · imported from ${sourceLabel}` : `Imported from ${sourceLabel}`,
     });
-    existingTitles.add(it.title.toLowerCase());
+    seen.add(key);
     added++;
   });
   return { added, skipped };

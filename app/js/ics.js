@@ -9,10 +9,33 @@ function unfold(text) {
   return text.replace(/\r\n/g, "\n").replace(/\n[ \t]/g, "");
 }
 
-// "20260902" or "2026-09-02" or "20260902T130000Z" → "YYYY-MM-DD"
-function toDate(val) {
-  const m = String(val).match(/(\d{4})-?(\d{2})-?(\d{2})/);
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+// Format a Date as a LOCAL "YYYY-MM-DD" (never UTC — toISOString would shift
+// the day for anyone behind UTC).
+function localYMD(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Parse an ICS date/date-time value → local "YYYY-MM-DD".
+//   • All-day (VALUE=DATE, e.g. "20260902"): the date is timezone-less and
+//     must NOT be shifted — return the literal calendar day.
+//   • Timed UTC (e.g. "20260903T045959Z"): LMS platforms emit due-times in
+//     UTC. Convert to the viewer's local timezone before taking the date, so
+//     an assignment due 11:59pm local lands on the correct local day (not the
+//     next UTC day).
+//   • Timed floating/local (e.g. "20260902T130000", no Z): treat the wall-clock
+//     date as-is.
+function toDate(val, allDay) {
+  const s = String(val);
+  const m = s.match(/(\d{4})-?(\d{2})-?(\d{2})(?:T(\d{2})(\d{2})(\d{2}))?/);
+  if (!m) return "";
+  const [, y, mo, da, hh, mi, se] = m;
+  const isUTC = /Z$/i.test(s);
+  // All-day, or a timed value with no explicit UTC marker → keep the literal
+  // calendar date (no timezone math that could shift the day).
+  if (allDay || !hh || !isUTC) return `${y}-${mo}-${da}`;
+  // Timed UTC → convert to the viewer's local date.
+  const d = new Date(Date.UTC(+y, +mo - 1, +da, +hh, +mi, +(se || 0)));
+  return isNaN(d) ? `${y}-${mo}-${da}` : localYMD(d);
 }
 
 // day before a date string (ICS DTEND for all-day events is exclusive)
@@ -60,12 +83,14 @@ export function parseICS(text) {
       } else if (cur) {
         if (key === "SUMMARY") cur.title = value.trim();
         else if (key === "DTSTART") {
-          cur.start = toDate(value);
-          cur.allDay = /VALUE=DATE/i.test(keyPart) || !/T/.test(value);
+          const allDay = /VALUE=DATE/i.test(keyPart) || !/T/.test(value);
+          cur.allDay = allDay;
+          cur.start = toDate(value, allDay);
         } else if (key === "DTEND") {
-          let end = toDate(value);
+          const allDay = /VALUE=DATE/i.test(keyPart) || !/T/.test(value);
+          let end = toDate(value, allDay);
           // all-day DTEND is exclusive per spec → step back one day to inclusive
-          if ((/VALUE=DATE/i.test(keyPart) || !/T/.test(value)) && end) end = prevDay(end);
+          if (allDay && end) end = prevDay(end);
           cur.end = end;
         }
       }
