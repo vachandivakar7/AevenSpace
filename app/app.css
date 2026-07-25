@@ -999,16 +999,16 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 }
 .catc-link { font-size: 0.78rem; font-weight: 500; color: var(--slate); transition: color 0.15s ease; }
 .catc-link:hover { color: var(--ink); }
+/* plain text link (matches .catc-link), not a filled pill — keeps the card
+   footer quiet and professional */
 .cat-add {
     display: inline-flex; align-items: center; gap: 5px;
-    height: 30px; padding: 0 12px; border-radius: var(--radius-pill);
-    font-size: 0.78rem; font-weight: 600; line-height: 1;
-    color: var(--acc-deep); background: var(--acc-glow); border: none; cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease, transform 0.18s var(--ease-out);
+    padding: 0; border: none; background: none; cursor: pointer;
+    font-size: 0.78rem; font-weight: 500; line-height: 1;
+    color: var(--ink); transition: color 0.15s ease;
 }
-.cat-add:hover { background: var(--acc-deep); color: #fff; }
-.cat-add:active { transform: scale(0.97); }
-.cat-add.added { background: transparent; color: var(--slate-light); box-shadow: inset 0 0 0 1px var(--border); cursor: default; }
+.cat-add:hover { color: var(--acc-deep); }
+.cat-add.added { color: var(--slate-light); cursor: default; }
 .cat-add.added:hover { color: var(--slate-light); }
 .cat-empty { padding: 48px 16px; text-align: center; }
 .cat-empty[hidden] { display: none !important; }
@@ -2923,11 +2923,10 @@ body, #view { overflow-x: hidden; }
     .mini-btn { width: 38px; height: 38px; }
     .checkbox { width: 22px; height: 22px; }
     .input, .select { min-height: 44px; }
-    .cat-add { height: 38px; padding: 0 16px; }
     .est-chip, .cat-chip { padding: 0.55rem 0.9rem; }
     .section-tab { padding: 0.75rem 0.95rem 0.85rem; }
     .mood-seg, .ec-day { min-height: 44px; }
-    .catc-link { padding: 10px 0; }
+    .catc-link, .cat-add { padding: 10px 0; }
 }
 
 /* ── iPhone safe areas (notch / home indicator) ── */

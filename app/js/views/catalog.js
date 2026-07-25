@@ -33,8 +33,7 @@ function courseCard(entry, group, onAdd) {
   const card = h("div", { class: "catc" + (hasLearn ? " watchable" : "") + (badge ? " has-badge" : ""), style: `--tint:${group.tint}` },
     badge ? h("span", { class: "catc-badge" }, badge) : null,
     h("div", { class: "catc-name" }, entry.name),
-    h("div", { class: "catc-meta" },
-      hasLearn ? [iconEl("play", 10), "Full course included"] : group.subject),
+    h("div", { class: "catc-meta" }, group.subject),
     h("div", { class: "catc-foot" },
       h("a", {
         class: "catc-link", href: entry.khan, target: "_blank", rel: "noopener",
