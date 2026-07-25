@@ -2053,19 +2053,70 @@ footer { border-top: 1px solid var(--border); padding: 4rem 2rem 2.25rem; backgr
             .further-row.reverse .further-copy { order: 0; }
             .further-copy { text-align: center; }
         }
+        /* ── MOBILE HERO DEMO: phone-frame mockup, phones only ──
+           Hidden on desktop; the two demos swap at 560px (see the phone media
+           query below). Reuses every .hd- screen component, wrapped in a phone
+           frame with a bottom tab bar instead of the desktop side rail. */
+        .hero-demo-m { display: none; }
+        .hdm-phone {
+            --app-paper: #F4F5F7; --app-surface: #FFFFFF; --app-ink: #23223A; --app-ink-soft: #3A3A57;
+            --app-slate: #6E6A63; --app-slate-light: #9a948a; --app-border: rgba(20,22,40,0.12);
+            --app-acc: #8FA86B; --app-acc-deep: #5F7A3E; --app-acc-glow: rgba(143,168,107,0.16);
+            position: relative; width: 100%; max-width: 300px; margin: 0 auto;
+            background: var(--app-surface);
+            border: 8px solid #1c1b28; border-radius: 40px;
+            box-shadow:
+                0 1px 1px rgba(60,48,30,0.06),
+                0 10px 24px rgba(60,48,30,0.12),
+                0 30px 60px rgba(60,48,30,0.16);
+            overflow: hidden;
+        }
+        .hdm-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 6;
+            width: 42%; height: 20px; background: #1c1b28; border-radius: 0 0 14px 14px; }
+        .hdm-status { display: flex; align-items: center; justify-content: space-between;
+            padding: 0.5rem 1.25rem 0.2rem; background: var(--app-paper); }
+        .hdm-time { font-family: var(--font-display); font-size: 0.68rem; font-weight: 700; color: var(--app-ink); }
+        .hdm-sig { display: inline-flex; align-items: flex-end; gap: 2px; }
+        .hdm-sig i { width: 3px; border-radius: 1px; background: var(--app-ink); }
+        .hdm-sig i:nth-child(1){ height: 4px; } .hdm-sig i:nth-child(2){ height: 6px; }
+        .hdm-sig i:nth-child(3){ height: 8px; } .hdm-sig i:nth-child(4){ height: 10px; }
+        .hdm-screens { position: relative; height: 400px; background: var(--app-surface); }
+        /* the shared .hd-screen absolute-fill / transition rules apply as-is */
+        .hero-demo-m .hd-screen { padding: 1rem 1.1rem; gap: 0.6rem; font-size: 0.85rem; }
+        .hero-demo-m .hd-topline b { font-size: 1.15rem; }
+        .hero-demo-m .hd-stats { gap: 0.45rem; }
+        .hero-demo-m .hd-stat { padding: 0.55rem 0.55rem 0.6rem; }
+        .hero-demo-m .hd-stat b { font-size: 1.4rem; }
+        .hdm-tabs {
+            display: flex; align-items: center; justify-content: space-around;
+            padding: 0.5rem 0.5rem 0.7rem; background: var(--app-paper);
+            border-top: 1px solid var(--app-border);
+        }
+        .hdm-tab {
+            width: 40px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+            color: var(--app-slate-light); transition: background 0.25s, color 0.25s;
+        }
+        .hdm-tab img { width: 20px; height: 20px; object-fit: contain; opacity: 0.55; transition: opacity 0.25s; }
+        .hdm-tab.on { color: var(--t, var(--app-acc)); background: color-mix(in srgb, var(--t, var(--app-acc)) 15%, transparent); }
+        .hdm-tab.on img { opacity: 1; }
+        /* caption naming the current screen, tucked under the phone */
+        .hdm-annot {
+            position: absolute; left: 0; right: 0; bottom: -2.6rem; text-align: center;
+            opacity: 0; transform: translateY(6px);
+            transition: opacity 0.4s var(--ease-out-smooth), transform 0.4s var(--ease-out-smooth);
+            pointer-events: none;
+        }
+        .hdm-annot.show { opacity: 1; transform: none; }
+        .hdm-annot b { display: block; font-family: var(--font-hero); font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+        .hdm-annot span { display: block; font-family: var(--font-display); font-size: 0.72rem; color: var(--slate); margin-top: 0.05rem; }
+
         /* Phones: the hero demo window shrinks proportionally instead of
            keeping a fixed 440px height (which overflowed narrow screens and
            kept every animation running at full desktop size/cost). */
         @media (max-width: 560px) {
-            .hero-demo { max-width: 100%; }
-            .hd-body { height: 320px; }
-            .hd-side { width: 52px; }
-            .hd-side img, .hd-nav svg { width: 16px; height: 16px; }
-            .hd-screen { padding: 0.9rem 1rem; font-size: 0.8rem; }
-            .hd-topline b, .hd-head b { font-size: 1.05rem; }
-            .hd-stats { gap: 0.4rem; }
-            .hd-stat { padding: 0.5rem 0.5rem 0.55rem; }
-            .hd-stat b { font-size: 1.3rem; }
+            /* swap the desktop browser-window demo for the mobile phone frame */
+            .hero-demo { display: none; }
+            .hero-demo-m { display: block; margin-bottom: 3rem; }
         }
 </style>
 <style id="premium-layer">
@@ -2662,6 +2713,90 @@ html { overflow-x: clip; }
                         </div>
                     </div>
                     <div class="hd-cursor"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 3l14 7-5.5 1.8L11 19 5 3z" fill="#1b1b2b" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+                </div>
+            </div>
+
+            <!-- MOBILE PRODUCT DEMO — phone-frame mockup shown to phones ONLY
+                 (the desktop browser-window demo above is hidden on phones).
+                 Reuses the same .hd- screen components but in the app's native
+                 mobile layout: a bottom tab bar instead of the side rail, and a
+                 single-column body. Auto-loops through the same six screens with
+                 a caption naming each one (see heroDemoMobile() JS). -->
+            <div class="hero-demo-m" id="hero-demo-m" aria-label="AevenSpace mobile app demo">
+                <div class="hdm-phone">
+                    <div class="hdm-notch"></div>
+                    <div class="hdm-status"><span class="hdm-time">9:41</span><span class="hdm-sig"><i></i><i></i><i></i><i></i></span></div>
+                    <div class="hdm-screens">
+                        <!-- screen 0: dashboard -->
+                        <div class="hd-screen on" data-s="0">
+                            <div class="hd-eyebrow">OVERVIEW</div>
+                            <div class="hd-topline"><b>Good morning, Alex</b></div>
+                            <div class="hd-stats">
+                                <div class="hd-stat"><span class="hd-si amber"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><b>2</b><small>Due today</small></div>
+                                <div class="hd-stat"><span class="hd-si"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span><b>5</b><small>Done · 7d</small></div>
+                                <div class="hd-stat"><span class="hd-si blue"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span><b>4<i>h</i></b><small>Focus · 7d</small></div>
+                                <div class="hd-stat"><span class="hd-si amber"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c1 4-4 6-4 11a4 4 0 0 0 8 0c0-1.5-.5-2.5-1-3.5 2 .5 3 2 3 3.5a6 6 0 0 1-12 0c0-6 6-7 6-11z"/></svg></span><b>3</b><small>Day streak</small></div>
+                            </div>
+                            <div class="hd-card">
+                                <div class="hd-sec"><span class="hd-sec-t">Next up</span><span class="hd-sec-l">All →</span></div>
+                                <div class="hd-row"><i class="hd-prio high"></i><span class="hd-tag"><i class="hd-dot" style="background:#7D56AC"></i>ENG201</span>Essay draft<em class="warn">Today</em></div>
+                                <div class="hd-row"><i class="hd-prio med"></i><span class="hd-tag"><i class="hd-dot" style="background:#3E7CA8"></i>MATH4</span>Problem set 6<em>Tomorrow</em></div>
+                            </div>
+                        </div>
+                        <!-- screen 1: assignments -->
+                        <div class="hd-screen" data-s="1">
+                            <div class="hd-eyebrow">ACADEMICS</div>
+                            <div class="hd-topline"><b>Assignments</b></div>
+                            <div class="hd-card">
+                                <div class="hd-row"><i class="hd-prio high"></i><span class="hd-check"></span><span class="hd-tag"><i class="hd-dot" style="background:#1E9E7A"></i>BIO1</span>Lab writeup<em class="warn">In 2d</em></div>
+                                <div class="hd-row"><i class="hd-prio med"></i><span class="hd-check"></span><span class="hd-tag"><i class="hd-dot" style="background:#7D56AC"></i>LIT</span>Reading Ch. 5<em>In 4d</em></div>
+                                <div class="hd-row"><i class="hd-prio high"></i><span class="hd-check"></span><span class="hd-tag"><i class="hd-dot" style="background:#CE8A24"></i>CHEM</span>Midterm exam<em class="urgent">Exam · 9d</em></div>
+                            </div>
+                        </div>
+                        <!-- screen 2: planner / calendar -->
+                        <div class="hd-screen" data-s="2">
+                            <div class="hd-eyebrow">PLANNER</div>
+                            <div class="hd-topline"><b>Calendar</b></div>
+                            <div class="hd-card"><div class="hd-cal"></div></div>
+                        </div>
+                        <!-- screen 3: today -->
+                        <div class="hd-screen" data-s="3">
+                            <div class="hd-eyebrow">TODAY</div>
+                            <div class="hd-topline"><b>Today's plan</b></div>
+                            <div class="hd-card">
+                                <div class="hd-slot"><span class="hd-time">9:00</span><span class="hd-slot-t">Focus · Essay draft</span><span class="hd-slot-m">65m</span></div>
+                                <div class="hd-slot break"><span class="hd-time">10:05</span><span class="hd-slot-t">Break — walk + water</span><span class="hd-slot-m">15m</span></div>
+                                <div class="hd-slot"><span class="hd-time">10:20</span><span class="hd-slot-t">Focus · Problem set 6</span><span class="hd-slot-m">50m</span></div>
+                            </div>
+                        </div>
+                        <!-- screen 4: learning / course catalog -->
+                        <div class="hd-screen" data-s="4">
+                            <div class="hd-eyebrow">LEARNING</div>
+                            <div class="hd-topline"><b>Course Catalog</b></div>
+                            <div class="hd-card">
+                                <div class="hd-cat-row"><span class="hd-tag"><i class="hd-dot" style="background:#7D56AC"></i>AP Calculus BC</span><span class="hd-khan"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6.5C10 4 4 4 4 9c0 5 8 8 8 11 0-3 8-6 8-11 0-5-6-5-8-2.5z"/></svg>Khan</span></div>
+                                <div class="hd-cat-row"><span class="hd-tag"><i class="hd-dot" style="background:#1E9E7A"></i>AP Biology</span><span class="hd-khan"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6.5C10 4 4 4 4 9c0 5 8 8 8 11 0-3 8-6 8-11 0-5-6-5-8-2.5z"/></svg>Khan</span></div>
+                                <div class="hd-cat-row"><span class="hd-tag"><i class="hd-dot" style="background:#CE8A24"></i>US History</span><span class="hd-khan"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6.5C10 4 4 4 4 9c0 5 8 8 8 11 0-3 8-6 8-11 0-5-6-5-8-2.5z"/></svg>Khan</span></div>
+                            </div>
+                        </div>
+                        <!-- screen 5: aeven ai -->
+                        <div class="hd-screen aeven" data-s="5">
+                            <div class="hd-ai-greet"><img src="assets/aeven-logo-google.png" alt="" class="hd-ai-mark"><b>Hey Alex — what's on your mind?</b>
+                                <div class="hd-chips"><span class="hd-chip">Break down my essay</span><span class="hd-chip">Plan my week</span></div>
+                            </div>
+                            <div class="hd-thread"></div>
+                            <div class="hd-ai-in">Plan my week around my deadlines<span class="hd-send"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span></div>
+                        </div>
+                    </div>
+                    <!-- bottom tab bar — the app's native mobile navigation -->
+                    <div class="hdm-tabs">
+                        <span class="hdm-tab on" data-n="0" style="--t:#5B8A2E"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></span>
+                        <span class="hdm-tab" data-n="1" style="--t:#7D56AC"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+                        <span class="hdm-tab" data-n="2" style="--t:#3E7CA8"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                        <span class="hdm-tab" data-n="4" style="--t:#C77D3A"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+                        <span class="hdm-tab" data-n="5" style="--t:#4C8DF6"><img src="assets/aeven-logo-google.png" alt=""></span>
+                    </div>
+                    <div class="hdm-annot" id="hdm-annot" aria-hidden="true"><b></b><span></span></div>
                 </div>
             </div>
         </div>
@@ -3281,6 +3416,121 @@ document.addEventListener('DOMContentLoaded', () => {
             const io = new IntersectionObserver((es) => es.forEach((e) => {
                 if (e.isIntersecting) { start(); }
                 else if (running) { running = false; clear(); cursor.classList.remove('in'); }
+            }), { threshold: 0.3 });
+            io.observe(demo);
+        }
+    })();
+
+    // ── MOBILE HERO demo: phone-frame auto-loop (phones only) ──
+    // Same six screens as the desktop demo, but no cursor choreography — it
+    // simply cycles screen → screen, lighting the matching bottom tab and
+    // naming each one, with two small in-screen touches (a "Marked done" toast
+    // on Assignments, and Aeven's typed reply on the AI screen). Pauses when
+    // scrolled out of view and under reduced motion, resuming where it left off.
+    (function heroDemoMobile() {
+        const demo = document.getElementById('hero-demo-m'); if (!demo) return;
+        const tabs = [...demo.querySelectorAll('.hdm-tab')];
+        const screens = [...demo.querySelectorAll('.hd-screen')];
+        const annot = document.getElementById('hdm-annot');
+        let timers = [], running = false;
+        const reg = (t) => timers.push(t);
+        const clear = () => { timers.forEach(clearTimeout); timers = []; };
+
+        // build the calendar grid once (mirrors the desktop demo's grid)
+        const cal = demo.querySelector('.hd-cal');
+        if (cal && !cal.childElementCount) {
+            ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d) => cal.appendChild(mkEl('span', 'hd-cal-dow', d)));
+            for (let i = 0; i < 21; i++) {
+                const dayNum = i < 2 ? 29 + i : i - 1;
+                const c = mkEl('div', 'hd-cal-cell' + (i === 9 ? ' today' : '') + (i < 2 ? ' dim' : ''));
+                c.appendChild(mkEl('b', 'hd-cal-n', String(dayNum)));
+                if (i === 11) c.appendChild(mkEl('i'));
+                cal.appendChild(c);
+            }
+        }
+        const hdToast = mkEl('div', 'hd-toast', '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>Marked done');
+        demo.querySelector('.hdm-screens')?.appendChild(hdToast);
+
+        const CAPTIONS = [
+            ['Dashboard', 'Your whole week at a glance'],
+            ['Assignments', 'Every deadline, one list'],
+            ['Planner', 'Drag work onto real days'],
+            ['Today', 'A plan shaped to your energy'],
+            ['Learning', 'Courses wired to free lessons'],
+            ['Aeven AI', 'Ask it anything, out loud or typed'],
+        ];
+        const show = (n) => {
+            tabs.forEach((t) => t.classList.toggle('on', Number(t.dataset.n) === n));
+            screens.forEach((s) => s.classList.toggle('on', Number(s.dataset.s) === n));
+            if (annot) {
+                annot.classList.remove('show');
+                const [title, sub] = CAPTIONS[n] || ['', ''];
+                reg(setTimeout(() => {
+                    annot.querySelector('b').textContent = title;
+                    annot.querySelector('span').textContent = sub;
+                    annot.classList.add('show');
+                }, 180));
+            }
+        };
+        const resets = {
+            1: () => { const c = demo.querySelectorAll('.hd-check')[0]; c && c.classList.remove('done'); hdToast.classList.remove('show'); },
+            2: () => demo.querySelectorAll('.hd-cal-cell')[13]?.querySelector('i.pop')?.remove(),
+            5: () => { const t = demo.querySelector('.hd-thread'); if (t) t.innerHTML = ''; },
+        };
+        // light per-screen touches so the loop feels alive without a cursor
+        const acts = {
+            1: () => {
+                const c = demo.querySelectorAll('.hd-check')[0]; if (!c) return;
+                reg(setTimeout(() => {
+                    c.classList.add('done');
+                    reg(setTimeout(() => hdToast.classList.add('show'), 160));
+                    reg(setTimeout(() => hdToast.classList.remove('show'), 1500));
+                }, 700));
+            },
+            2: () => { const cell = demo.querySelectorAll('.hd-cal-cell')[13]; reg(setTimeout(() => cell?.appendChild(mkEl('i', 'pop')), 700)); },
+            5: () => {
+                const thread = demo.querySelector('.hd-thread'); if (!thread) return;
+                reg(setTimeout(() => {
+                    thread.appendChild(mkEl('div', 'hd-msg user', 'Plan my week around my deadlines'));
+                    const typing = mkEl('div', 'hd-msg ai', '<img src="assets/aeven-logo-google.png" alt=""><span class="hd-typing"><i></i><i></i><i></i></span>');
+                    reg(setTimeout(() => thread.appendChild(typing), 340));
+                    reg(setTimeout(() => {
+                        typing.remove();
+                        thread.appendChild(mkEl('div', 'hd-msg ai', '<img src="assets/aeven-logo-google.png" alt="">Done — 3 focus blocks today, a lighter Friday.'));
+                    }, 1100));
+                }, 600));
+            },
+        };
+        // screen order matches the tab order (dashboard, assignments, planner,
+        // today, learning, aeven) — 3 (Today) has no tab but still shows in loop
+        const ORDER = [0, 1, 2, 3, 4, 5];
+        const DWELL = 3000;
+        const loaderEl = document.getElementById('page-loader');
+        const introOver = () => !loaderEl || loaderEl.classList.contains('pl-done');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let i = 0;
+        const step = () => {
+            if (!running) return;
+            const n = ORDER[i];
+            show(n);
+            acts[n] && acts[n]();
+            reg(setTimeout(() => {
+                resets[n] && resets[n]();
+                i = (i + 1) % ORDER.length;
+                step();
+            }, DWELL));
+        };
+        const start = () => {
+            if (running) return;
+            if (!introOver()) { reg(setTimeout(start, 120)); return; }
+            running = true; i = 0; step();
+        };
+        if (reducedMotion) {
+            show(0);
+        } else {
+            const io = new IntersectionObserver((es) => es.forEach((e) => {
+                if (e.isIntersecting) { start(); }
+                else if (running) { running = false; clear(); }
             }), { threshold: 0.3 });
             io.observe(demo);
         }
