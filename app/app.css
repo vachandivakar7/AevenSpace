@@ -473,7 +473,11 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
     border-bottom: 1px solid var(--border);
     position: relative; z-index: 50;
 }
-.tb-burger { display: none; }
+/* Hamburger is desktop-hidden — the sidebar is always visible there, so it
+   would be redundant. Two-class selector so it beats the later `.tb-btn
+   { display:flex }` rule regardless of source order; the ≤860px media query
+   re-shows it (matching specificity) once the sidebar goes off-canvas. */
+.tb-btn.tb-burger { display: none; }
 #tb-timer { margin-left: auto; display: inline-flex; align-items: center; }
 /* Account avatar in the topbar — hidden unless nav is at the bottom (then it's
    the only entry point to Profile/Settings). */
@@ -2101,7 +2105,7 @@ body.focus-mode #view { padding-top: 3rem; }
     .tb-avatar { display: none !important; } /* mobile uses the drawer's footer avatar */
     #shell.sb-open #sidebar { transform: translateX(0); }
     #shell.sb-min .sb-word, #shell.sb-min .sb-label, #shell.sb-min .sb-count, #shell.sb-min .sb-user-meta { opacity: 1; width: auto; }
-    .tb-burger { display: flex; }
+    .tb-btn.tb-burger { display: flex; }
     .tb-search { width: 40px; padding: 0; justify-content: center; }
     .tb-search .s-hint, .tb-search .kbd { display: none; }
     .g4 { grid-template-columns: 1fr 1fr; }
