@@ -17,12 +17,12 @@ const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRec
  * is left blank — or the ElevenLabs call fails/quota runs out — speak() falls
  * back to the browser's built-in SpeechSynthesis, so voice never fully breaks.
  *
- *   1. ELEVENLABS_API_KEY  — your key (use a TTS-scoped, capped key: it's
- *                            client-side and therefore public).
- *   2. ELEVENLABS_VOICE_ID — the voice's ID from your ElevenLabs Voices page.
- */
-const ELEVENLABS_API_KEY = "sk_360f33f31c40f383a42f0d6cc14a3c7432143a3740dff45e";      // ⚠️ public if set — use a restricted TTS-only key
-const ELEVENLABS_MODEL = "eleven_turbo_v2_5"; // fast + natural; good for chat
+ * The ElevenLabs key lives ONLY on the server (ELEVENLABS_API_KEY env var,
+ * see api/tts.js) — never in the browser. This module POSTs to our own
+ * /api/tts proxy, which injects the key. If the proxy is unreachable or
+ * unconfigured, playback falls back to the browser's built-in voice. */
+const TTS_ENABLED = true;                       // attempt ElevenLabs via /api/tts
+const ELEVENLABS_MODEL = "eleven_turbo_v2_5";   // fast + natural; good for chat
 
 /* Selectable voices — all verified working ElevenLabs premade voices.
  * The user picks one in Settings → Aeven AI → Voice; the choice is stored in
@@ -46,7 +46,7 @@ export function setAevenVoice(id) {
 }
 export function getAevenVoice() { return activeVoiceId; }
 
-const useElevenLabs = () => !!ELEVENLABS_API_KEY && !!activeVoiceId;
+const useElevenLabs = () => TTS_ENABLED && !!activeVoiceId;
 
 export const canListen = () => !!SpeechRecognitionCtor;
 export const canSpeak = () => useElevenLabs() || "speechSynthesis" in window;
@@ -187,12 +187,13 @@ export function speak(text, { onEnd } = {}) {
 function speakEleven(text, onEnd) {
   // optimize_streaming_latency=3 tells ElevenLabs to prioritise fast first-byte
   // over marginal quality — noticeably quicker time-to-speech for short replies.
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${activeVoiceId}?optimize_streaming_latency=3&output_format=mp3_44100_64`;
-  fetch(url, {
+  // Same-origin proxy — the ElevenLabs key is added server-side (api/tts.js).
+  fetch("/api/tts", {
     method: "POST",
-    headers: { "xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json", Accept: "audio/mpeg" },
+    headers: { "Content-Type": "application/json", Accept: "audio/mpeg" },
     body: JSON.stringify({
       text,
+      voiceId: activeVoiceId,
       model_id: ELEVENLABS_MODEL,
       voice_settings: { stability: 0.4, similarity_boost: 0.7, style: 0.15, use_speaker_boost: true },
     }),

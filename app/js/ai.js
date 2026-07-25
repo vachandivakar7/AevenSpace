@@ -252,17 +252,20 @@ export function suggestions() {
  *
  * The system prompt that defines Aeven's persona. */
 /* ── LLM provider: Groq (OpenAI-compatible chat completions) ──
- * Free, fast open models. Get a key at https://console.groq.com/keys and
- * paste it below. ⚠️ It's client-side and therefore public — use a key you're
- * comfortable exposing (Groq's free tier caps usage, so worst case is quota).
- * If the key is blank or the call fails, Aeven falls back to its local engine. */
-const GROQ_API_KEY = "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";  // ← paste your Groq API key (gsk_...) here
+ * The Groq key lives ONLY on the server (GROQ_API_KEY env var, see
+ * api/groq.js) — never in the browser. The client POSTs to our own /api/groq
+ * proxy, which injects the key and forwards to Groq. If the proxy is
+ * unreachable or unconfigured, Aeven falls back to its local rule-based engine.
+ * (AI_ENABLED just lets us keep the old `if (!GROQ_API_KEY)` guards readable —
+ * we always attempt the proxy now and degrade gracefully on failure.) */
+const AI_ENABLED = true;
 // Tried in order — if one is decommissioned or rate-limited, the next is used.
 // Ordered FASTEST-first for snappy replies: Llama 3.3 70B is very fast on
 // Groq and plenty capable for a study assistant; the 8B is an even faster
 // fallback; gpt-oss-120b (most capable but slowest) is the last resort.
+// NOTE: this list must match the ALLOWED_MODELS allow-list in api/groq.js.
 const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-120b"];
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_URL = "/api/groq"; // same-origin proxy — key is added server-side
 const AEVEN_SYSTEM_PROMPT =
   `You are Aeven, a warm, encouraging AI study companion inside a student's ` +
   `workspace app. You have three jobs, all in scope: ` +
@@ -642,14 +645,14 @@ async function runActions(actions, confirm) {
 }
 
 /* ── main responder (async): try the LLM, fall back to local logic ──
- * If GROQ_API_KEY is unset or the call fails, the local rule-based engine
- * answers — so the app always works.
+ * If the /api/groq proxy is unreachable or unconfigured, or the call fails,
+ * the local rule-based engine answers — so the app always works.
  *
  * opts.confirm: async (title, message) => boolean — required for the caller
  * to gate destructive actions (delete). Defaults to auto-confirm if omitted. */
 export async function aevenRespond(input, activeConvoMessages = [], opts = {}) {
   const confirm = opts.confirm || (async () => true);
-  if (!GROQ_API_KEY) return localRespond(input);
+  if (!AI_ENABLED) return localRespond(input);
   try {
     const raw = await callLLM(input, activeConvoMessages, { voice: !!opts.voice });
     if (raw) {
@@ -689,7 +692,7 @@ export async function aevenRespond(input, activeConvoMessages = [], opts = {}) {
  * [{q, options:[4], correct:<index>, why}] or throws — the Learn page shows
  * a friendly error and the Khan Academy practice link as fallback. */
 export async function generateUnitQuiz(courseName, unitName, count = 5) {
-  if (!GROQ_API_KEY) throw new Error("AI is offline");
+  if (!AI_ENABLED) throw new Error("AI is offline");
   const prompt =
     `Write a ${count}-question multiple-choice quiz for a high-school student studying ` +
     `"${unitName}" in the course "${courseName}" (Khan Academy curriculum). ` +
@@ -702,7 +705,7 @@ export async function generateUnitQuiz(courseName, unitName, count = 5) {
     try {
       res = await fetch(GROQ_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_API_KEY}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], temperature: 0.5, max_tokens: 1400 }),
       });
     } catch { continue; }
@@ -720,7 +723,7 @@ export async function generateUnitQuiz(courseName, unitName, count = 5) {
 }
 
 export async function explainTodayPlan(slots) {
-  if (!GROQ_API_KEY || !slots.length) return "";
+  if (!AI_ENABLED || !slots.length) return "";
   const lines = slots.map((s) => `${s.time} · ${s.label} (${s.mins} min, ${s.kind})`).join("\n");
   const ck = Wellness.todayCheckin();
   const checkinLine = ck
@@ -771,7 +774,7 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
     try {
       res = await fetch(GROQ_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_API_KEY}` },
+        headers: { "Content-Type": "application/json" },
         // Lower cap = faster time-to-full-reply and keeps Aeven concise.
         // Voice replies are short, so an even tighter cap = snappier speech.
         body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: voice ? 200 : 640 }),
