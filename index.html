@@ -2263,7 +2263,10 @@ body::after {
 .voice-state-chip.on { border-color: var(--vs); color: var(--ink); background: rgba(255,255,255,0.75); }
 .voice-state-chip.on i { box-shadow: 0 0 10px var(--vs); }
 .voice-actions { display: flex; gap: 0.9rem; flex-wrap: wrap; align-items: center; }
-.voice-actions .btn-primary { box-shadow: 0 8px 28px rgba(155,203,75,0.35); }
+/* transparent text-link style matching every other button on the page
+   (no green glow, no fill, same ink color + sky-deep hover). */
+.voice-actions .btn-primary { background: none; box-shadow: none; color: var(--ink); }
+.voice-actions .btn-primary:hover { color: var(--sky-deep); }
 .voice-note { font-family: var(--font-display); font-size: 0.64rem; letter-spacing: 0.1em; color: var(--slate-light); }
 
 /* the stage: live canvas orb + captions */
@@ -3024,7 +3027,7 @@ html { overflow-x: clip; }
                 </div>
                 <div class="voice-actions">
                     <a href="/auth/signup" class="btn-primary">Try Aeven Voice
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                     </a>
                 </div>
             </div>
