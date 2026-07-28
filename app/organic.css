@@ -756,7 +756,7 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 .qa-hint-row { display: flex; align-items: center; gap: 8px; margin: 11px 32px 0; flex-wrap: wrap; min-height: 26px; }
 .qa-hint-text { font: 400 12px/1.4 var(--font-ui); color: rgba(32,30,29,.5); }
 .qa-hint-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.qa-picked { font: 600 12px/1 var(--font-ui); background: var(--acc-200); color: var(--acc-900); border-radius: 999px; padding: 6px 11px; }
+.qa-picked { font: 600 12px/1 var(--font-ui); background: var(--acc-200); color: var(--acc-800); border-radius: 999px; padding: 6px 11px; }
 
 .qa-grid { padding: 20px 30px 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 22px; }
 .qa-lab { display: block; font: 600 12px/1 var(--font-ui); letter-spacing: .02em; color: rgba(32,30,29,.62); margin: 0 0 8px; }
@@ -817,6 +817,87 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 @media (max-width: 640px) {
     .qa-grid { grid-template-columns: 1fr; }
     .qa-card { border-radius: 22px; }
+}
+
+/* ── courses list (Organic "Aevenspace Courses" template) ───────────────────
+   Header with weighted/unweighted GPA · a seven-day stacked-bar load chart ·
+   generous cards with a colour band, circular grade disc, progress bar and
+   an overdue-aware "Next up" footer. */
+.oc-header { display: flex; align-items: flex-end; gap: 40px; flex-wrap: wrap; margin-bottom: 26px; }
+.oc-title { font: 400 46px/1 var(--font-hero); letter-spacing: -.03em; margin: 0; color: var(--ink); }
+.oc-summary-line { font: 400 14px/1.5 var(--font-ui); color: rgba(32,30,29,.55); margin: 0 0 6px; max-width: 36ch; }
+.oc-header-stats { margin-left: auto; display: flex; align-items: flex-end; gap: 30px; }
+.oc-stat { text-align: left; }
+.oc-stat-num { font: 400 34px/.9 var(--font-hero); letter-spacing: -.03em; margin: 0; color: var(--ink); }
+.oc-stat-num.accent { color: var(--acc-700); }
+.oc-stat-label { font: 600 11px/1 var(--font-ui); color: rgba(32,30,29,.5); margin: 10px 0 0; }
+.oc-new-btn {
+    margin-bottom: 4px; border: 0; border-radius: 999px; padding: 10px 17px; cursor: pointer;
+    background: var(--acc); color: var(--paper); font: 600 13px/1 var(--font-ui);
+    transition: background .15s;
+}
+.oc-new-btn:hover { background: var(--acc-600); }
+
+/* seven-day load chart */
+.ocl-card { background: var(--paper); border-radius: 24px; padding: 24px 28px 20px; margin-bottom: 18px; }
+.ocl-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.ocl-kicker { font: 600 11px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; color: rgba(32,30,29,.45); margin: 0; }
+.ocl-sub { font: 400 13px/1 var(--font-ui); color: rgba(32,30,29,.5); margin: 0; }
+.ocl-legend { margin-left: auto; display: flex; gap: 14px; flex-wrap: wrap; }
+.ocl-legend-item { display: flex; align-items: center; gap: 7px; font: 600 11px/1 var(--font-ui); color: rgba(32,30,29,.55); }
+.ocl-legend-dot { width: 9px; height: 9px; border-radius: 999px; flex: none; }
+.ocl-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; align-items: end; height: 132px; }
+.ocl-day { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; gap: 8px; }
+.ocl-hours { font: 600 11px/1 var(--font-ui); color: rgba(32,30,29,.4); text-align: center; min-height: 11px; }
+.ocl-stack { display: flex; flex-direction: column-reverse; gap: 3px; justify-content: flex-start; }
+.ocl-block { display: block; border-radius: 7px; min-height: 6px; }
+.ocl-label { font: 600 12px/1 var(--font-ui); text-align: center; color: rgba(32,30,29,.45); }
+.ocl-label.today { color: var(--ink); }
+.ocl-summary { font: 400 13px/1.5 var(--font-ui); color: rgba(32,30,29,.55); margin: 18px 0 0; }
+
+/* course cards */
+.oc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+.oc-card {
+    position: relative; display: flex; flex-direction: column; align-items: stretch; text-align: left;
+    background: var(--paper); border: 1px solid rgba(32,30,29,.08); border-radius: 22px;
+    padding: 0; overflow: hidden; cursor: pointer;
+    transition: transform .18s, box-shadow .18s, border-color .18s;
+}
+.oc-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--acc-glow-strong); }
+.oc-card:hover .oc-go { opacity: 1; transform: translateX(0); }
+.oc-band { display: block; height: 6px; flex: none; }
+.oc-top { display: flex; align-items: flex-start; gap: 16px; padding: 24px 24px 0; }
+.oc-top-body { flex: 1; min-width: 0; }
+.oc-kicker { font: 600 10px/1 var(--font-ui); letter-spacing: .13em; text-transform: uppercase; color: rgba(32,30,29,.42); margin: 0 0 11px; }
+.oc-name { font: 400 30px/1.02 var(--font-hero); letter-spacing: -.025em; margin: 0 0 9px; text-wrap: pretty; color: var(--ink); }
+.oc-meta { font: 400 13px/1.45 var(--font-ui); color: rgba(32,30,29,.52); margin: 0; }
+.oc-disc {
+    width: 62px; height: 62px; flex: none; border-radius: 999px; display: grid; place-items: center;
+    font: 400 22px/1 var(--font-hero); color: #f9f4ed;
+}
+.oc-progress { padding: 20px 24px 0; }
+.oc-progress-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 9px; }
+.oc-progress-label { font: 600 11px/1 var(--font-ui); color: rgba(32,30,29,.5); }
+.oc-progress-pct { font: 600 11px/1 var(--font-ui); color: rgba(32,30,29,.35); margin-left: auto; }
+.oc-bar { height: 6px; border-radius: 999px; background: rgba(32,30,29,.1); overflow: hidden; }
+.oc-bar-fill { display: block; height: 100%; border-radius: 999px; }
+.oc-foot {
+    display: flex; align-items: flex-start; gap: 14px; margin: 20px 0 0; padding: 18px 24px 22px;
+    border-top: 1px solid rgba(32,30,29,.09); background: rgba(32,30,29,.02);
+}
+.oc-foot-body { flex: 1; min-width: 0; }
+.oc-foot-kicker { font: 600 10px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: rgba(32,30,29,.38); margin: 0 0 8px; }
+.oc-next-title { font: 600 14px/1.35 var(--font-ui); margin: 0 0 9px; text-wrap: pretty; color: var(--ink); }
+.oc-next-chip { display: inline-block; font: 600 11px/1 var(--font-ui); border-radius: 999px; padding: 6px 10px; }
+.oc-next-chip.soon { background: var(--sage-100); color: var(--sage-800); }
+.oc-next-chip.overdue { background: var(--acc-200); color: var(--acc-800); }
+.oc-next-chip.clear { background: var(--surface-2); color: rgba(32,30,29,.5); }
+.oc-go { font: 400 19px/1 var(--font-ui); color: var(--acc-700); flex: none; align-self: flex-end; opacity: 0; transform: translateX(-6px); transition: opacity .18s, transform .18s; }
+
+@media (max-width: 720px) {
+    .oc-header-stats { margin-left: 0; gap: 20px; }
+    .ocl-legend { margin-left: 0; }
+    .oc-grid { grid-template-columns: 1fr; }
 }
 
 /* notes */
