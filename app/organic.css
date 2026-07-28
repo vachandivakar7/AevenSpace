@@ -88,16 +88,15 @@ body { background: var(--paper); }
 }
 #shell.sb-min .sb-head, .sb-head { padding: 0 0 4px; justify-content: center; }
 .sb-collapse { display: none !important; }
-/* Brand puck — the real AevenSpace mark (owner's call: real logos, not the
-   design's plain "a" circle) on the design's round terracotta-cream puck. */
+/* Brand puck — the new AevenSpace mark (two overlapping circles) standing on
+   its own; no tinted puck behind, since the mark already reads as a logo. */
 .sb-home {
     display: grid !important; place-items: center;
     width: 38px; height: 38px; border-radius: 999px;
-    background: var(--acc-100);
-    box-shadow: none; border: none;
+    background: none; box-shadow: none; border: none;
 }
 .sb-home:hover { transform: scale(1.05); }
-.sb-home-mark { display: block; width: 24px; height: 24px; object-fit: contain; }
+.sb-home-mark { display: block; width: 32px; height: 32px; object-fit: contain; }
 #shell.sb-min .sb-nav, .sb-nav { padding: 18px 0 8px; gap: 5px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
 #shell.sb-min .sb-item, .sb-item {
     width: 46px !important; height: 40px; padding: 0; margin: 0;
