@@ -991,6 +991,133 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     .cds-particulars { grid-template-columns: 1fr 1fr; }
 }
 
+/* ── calendar (Organic "Aevenspace Calendar") ──────────────────────────────
+   Two-pane shell: Month / Week / Day main area + a right sidebar with the
+   selected day's agenda. Full-bleed to the #view edges. */
+.calg-shell { display: flex; background: var(--surface); border-radius: 26px; box-shadow: var(--shadow-lg); overflow: hidden; min-height: calc(100vh - 70px); margin: -26px -44px -44px; }
+.calg-main { flex: 1; min-width: 0; padding: 30px 34px 38px; display: flex; flex-direction: column; }
+
+.calbtn {
+    display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(32,30,29,.16);
+    background: var(--paper); border-radius: 999px; padding: 9px 15px;
+    font: 600 13px/1 var(--font-ui); color: var(--ink); cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+.calbtn:hover { background: var(--acc-100); border-color: var(--acc-300); }
+.calbtn svg { display: block; }
+.calbtn-icon { padding: 9px 13px; }
+.calbtn-add { background: var(--acc); color: var(--paper); border-color: transparent; }
+.calbtn-add:hover { background: var(--acc-600); }
+
+.calg-header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.calg-eyebrow { font: 600 11px/1 var(--font-ui); letter-spacing: .15em; text-transform: uppercase; color: var(--acc-700); }
+.calg-period { font: 400 40px/1 var(--font-hero); letter-spacing: -.03em; margin: 12px 0 0; color: var(--ink); }
+.calg-nav { display: flex; align-items: center; gap: 7px; margin-left: 8px; align-self: flex-end; }
+.calg-header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; align-self: flex-end; }
+.calg-seg { display: flex; gap: 5px; background: var(--surface-2); padding: 5px; border-radius: 999px; }
+.calg-segbtn { border: 0; cursor: pointer; border-radius: 999px; padding: 9px 17px; font: 600 13px/1 var(--font-ui); background: transparent; color: rgba(32,30,29,.6); transition: background .15s, color .15s; }
+.calg-segbtn.on { background: var(--acc); color: var(--paper); }
+
+/* month grid */
+.calg-month { flex: 1; display: flex; flex-direction: column; background: var(--paper); border-radius: 22px; overflow: hidden; }
+.calg-month-head { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid rgba(32,30,29,.1); }
+.calg-dow { font: 600 11px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: rgba(32,30,29,.45); padding: 14px 10px; }
+.calg-month-grid { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; }
+.calg-cell {
+    position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+    text-align: left; border: 0; background: transparent; padding: 9px 9px 8px; cursor: pointer;
+    min-height: 104px; border-right: 1px solid rgba(32,30,29,.07); border-bottom: 1px solid rgba(32,30,29,.07);
+    transition: background .15s;
+}
+.calg-cell:hover { background: var(--acc-100); }
+.calg-cell.dim { opacity: .4; }
+.calg-cell.sel { box-shadow: inset 0 0 0 2px var(--acc); }
+.calg-cell.drag-over { background: var(--acc-100); box-shadow: inset 0 0 0 2px var(--acc-300); }
+.calg-cell-top { display: flex; align-items: center; gap: 6px; }
+.calg-daynum { font: 600 12px/1 var(--font-ui); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; color: rgba(32,30,29,.6); }
+.calg-daynum.today { background: var(--acc); color: var(--paper); }
+.calg-schbadge { font: 600 9px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 4px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calg-chip {
+    display: block; width: 100%; box-sizing: border-box; text-align: left; border: 0; border-left: 3px solid;
+    border-radius: 7px; padding: 5px 7px; font: 600 11px/1.25 var(--font-ui); cursor: pointer;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); transition: filter .15s;
+}
+.calg-chip:hover { filter: brightness(.97); }
+.calg-chip.done { opacity: .5; text-decoration: line-through; }
+.calg-more { font: 600 10px/1 var(--font-ui); color: rgba(32,30,29,.45); padding-left: 3px; }
+
+/* week + day time-grid */
+.calg-week, .calg-day { flex: 1; display: flex; flex-direction: column; background: var(--paper); border-radius: 22px; overflow: hidden; }
+.calg-day { flex-direction: row; padding: 10px 0; }
+.calg-week-head { display: grid; grid-template-columns: 62px repeat(7, 1fr); border-bottom: 1px solid rgba(32,30,29,.1); }
+.calg-week-daybtn { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: transparent; padding: 12px 6px; cursor: pointer; }
+.calg-week-daybtn.sel { background: var(--acc-100); }
+.calg-week-dow { font: 600 10px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: rgba(32,30,29,.45); }
+.calg-week-num { font: 400 19px/1 var(--font-hero); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; color: var(--ink); }
+.calg-week-num.today { background: var(--acc); color: var(--paper); }
+.calg-week-body { flex: 1; display: grid; grid-template-columns: 62px repeat(7, 1fr); position: relative; overflow: hidden; min-height: 640px; }
+.calg-gutter { position: relative; border-right: 1px solid rgba(32,30,29,.08); }
+.calg-hourlabel { position: absolute; right: 10px; font: 600 10px/1 var(--font-ui); color: rgba(32,30,29,.38); transform: translateY(-50%); white-space: nowrap; }
+.calg-col { position: relative; border-right: 1px solid rgba(32,30,29,.07); }
+.calg-daycol { flex: 1; min-height: 640px; }
+.calg-day .calg-gutter { flex: none; width: 62px; }
+.calg-line { position: absolute; left: 0; right: 0; height: 1px; background: rgba(32,30,29,.07); }
+.calg-col.drag-over { background: var(--acc-100); }
+.calg-ev {
+    position: absolute; left: 4px; right: 4px; border-radius: 12px; border-left: 3px solid;
+    padding: 7px 9px; overflow: hidden; cursor: pointer; color: var(--ink);
+    transition: transform .15s, box-shadow .15s;
+}
+.calg-ev:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.calg-ev-title { display: block; font: 600 11px/1.2 var(--font-ui); margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calg-ev-time { display: block; font: 400 10px/1 var(--font-ui); opacity: .7; }
+
+/* month/week school tints + badges (scoped to the new classes) */
+.calg-cell.sch-off, .calg-col.sch-off { background: var(--sage-100); }
+.calg-cell.sch-exam, .calg-col.sch-exam { background: var(--acc-100); }
+.calg-cell.sch-early, .calg-col.sch-early { background: var(--surface-2); }
+.calg-cell.sch-term, .calg-col.sch-term { background: var(--acc-100); }
+.calg-schbadge.sch-off { background: var(--sage-200); color: var(--sage-800); }
+.calg-schbadge.sch-exam, .calg-schbadge.sch-term { background: var(--acc-200); color: var(--acc-800); }
+.calg-schbadge.sch-early, .calg-schbadge.sch-event { background: var(--surface-2); color: rgba(32,30,29,.6); }
+
+/* right sidebar — selected day agenda */
+.cals { width: 344px; flex: none; background: var(--paper); border-left: 1px solid rgba(32,30,29,.08); padding: 30px 26px; display: flex; flex-direction: column; gap: 22px; }
+.cals-dow { font: 600 11px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--acc-700); margin: 0 0 12px; }
+.cals-date { font: 400 40px/1 var(--font-hero); letter-spacing: -.03em; margin: 0 0 8px; color: var(--ink); }
+.cals-summary { font: 400 13px/1.5 var(--font-ui); color: rgba(32,30,29,.55); margin: 0; }
+.cals-school { border-radius: 18px; padding: 14px 16px; }
+.cals-school-title { font: 600 12px/1.3 var(--font-ui); margin: 0 0 5px; color: var(--ink); }
+.cals-school-sub { font: 400 12px/1.5 var(--font-ui); opacity: .75; margin: 0; }
+.cals-list { flex: 1; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; }
+.cals-item { background: var(--surface); border-radius: 18px; padding: 15px 16px; border-left: 3px solid; cursor: pointer; }
+.cals-item:hover { box-shadow: var(--shadow-sm); }
+.cals-item-head { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+.cals-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+.cals-time { font: 600 11px/1 var(--font-ui); color: rgba(32,30,29,.5); }
+.cals-type { font: 600 10px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 5px 8px; margin-left: auto; }
+.cals-type.t-exam { background: var(--acc-200); color: var(--acc-800); }
+.cals-type.t-deadline { background: var(--surface-2); color: rgba(32,30,29,.6); }
+.cals-type.t-task { background: var(--sage-100); color: var(--sage-800); }
+.cals-title { font: 600 15px/1.35 var(--font-ui); margin: 0 0 5px; text-wrap: pretty; color: var(--ink); }
+.cals-meta { font: 400 12px/1.4 var(--font-ui); color: rgba(32,30,29,.5); margin: 0; }
+.cals-empty { border: 1px dashed rgba(32,30,29,.18); border-radius: 18px; padding: 20px 18px; }
+.cals-empty-title { font: 600 14px/1.4 var(--font-ui); margin: 0 0 6px; color: var(--ink); }
+.cals-empty-sub { font: 400 13px/1.55 var(--font-ui); color: rgba(32,30,29,.55); margin: 0 0 14px; }
+.cals-aeven { background: var(--sage-100); border-radius: 20px; padding: 16px 18px; display: flex; gap: 11px; align-items: flex-start; }
+.cals-aeven-orb { width: 24px; height: 24px; flex: none; border-radius: 999px; background: var(--sage-600); display: grid; place-items: center; color: #f5ead8; }
+.cals-aeven-line { font: 400 13px/1.55 var(--font-ui); color: rgba(32,30,29,.75); margin: 0; }
+
+@media (max-width: 1080px) {
+    .calg-shell { flex-direction: column; margin: -26px -44px -44px; }
+    .cals { width: auto; border-left: none; border-top: 1px solid rgba(32,30,29,.08); }
+}
+@media (max-width: 900px) {
+    .calg-shell { margin: -20px -20px -40px; }
+    .calg-period { font-size: 30px; }
+    .calg-header-right { width: 100%; margin-left: 0; }
+}
+
 /* notes */
 .o-note-list { display: flex; flex-direction: column; }
 .o-note-row { display: flex; align-items: baseline; gap: 16px; padding: 14px 8px; border-bottom: 1px solid rgba(32,30,29,0.1); cursor: pointer; }
