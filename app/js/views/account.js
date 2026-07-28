@@ -63,7 +63,7 @@ export function applyPrefs() {
   document.documentElement.dataset.motion = st.reduceMotion ? "reduced" : "";
   document.documentElement.dataset.text = st.largeText ? "large" : "";
   document.documentElement.dataset.density = st.density && st.density !== "cozy" ? st.density : "";
-  document.documentElement.dataset.nav = st.navPosition === "bottom" ? "bottom" : "";
+  document.documentElement.dataset.nav = (st.navPosition === "bottom" || st.navPosition === "orbit") ? st.navPosition : "";
   // Base font scale (85–125%). Combines multiplicatively with the fixed
   // "larger text" bump handled via [data-text=large].
   const scale = Math.max(85, Math.min(125, st.fontScale || 100));

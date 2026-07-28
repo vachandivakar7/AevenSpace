@@ -18,13 +18,13 @@ import courseDetail from "./views/courseDetail.js";
 import courseEdit from "./views/courseEdit.js";
 import learnView from "./views/learn.js";
 import quizView from "./views/quiz.js";
-import { SECTIONS, LEGACY_ROUTES, ROUTE_SECTION } from "./sections.js";
+import { SECTIONS, EXTRA_VIEWS, LEGACY_ROUTES, ROUTE_SECTION } from "./sections.js";
 
-// The 6 top-level sections drive the sidebar. Extra views (deep pages, account)
-// are reachable by hash only. Everything is keyed by id in VIEWS.
+// The 7 flat sections drive the rail. Extra views (deep pages, off-rail
+// screens like wellness/projects) are reachable by hash only.
 const VIEWS = {};
-[...SECTIONS, integrationsView, courseDetail, courseEdit, learnView, quizView].forEach((v) => (VIEWS[v.id] = v));
-const dashboard = SECTIONS[0]; // fallback view
+[...SECTIONS, ...EXTRA_VIEWS, integrationsView, courseDetail, courseEdit, learnView, quizView].forEach((v) => (VIEWS[v.id] = v));
+const homeView = SECTIONS[0]; // fallback view (Today)
 
 let currentCleanup = null;
 let demoMode = false;
@@ -45,11 +45,11 @@ function route() {
   }
   // Settings is a modal now, not a page — open it and keep the current view.
   // Profile lives inside settings as its own category.
-  if (seg0 === "settings") { openSettings(); location.replace("#/dashboard"); return; }
-  if (seg0 === "profile") { openSettings("profile"); location.replace("#/dashboard"); return; }
+  if (seg0 === "settings") { openSettings(); location.replace("#/today"); return; }
+  if (seg0 === "profile") { openSettings("profile"); location.replace("#/today"); return; }
 
-  const id = seg0 || "dashboard";
-  const view = VIEWS[id] || dashboard;
+  const id = seg0 || "today";
+  const view = VIEWS[id] || homeView;
   const sectionId = ROUTE_SECTION[id] || id;
   document.querySelectorAll(".sb-item").forEach((b) => b.classList.toggle("active", b.dataset.view === sectionId));
   const sectionView = VIEWS[sectionId] || view;
@@ -77,8 +77,8 @@ function route() {
   if (tc && tc._cleanup) currentCleanup = tc._cleanup;
   document.getElementById("shell").classList.remove("sb-open");
   document.getElementById("scrim").classList.remove("on");
-  // Floating Aeven bubble lives only on the dashboard/home.
-  if (view.id === "dashboard") mountAevenBubble(); else unmountAevenBubble();
+  // Floating Aeven bubble is superseded by Today's built-in Aeven rail.
+  unmountAevenBubble();
   updateCounts();
 }
 
@@ -90,13 +90,11 @@ function buildSidebar() {
   const nav = h("nav", { class: "sb-nav" });
   SECTIONS.forEach((v) => {
     const target = v.tabs ? `#/${v.id}/${v.tabs[0].id}` : `#/${v.id}`;
-    // Dashboard uses the green→orange brand mark; Aeven AI the Google 4-color
-    // version; everyone else a plain SVG glyph tinted by the section's tint.
+    // Aeven keeps its real 4-color AI logo in the rail (owner's call);
+    // every other section uses its Organic glyph at the design's 2.75 stroke.
     const ic = v.id === "aeven"
-      ? h("img", { src: "../../assets/aeven-logo-google.png", class: "sb-brand-mark", alt: "" })
-      : v.id === "dashboard"
-      ? h("img", { src: "../../assets/aeven-logo-greenorange.png", class: "sb-brand-mark", alt: "" })
-      : iconEl(v.icon, 20, 2.3);
+      ? h("img", { src: "../../assets/aeven-logo-google.png", class: "sb-aeven-mark", alt: "" })
+      : iconEl(v.icon, 20, 2.75);
     nav.append(h("button", {
       // data-tip drives the custom bubbly tooltip (see .sb-item[data-tip] CSS);
       // aria-label keeps it accessible without a native title double-tooltip.
@@ -125,8 +123,15 @@ function buildSidebar() {
     localStorage.setItem("aeven:sidebar", nowMin ? "min" : "open");
     collapseBtn.title = nowMin ? "Expand sidebar" : "Collapse sidebar";
   });
+  // The real Aeven home logo tops the dock (orbit mode) — clicks go home.
+  // In classic side-rail / bottom modes it's hidden by CSS and the collapse
+  // toggle shows instead.
+  const homeLogo = h("button", {
+    class: "sb-home", "aria-label": "AevenSpace home", title: "Home",
+    onClick: () => (location.hash = "#/dashboard"),
+  }, h("img", { src: "../../assets/aeven-logo-greenorange.png", alt: "", class: "sb-home-mark" }));
   sb.append(
-    h("div", { class: "sb-head" }, collapseBtn),
+    h("div", { class: "sb-head" }, homeLogo, collapseBtn),
     nav,
     h("div", { class: "sb-foot" }, userBtn));
 }

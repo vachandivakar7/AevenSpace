@@ -1,11 +1,12 @@
-/** Assignments — a clean, focused list: search, status filter, sort, and
- *  per-item actions (Aeven breakdown, edit, delete). No board/drag clutter. */
+/** Assignments — the Organic work screen (design S2): a lens rail on the
+ *  left (state lenses · courses · shortcuts), grouped work rows on the
+ *  right, a "one thing slipped" callout when something is overdue, and LMS
+ *  provenance badges on imported rows. The create/edit modal is shared
+ *  app-wide (Quick Add, Calendar, palette). */
 import { Assignments, Courses, todayStr } from "../store.js";
 import { h, icon, iconEl, openModal, closeModal, confirmModal, toast, toastUndo, seg, emptyState, pageHead, relDue, fmt, diffDots } from "../ui.js";
 import { breakdown } from "../ai.js";
 import { start, setTask } from "../timer.js";
-
-let filters = { q: "", course: "all", status: "open", sort: "due" };
 
 /* ── shared create/edit modal (also used by Quick Add & Calendar) ── */
 export function openAssignmentModal(existing = null, preset = {}, onSaved = null) {
@@ -102,103 +103,153 @@ function showBreakdown(a) {
   });
 }
 
-/* ── filtering ── */
-function filtered() {
-  let list = [...Assignments.list()];
-  const { q, course, status, sort } = filters;
-  if (q) list = list.filter((a) => a.title.toLowerCase().includes(q) || (Courses.get(a.courseId)?.name || "").toLowerCase().includes(q));
-  if (course !== "all") list = list.filter((a) => a.courseId === course);
-  if (status === "open") list = list.filter((a) => a.status !== "done");
-  else if (status !== "all") list = list.filter((a) => a.status === status);
-  const key = { due: (a) => (a.due || "9999") + (a.time || "99"), priority: (a) => ({ high: 0, med: 1, low: 2 }[a.priority]), title: (a) => a.title.toLowerCase(), created: (a) => -a.createdAt };
-  list.sort((x, y) => { const k = key[sort]; const a = k(x), b = k(y); return a < b ? -1 : a > b ? 1 : 0; });
-  return list;
+/* ── Organic lens state ── */
+let lens = { kind: "open", course: "" }; // kind: open | week | overdue | done
+
+/* provenance: where an assignment came from (LMS badge) */
+function sourceOf(a) {
+  if (a.source) return a.source;
+  const m = /imported from ([\w .]+)/i.exec(a.notes || "");
+  return m ? m[1].trim() : null;
 }
 
-/* ── row & card renderers ── */
-function courseTag(a) {
+function orRow(a, rerender) {
   const c = Courses.get(a.courseId);
-  return c ? h("span", { class: "tag" }, h("i", { class: "course-dot", style: `background:${c.color}` }), c.code) : null;
-}
-function dueTag(a) {
   const r = relDue(a.due, todayStr());
-  return h("span", { class: `tag ${a.status === "done" ? "" : r.tone}` }, r.label + (a.time ? ` · ${fmt.time12(a.time)}` : ""));
-}
-function rowEl(a, rerender) {
   const done = a.status === "done";
-  return h("div", { class: "row-item" + (done ? " done" : "") },
-    h("span", { class: `prio ${a.priority}` }),
-    h("button", { class: "checkbox" + (done ? " checked" : ""), "aria-label": "toggle", html: icon("check", 11, 3.4), onClick: () => { const wasDone = a.status === "done"; Assignments.toggle(a.id); if (!wasDone) toastUndo("Marked done", () => { Assignments.toggle(a.id); rerender(); }); rerender(); } }),
-    h("div", { class: "ri-body" },
-      h("div", { class: "ri-title" }, a.title),
-      h("div", { class: "ri-meta" }, courseTag(a), dueTag(a),
-        a.type === "exam" ? h("span", { class: "tag urgent" }, "Exam") : a.type === "project" ? h("span", { class: "tag" }, "Project") : a.type === "deadline" ? h("span", { class: "tag" }, "Deadline") : null,
-        // work-effort meta only for things you actually work on (not deadlines)
-        a.type !== "deadline" ? h("span", { class: "tag" }, fmt.mins(a.duration)) : null,
-        a.type !== "deadline" ? diffDots(a.difficulty) : null,
-        a.status === "doing" ? h("span", { class: "tag warn" }, "In progress") : null)),
-    h("div", { class: "ri-actions" },
-      // deadlines have no work to break down — hide the Aeven breakdown action
-      a.type !== "deadline" ? h("button", { class: "mini-btn", title: "Aeven breakdown", html: icon("spark", 14), onClick: () => showBreakdown(a) }) : null,
-      h("button", { class: "mini-btn", title: "Edit", html: icon("edit", 14), onClick: () => openAssignmentModal(a) }),
-      h("button", { class: "mini-btn danger", title: "Delete", html: icon("trash", 14), onClick: async () => { if (await confirmModal("Delete assignment?", `“${a.title}” will be removed permanently.`)) { const snap = { ...a }; Assignments.remove(a.id); toastUndo("Assignment deleted", () => { Assignments.restore(snap); rerender(); }); rerender(); } } })));
+  const src = sourceOf(a);
+  const check = h("button", { class: "or-check", "aria-label": "Toggle done", html: icon("check", 12, 3.5) });
+  check.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const wasDone = a.status === "done";
+    Assignments.toggle(a.id);
+    if (!wasDone) toastUndo("Marked done", () => { Assignments.toggle(a.id); rerender(); });
+    rerender();
+  });
+  const meta = [];
+  if (c) meta.push(c.name);
+  if (a.type === "exam") meta.push("Exam");
+  if (a.type !== "deadline" && a.duration) meta.push(fmt.mins(a.duration));
+  const tagClass = done ? "t-neutral" : r.tone === "urgent" ? "t-acc" : r.tone === "warn" ? "t-sage" : "t-neutral";
+  return h("div", { class: "o-row" + (done ? " done" : ""), onClick: () => openAssignmentModal(a, {}, rerender) },
+    check,
+    h("div", { class: "or-body" },
+      h("p", { class: "or-title" }, a.title),
+      h("p", { class: "or-meta" },
+        meta.join(" · "),
+        src ? h("span", { class: "or-src" }, iconEl("oGrid", 10, 3), `from ${src}`) : null,
+        a.type !== "deadline" && !done ? diffDots(a.difficulty) : null)),
+    h("span", { class: `o-tag ${tagClass} or-due` }, r.label),
+    h("div", { class: "or-acts" },
+      a.type !== "deadline" ? h("button", { class: "o-mini", title: "Aeven breakdown", html: icon("spark", 14), onClick: (e) => { e.stopPropagation(); showBreakdown(a); } }) : null,
+      h("button", { class: "o-mini", title: "Delete", html: icon("trash", 14), onClick: async (e) => {
+        e.stopPropagation();
+        if (await confirmModal("Delete assignment?", `“${a.title}” will be removed permanently.`)) {
+          const snap = { ...a }; Assignments.remove(a.id);
+          toastUndo("Assignment deleted", () => { Assignments.restore(snap); rerender(); });
+          rerender();
+        }
+      } })));
 }
 
-/* ── view ── */
+/* group open work by when it lands */
+function groups(list) {
+  const t = todayStr();
+  const in7 = new Date(new Date(t + "T00:00:00").getTime() + 7 * 86400000).toISOString().slice(0, 10);
+  const g = { overdue: [], today: [], week: [], later: [], nodate: [] };
+  list.forEach((a) => {
+    if (!a.due) g.nodate.push(a);
+    else if (a.due < t) g.overdue.push(a);
+    else if (a.due === t) g.today.push(a);
+    else if (a.due <= in7) g.week.push(a);
+    else g.later.push(a);
+  });
+  const byDue = (x, y) => (x.due || "9999").localeCompare(y.due || "9999");
+  Object.values(g).forEach((arr) => arr.sort(byDue));
+  return g;
+}
+
 export default {
-  id: "assignments", title: "Assignments", icon: "checkSquare",
+  id: "assignments", title: "Assignments", icon: "oCheck",
   render(el) {
     const rerender = () => this.render(el);
-
-    const search = h("input", { class: "input asg-search", placeholder: "Search assignments…", value: filters.q });
-    search.addEventListener("input", () => { filters.q = search.value.toLowerCase(); redrawBody(); });
-
-    const courseSel = h("select", { class: "select asg-select" },
-      h("option", { value: "all" }, "All courses"),
-      Courses.list().map((c) => h("option", { value: c.id, selected: filters.course === c.id }, c.code)));
-    courseSel.addEventListener("change", () => { filters.course = courseSel.value; redrawBody(); });
-
-    const sortSel = h("select", { class: "select asg-select" },
-      [["due", "Due date"], ["title", "Title"], ["created", "Newest"]].map(([v, l]) => h("option", { value: v, selected: filters.sort === v }, `Sort · ${l}`)));
-    sortSel.addEventListener("change", () => { filters.sort = sortSel.value; redrawBody(); });
-
-    const body = h("div", { class: "asg-body" });
-    const redrawBody = () => {
-      const items = filtered();
-      body.innerHTML = "";
-      if (!items.length) {
-        body.append(emptyState("list", "Nothing here", filters.q || filters.course !== "all" ? "No assignments match these filters." : "Add your first assignment and Aeven will help you plan it.", { label: "New assignment", onClick: () => openAssignmentModal(null, {}, rerender) }));
-        return;
-      }
-      const stack = h("div", { class: "stack" });
-      items.forEach((a) => stack.append(rowEl(a, redrawBody)));
-      body.append(stack);
-    };
-
-    // premium at-a-glance summary strip
-    const all = Assignments.list();
-    const open = Assignments.open().length;
-    const overdue = Assignments.overdue().length;
-    const dueSoon = Assignments.dueWithin(3).length;
-    const doneCount = all.length - open;
-    const statChip = (label, value, tone) =>
-      h("div", { class: "asg-stat" + (tone ? ` ${tone}` : "") },
-        h("b", null, String(value)), h("span", null, label));
-
     el.innerHTML = "";
-    el.append(
-      pageHead("Work", "Assignments", `${open} open · ${all.length} total`, [
-        h("button", { class: "btn primary", onClick: () => openAssignmentModal(null, {}, rerender) }, iconEl("plus", 15), "New assignment"),
-      ]),
-      h("div", { class: "asg-stats" },
-        statChip("Open", open),
-        statChip("Due in 3 days", dueSoon, dueSoon ? "warn" : ""),
-        statChip("Overdue", overdue, overdue ? "urgent" : ""),
-        statChip("Completed", doneCount, "ok")),
-      h("div", { class: "asg-toolbar" },
-        h("div", { class: "asg-filters" }, search, courseSel, sortSel),
-        seg([{ label: "Open", value: "open" }, { label: "Done", value: "done" }, { label: "All", value: "all" }], filters.status, (v) => { filters.status = v; redrawBody(); })),
-      body);
-    redrawBody();
+
+    const all = Assignments.list();
+    const open = all.filter((a) => a.status !== "done");
+    const done = all.filter((a) => a.status === "done");
+    const overdue = Assignments.overdue();
+    const weekCount = open.filter((a) => a.due && a.due >= todayStr() && relDue(a.due, todayStr()).label !== "No date" && (new Date(a.due) - new Date(todayStr())) / 86400000 <= 7).length;
+
+    /* what the current lens shows */
+    let list = lens.kind === "done" ? done
+      : lens.kind === "overdue" ? overdue
+      : lens.kind === "week" ? open.filter((a) => a.due && (new Date(a.due) - new Date(todayStr())) / 86400000 <= 7)
+      : open;
+    if (lens.course) list = list.filter((a) => a.courseId === lens.course);
+
+    const lensBtn = (kind, label, count) =>
+      h("button", { class: "o-lens-item" + (lens.kind === kind && !lens.course ? " on" : ""), onClick: () => { lens = { kind, course: "" }; rerender(); } },
+        label, h("span", { class: "n" }, String(count)));
+
+    const rail = h("div", { class: "o-lens-rail" },
+      h("div", { class: "o-lens-group" },
+        h("span", { class: "lg-label" }, "Lens"),
+        lensBtn("open", "All open", open.length),
+        lensBtn("week", "This week", weekCount),
+        lensBtn("overdue", "Slipped", overdue.length),
+        lensBtn("done", "Done", done.length)),
+      h("div", { class: "o-lens-group" },
+        h("span", { class: "lg-label" }, "Courses"),
+        Courses.list().map((c) => {
+          const n = open.filter((a) => a.courseId === c.id).length;
+          return h("button", { class: "o-lens-item" + (lens.course === c.id ? " on" : ""), onClick: () => { lens = { kind: "open", course: c.id }; rerender(); } },
+            c.name, h("span", { class: "n" }, String(n)));
+        })),
+      h("div", { class: "o-lens-group" },
+        h("span", { class: "lg-label" }, "Shortcuts"),
+        h("button", { class: "o-lens-item", onClick: () => openAssignmentModal(null, {}, rerender) }, "＋ New assignment"),
+        h("button", { class: "o-lens-item", onClick: () => (location.hash = "#/integrations") }, "Import from your LMS")));
+
+    /* main column */
+    const main = h("div", null);
+    main.append(
+      h("p", { class: "o-eyebrow" }, `${open.length} open · ${done.length} finished`),
+      h("h1", { class: "o-display", style: "font-size:44px" }, "Your work"),
+      h("p", { class: "o-lede", style: "margin-bottom:26px" }, "Everything, in the order it lands. Imported work carries its source."));
+
+    if (overdue.length && lens.kind !== "done") {
+      const worst = overdue[0];
+      main.append(h("div", { class: "o-slipped" },
+        h("span", { class: "sl-kicker" }, "One thing slipped"),
+        h("p", null, `“${worst.title}” was due ${fmt.date(worst.due)}. Twenty minutes on it today beats an apology tomorrow — `,
+          h("a", { href: "#", onClick: (e) => { e.preventDefault(); showBreakdown(worst); } }, "let Aeven break it down"), ".")));
+    }
+
+    if (!list.length) {
+      main.append(emptyState("check", lens.kind === "done" ? "Nothing finished yet" : "Clear",
+        lens.kind === "done" ? "Finished work lands here." : "No work under this lens. Add something or import from your LMS.",
+        { label: "New assignment", onClick: () => openAssignmentModal(null, {}, rerender) }));
+    } else if (lens.kind === "done") {
+      main.append(h("div", { class: "o-work-rows" }, list.slice(0, 30).map((a) => orRow(a, rerender))));
+    } else {
+      const g = groups(list);
+      const section = (label, sub, items) => items.length
+        ? h("div", { class: "o-work-group" },
+            h("h3", { class: "o-work-label" }, label),
+            sub ? h("p", { class: "o-work-sub" }, sub) : null,
+            h("div", { class: "o-work-rows" }, items.map((a) => orRow(a, rerender))))
+        : null;
+      // native append() stringifies null — keep only real sections
+      main.append(...[
+        section("Slipped", "Past due — do these first.", g.overdue),
+        section("Today", null, g.today),
+        section("This week", null, g.week),
+        section("Rest of the term", null, g.later),
+        section("No date", "Give these a date and they'll join the day.", g.nodate),
+      ].filter(Boolean));
+    }
+
+    el.append(h("div", { class: "o-lens" }, rail, main));
   },
 };

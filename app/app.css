@@ -344,6 +344,13 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
    would misalign its left edge against the other icons' column — scale
    the artwork up visually via transform instead, which doesn't touch layout). */
 .sb-brand-mark { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; position: relative; z-index: 1; transform: scale(1.35); }
+/* Dashboard/Aeven carry BOTH a brand-mark image and an orbit glyph; classic
+   (non-orbit) modes show the brand mark, so hide the glyph there. Orbit mode
+   flips this (see the orbit block: .sb-brand-mark hidden, .sb-glyph shown). */
+.sb-item:has(.sb-brand-mark) .sb-glyph { display: none; }
+/* home logo button only appears in the orbit dock; classic modes use the
+   collapse toggle in the head instead */
+.sb-home { display: none; }
 .sb-item:hover { background: color-mix(in srgb, var(--acc) 9%, transparent); color: var(--ink); }
 .sb-item.active { background: var(--acc-glow); color: var(--ink); font-weight: 700; }
 
@@ -626,6 +633,127 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
 .sec-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.9rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--border); }
 .sec-link { font-size: 0.78rem; font-weight: 600; color: var(--acc-deep); transition: color var(--transition); }
 .sec-link:hover { color: var(--ink); }
+.sec-side { display: flex; align-items: center; gap: 0.6rem; }
+
+/* ══════════════════════════════════════════════
+   DASHBOARD — engineered "workspace" (Linear/Vercel density, warm base)
+   Per-KPI tint tokens so sparklines read distinctly without leaving palette.
+══════════════════════════════════════════════ */
+:root {
+    --k-acc: var(--acc-deep); --k-acc-glow: var(--acc-glow);
+    --k-green: #5B8A2E; --k-green-glow: rgba(91,138,46,0.14);
+    --k-blue: #3E7CA8;  --k-blue-glow: rgba(62,124,168,0.14);
+    --k-amber: #CE8A24; --k-amber-glow: rgba(206,138,36,0.15);
+    --k-slate: var(--slate-light); --k-slate-glow: rgba(120,120,110,0.10);
+}
+/* small monospace utility tags used across the dashboard chrome */
+.mono-tag { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.03em; text-transform: uppercase;
+    color: var(--slate); background: color-mix(in srgb, var(--paper-2) 60%, transparent);
+    border: 1px solid var(--border); border-radius: 6px; padding: 0.12rem 0.42rem; white-space: nowrap; }
+.mono-tag.dim { color: var(--slate-light); background: none; border-color: transparent; padding-left: 0; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc-deep); position: relative; flex: none; }
+.live-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--acc-deep); opacity: 0.5; animation: livePulse 2.2s ease-out infinite; }
+@keyframes livePulse { 0% { transform: scale(0.6); opacity: 0.6; } 100% { transform: scale(1.7); opacity: 0; } }
+
+/* header */
+.dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+.dh-eyebrow { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.68rem;
+    letter-spacing: 0.13em; color: var(--slate-light); text-transform: uppercase; margin-bottom: 0.4rem; }
+.dh-eyebrow .dh-sep { opacity: 0.5; }
+.dh-eyebrow .dh-clock { color: var(--slate); }
+.dh-title { font-family: var(--font-hero); font-size: clamp(1.7rem, 3.4vw, 2.3rem); color: var(--ink); line-height: 1.05; }
+.dh-actions { display: flex; align-items: center; gap: 0.55rem; }
+.btn.ghost.mono kbd { font-family: var(--font-mono); font-size: 0.62rem; padding: 0.08rem 0.32rem; border-radius: 5px;
+    background: var(--paper-2); border: 1px solid var(--border); color: var(--slate); margin-left: 0.15rem; }
+
+/* KPI rail */
+.kpi-rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem; }
+.kpi-cell { background: var(--surface-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-sm);
+    padding: 0.8rem 0.9rem 0.7rem; display: flex; flex-direction: column; gap: 0.35rem;
+    position: relative; overflow: hidden; transition: border-color var(--transition), transform 0.18s var(--ease-out); }
+.kpi-cell:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.kpi-label { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.11em; color: var(--slate-light); }
+.kpi-delta { display: inline-flex; align-items: center; gap: 0.15rem; font-family: var(--font-mono); font-size: 0.62rem; font-weight: 700; }
+.kpi-delta.up { color: #4E8A2E; } .kpi-delta.down { color: #C0603C; } .kpi-delta.flat { color: var(--slate-light); }
+.kpi-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; }
+.kpi-num { font-family: var(--font-hero); font-size: 2rem; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
+.spark { display: block; width: 96px; height: 30px; opacity: 0.9; }
+.spark svg { display: block; width: 100%; height: 100%; }
+
+/* main 3-region grid (2fr queue/rhythm · 1fr momentum/courses/activity) */
+.dash-grid-3 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 0.85rem; align-items: start; }
+
+/* up-next queue */
+.q-list { display: flex; flex-direction: column; }
+.q-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0; border-bottom: 1px dashed var(--border); }
+.q-row:last-child { border-bottom: 0; }
+.q-idx { font-family: var(--font-mono); font-size: 0.66rem; color: var(--slate-light); width: 1.4rem; flex: none; }
+.q-row .prio { width: 3px; height: 26px; border-radius: 3px; flex: none; }
+.q-body { flex: 1; min-width: 0; }
+.q-title { font-size: 0.9rem; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-meta { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.15rem; }
+.chip-c, .chip-m { font-family: var(--font-mono); font-size: 0.62rem; color: var(--slate); display: inline-flex; align-items: center; gap: 0.28rem; }
+.chip-c { padding: 0.05rem 0.4rem; border: 1px solid var(--border); border-radius: 5px; }
+.q-due { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; color: var(--slate); flex: none; }
+.q-due.urgent { color: #C0603C; } .q-due.warn { color: #B27E1A; }
+
+/* momentum */
+.momentum-card { display: flex; flex-direction: column; align-items: stretch; }
+.momentum-note { font-size: 0.78rem; color: var(--slate); text-align: center; margin-top: 0.7rem; font-family: var(--font-serif); }
+
+/* course data rows */
+.dcr-list { display: flex; flex-direction: column; }
+.dcr-row { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.55rem 0.2rem; border-bottom: 1px solid var(--border); text-align: left; transition: padding-left 0.16s var(--ease-out); }
+.dcr-row:last-child { border-bottom: 0; }
+.dcr-row:hover { padding-left: 0.45rem; }
+.dcr-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dcr-name { flex: 1; min-width: 0; font-size: 0.85rem; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcr-meter { width: 54px; height: 4px; border-radius: 3px; background: var(--paper-2); overflow: hidden; flex: none; }
+.dcr-meter i { display: block; height: 100%; border-radius: 3px; }
+.dcr-meter.empty { opacity: 0.4; }
+.dcr-grade { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; min-width: 2.2rem; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+
+/* activity feed */
+.feed { display: flex; flex-direction: column; gap: 0.15rem; }
+.feed-row { display: flex; align-items: center; gap: 0.55rem; padding: 0.4rem 0; }
+.feed-ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: none; color: var(--slate); background: var(--paper-2); }
+.feed-ico.done { color: #4E8A2E; background: rgba(91,138,46,0.13); }
+.feed-ico.focus { color: #3E7CA8; background: rgba(62,124,168,0.13); }
+.feed-ico.checkin { color: #C0603C; background: rgba(192,96,60,0.13); }
+.feed-text { flex: 1; min-width: 0; font-size: 0.82rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feed-time { font-family: var(--font-mono); font-size: 0.64rem; color: var(--slate-light); flex: none; }
+
+/* ── engineered metric bar (Courses, and reusable elsewhere) ── */
+.metric-bar { display: flex; align-items: stretch; gap: 0; background: var(--surface-glass);
+    border: 1px solid var(--border-glass); border-radius: var(--radius); overflow: hidden;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.metric { flex: 1; padding: 0.9rem 1.15rem; display: flex; flex-direction: column; gap: 0.15rem;
+    border-right: 1px solid var(--border); min-width: 0; }
+.metric-label { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.11em; color: var(--slate-light); white-space: nowrap; }
+.metric-val { font-family: var(--font-hero); font-size: 1.65rem; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+.metric-sub { font-size: 0.68rem; color: var(--slate); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-note { display: flex; align-items: center; padding: 0 1.15rem; font-family: var(--font-mono); font-size: 0.62rem;
+    color: var(--slate-light); border-right: 0; max-width: 180px; text-align: right; }
+/* tone-coded metric cells (warn/urgent/ok) — a thin top accent + tinted number */
+.metric.m-warn { box-shadow: inset 0 3px 0 #CE8A24; } .metric.m-warn .metric-val { color: #B27E1A; }
+.metric.m-urgent { box-shadow: inset 0 3px 0 #C0603C; } .metric.m-urgent .metric-val { color: #C0603C; }
+.metric.m-ok { box-shadow: inset 0 3px 0 #5B8A2E; } .metric.m-ok .metric-val { color: #4E8A2E; }
+@media (max-width: 820px) {
+    .metric-bar { flex-wrap: wrap; }
+    .metric { flex: 1 0 44%; border-bottom: 1px solid var(--border); }
+    .metric-note { display: none; }
+}
+
+@media (max-width: 1080px) {
+    .dash-grid-3 { grid-template-columns: 1fr; }
+    .kpi-rail { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+    .kpi-rail { grid-template-columns: 1fr 1fr; }
+    .kpi-num { font-size: 1.6rem; }
+    .spark { width: 64px; }
+}
 
 /* ══════════════════════════════════════════════
    COMPONENTS
@@ -1501,8 +1629,24 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent; color: transparent;
 }
+/* mono status line under the greeting — reads like a connected AI product */
+.aeven-greet-sub { display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin-top: 0.7rem;
+    font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--slate-light); }
+.aeven-greet-sub .gs-sep { opacity: 0.5; }
+/* capability chip grid — tappable starters that fill + send the composer */
+.aeven-starters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-top: 1.5rem; text-align: left; }
+.starter-chip { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0.85rem; border-radius: var(--radius-sm);
+    background: var(--surface-glass); border: 1px solid var(--border-glass); cursor: pointer;
+    transition: border-color var(--transition), transform 0.16s var(--ease-out), background var(--transition); }
+.starter-chip:hover { border-color: var(--acc-glow-strong); transform: translateY(-2px);
+    background: color-mix(in srgb, var(--acc) 6%, var(--surface-glass)); }
+.starter-ico { width: 30px; height: 30px; border-radius: 9px; flex: none; display: grid; place-items: center;
+    color: var(--acc-deep); background: var(--acc-glow); }
+.starter-label { font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+@media (max-width: 560px) { .aeven-starters { grid-template-columns: 1fr; } }
+
 .aeven-main.is-empty { justify-content: center; }
-.aeven-main.is-empty .aeven-greeting { display: block; }
+.aeven-main.is-empty .aeven-greeting { display: block; max-width: 560px; }
 .aeven-main.is-empty .chat-scroll { display: none; }
 .aeven-main.is-empty .chat-input-wrap { flex: none; max-width: 640px; width: 100%; margin: 0 auto; }
 .chat-scroll { flex: 1; overflow-y: auto; padding: 0.6rem 1.6rem 0.8rem; display: flex; flex-direction: column; gap: 1.3rem; }
@@ -2085,22 +2229,171 @@ body.focus-mode #view { padding-top: 3rem; }
 :root[data-nav="bottom"] .page-grass { display: none; } /* the bar sits where grass would */
 /* focus mode hides the dock too (rule below targets #sidebar generally) */
 
+/* ══════════════════════════════════════════════
+   ORBIT NAV MODE  (Settings → Appearance → Navigation → Orbit dock) — DEFAULT
+   A floating glass "dock" detached from the left edge. The seven sections sit
+   in a column along a subtle orbital arc, each with its own custom celestial
+   glyph; the active section is the lit planet, glowing in its own --tint. The
+   sun mark anchors the top, the profile avatar the bottom. Reuses .sb-item so
+   routing / tooltips / counts / the profile menu all keep working. Desktop
+   only — under 860px the mobile drawer rules below take over.
+══════════════════════════════════════════════ */
+/* the dock floats, vertically centered, off the left edge */
+:root[data-nav="orbit"] #sidebar,
+:root[data-nav="orbit"] #shell.sb-min #sidebar {
+    position: fixed; left: 16px; top: 50%; transform: translateY(-50%);
+    bottom: auto; right: auto; z-index: 60;
+    width: 76px; height: auto; max-height: calc(100vh - 32px);
+    flex-direction: column; align-items: center;
+    padding: 14px 12px;
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+    backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    border: 1px solid var(--border-glass, var(--border)); border-radius: 40px;
+    box-shadow: 0 22px 48px -20px rgba(52,46,32,0.42), 0 2px 8px rgba(52,46,32,0.08), inset 0 1px 0 rgba(255,255,255,0.4);
+    overflow: visible;
+}
+/* the sun mark tops the dock (replaces the collapse header). The collapse
+   toggle makes no sense on a floating dock, so hide it and show a sun instead. */
+:root[data-nav="orbit"] .sb-head { padding: 2px 0 10px; justify-content: center; }
+:root[data-nav="orbit"] .sb-collapse { display: none; }
+/* real Aeven home logo tops the dock (classic modes hide it — see base rule) */
+:root[data-nav="orbit"] .sb-home {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 13px; cursor: pointer;
+    background: color-mix(in srgb, var(--surface) 50%, transparent);
+    border: 1px solid var(--border-glass, var(--border));
+    box-shadow: 0 4px 12px -4px rgba(52,46,32,0.25); transition: transform 0.18s var(--ease-spring);
+}
+:root[data-nav="orbit"] .sb-home:hover { transform: scale(1.06) rotate(-4deg); }
+:root[data-nav="orbit"] .sb-home-mark { width: 26px; height: 26px; object-fit: contain; }
+/* nav is a centered column with a faint orbit line running through it */
+:root[data-nav="orbit"] #shell .sb-nav,
+:root[data-nav="orbit"] #shell.sb-min .sb-nav {
+    flex: 0 0 auto; flex-direction: column; align-items: center;
+    padding: 4px 0; gap: 6px; overflow: visible; justify-content: center;
+    position: relative;
+}
+:root[data-nav="orbit"] .sb-nav::before {
+    content: ""; position: absolute; left: 50%; top: 8px; bottom: 8px; width: 2px;
+    transform: translateX(-50%); border-radius: 2px;
+    background: linear-gradient(var(--border-strong), transparent 14% 86%, var(--border-strong));
+    opacity: 0.45;
+}
+/* each item is a 50px rounded square; alternating items nudge outward to trace
+   a gentle orbital arc (not a dead-straight rail) */
+:root[data-nav="orbit"] #shell .sb-item,
+:root[data-nav="orbit"] #shell.sb-min .sb-item {
+    flex: 0 0 auto; width: 50px; height: 50px; max-width: none; margin: 0;
+    padding: 0; border-radius: 16px;
+    flex-direction: column; gap: 0; justify-content: center; align-items: center;
+    background: none;
+    transition: transform 0.2s var(--ease-spring), background 0.18s, color 0.18s;
+}
+:root[data-nav="orbit"] #shell .sb-item:nth-child(odd) { transform: translateX(5px); }
+:root[data-nav="orbit"] #shell .sb-item:hover { transform: translateX(0) scale(1.08); background: color-mix(in srgb, var(--tint, var(--acc)) 12%, transparent); }
+:root[data-nav="orbit"] .sb-item svg { width: 24px; height: 24px; position: relative; z-index: 2; }
+/* orbit mode: custom SVG glyphs everywhere EXCEPT Dashboard + Aeven, which
+   show their real brand marks (home logo / Aeven-AI logo) per the owner's ask. */
+:root[data-nav="orbit"] .sb-glyph { display: inline-flex; }
+:root[data-nav="orbit"] .sb-item:has(.sb-brand-mark) .sb-glyph { display: none; }
+:root[data-nav="orbit"] .sb-brand-mark { display: inline-flex; width: 24px; height: 24px; transform: scale(1.25); }
+/* resting icons are neutral; hover lifts them toward the section tint */
+:root[data-nav="orbit"] .sb-item svg { color: var(--slate); transition: color 0.18s, transform 0.22s var(--ease-spring); }
+:root[data-nav="orbit"] .sb-item:hover svg { color: color-mix(in srgb, var(--tint, var(--acc)) 80%, var(--ink)); transform: none; }
+/* ACTIVE = the lit planet: solid tint fill, white glyph, soft outer glow, and
+   a little orbit dot to its left. Selectors include #shell / #shell.sb-min so
+   they out-specify the collapsed rail's active-marker rules (app boots with
+   the sb-min class on #shell regardless of nav mode). */
+:root[data-nav="orbit"] #shell .sb-item.active,
+:root[data-nav="orbit"] #shell.sb-min .sb-item.active {
+    background: var(--tint, var(--acc)); color: #fff; font-weight: 700;
+    box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--tint, var(--acc)) 65%, transparent), inset 0 1px 0 rgba(255,255,255,0.35);
+}
+:root[data-nav="orbit"] #shell .sb-item.active svg { color: #fff; }
+:root[data-nav="orbit"] #shell .sb-item.active::before,
+:root[data-nav="orbit"] #shell.sb-min .sb-item.active::before {
+    content: ""; left: -13px; top: 50%; bottom: auto; right: auto;
+    width: 6px; height: 6px; border-radius: 50%; transform: translateY(-50%);
+    background: var(--tint, var(--acc));
+    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--tint, var(--acc)) 55%, transparent);
+}
+/* Aeven active override from classic mode would force accent-deep — cancel it
+   so Aeven lights up in its own blue tint like every other planet */
+:root[data-nav="orbit"] #shell .sb-item[data-view="aeven"].active { background: var(--tint); color: #fff; }
+:root[data-nav="orbit"] #shell .sb-item[data-view="aeven"].active::before { background: var(--tint); }
+/* labels hidden (dock is icon-only); names show via the hover bubble */
+:root[data-nav="orbit"] .sb-label { display: none; }
+/* count badge → small dot in the corner of the icon */
+:root[data-nav="orbit"] .sb-count {
+    position: absolute; top: 3px; right: 3px; left: auto; margin: 0; transform: none;
+    min-width: 16px; text-align: center; font-size: 0.6rem; line-height: 1.3;
+}
+/* frosted hover bubble to the RIGHT of each icon (labels are hidden). Include
+   #shell.sb-min so it out-specifies the collapsed rail's own tooltip rules. */
+:root[data-nav="orbit"] #shell .sb-item[data-tip]::after,
+:root[data-nav="orbit"] #shell.sb-min .sb-item[data-tip]::after {
+    content: attr(data-tip); position: absolute; left: calc(100% + 14px); right: auto;
+    top: 50%; bottom: auto; transform: translateY(-50%) translateX(-6px) scale(0.92);
+    transform-origin: left center; white-space: nowrap;
+    padding: 0.42rem 0.85rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; color: var(--ink);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+    backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    border: 1px solid var(--border-glass, var(--border)); box-shadow: 0 6px 20px rgba(30,40,20,0.16);
+    opacity: 0; pointer-events: none; z-index: 90;
+    transition: opacity 0.18s var(--ease-out), transform 0.24s var(--ease-spring);
+}
+:root[data-nav="orbit"] #shell .sb-item[data-tip]::before,
+:root[data-nav="orbit"] #shell.sb-min .sb-item[data-tip]::before { display: none; }
+:root[data-nav="orbit"] #shell .sb-item:hover[data-tip]::after,
+:root[data-nav="orbit"] #shell.sb-min .sb-item:hover[data-tip]::after {
+    opacity: 1; transform: translateY(-50%) translateX(0) scale(1);
+}
+/* footer becomes the avatar puck at the bottom of the dock */
+:root[data-nav="orbit"] .sb-foot { border-top: none; padding: 10px 0 2px; }
+:root[data-nav="orbit"] .sb-user { justify-content: center; padding: 0; width: auto; }
+:root[data-nav="orbit"] .sb-user:hover { background: none; }
+:root[data-nav="orbit"] .sb-user .avatar { width: 42px; height: 42px; border: 2px solid var(--border-glass, var(--border)); }
+:root[data-nav="orbit"] .sb-user-meta { display: none; }
+/* main column gains left breathing room so content clears the floating dock */
+:root[data-nav="orbit"] #main { padding-left: 92px; }
+:root[data-nav="orbit"] #topbar { padding-left: 1.4rem; }
+
 @media (max-width: 860px) {
     /* On phones, always use the left drawer — even in "bottom bar" mode — so a
        7-item bar never crams the small screen. This resets the bottom-nav rules. */
     :root[data-nav="bottom"] #sidebar,
-    #sidebar { position: fixed; left: 0; top: 0; bottom: 0; right: auto; transform: translateX(-102%); box-shadow: var(--shadow-lg); width: var(--sidebar-w) !important; height: 100% !important; flex-direction: column !important; background: var(--surface); border-top: none; border-right: 1px solid var(--border); padding: 0; }
+    :root[data-nav="orbit"] #sidebar,
+    #sidebar { position: fixed; left: 0; top: 0; bottom: 0; right: auto; transform: translateX(-102%); box-shadow: var(--shadow-lg); width: var(--sidebar-w) !important; height: 100% !important; max-height: none !important; flex-direction: column !important; align-items: stretch !important; background: var(--surface); border: none; border-right: 1px solid var(--border); border-radius: 0 !important; padding: 0; }
     :root[data-nav="bottom"] .sb-head,
-    :root[data-nav="bottom"] .sb-foot { display: flex; }
-    :root[data-nav="bottom"] .sb-nav { flex-direction: column; padding: 1.6rem 0.6rem 0.8rem; gap: 0; overflow-y: auto; justify-content: flex-start; }
-    :root[data-nav="bottom"] .sb-item { flex: none; width: 100%; height: auto; flex-direction: row; gap: 0.7rem; max-width: none; margin-bottom: 5px; text-align: left; align-items: center; border-radius: var(--radius-sm); padding: 0.6rem 0.65rem; }
-    :root[data-nav="bottom"] .sb-item svg, :root[data-nav="bottom"] .sb-item .sb-brand-mark { width: 20px; height: 20px; }
-    :root[data-nav="bottom"] .sb-item:hover { transform: none; }
-    :root[data-nav="bottom"] .sb-label { display: inline; }
+    :root[data-nav="orbit"] .sb-head,
+    :root[data-nav="bottom"] .sb-foot,
+    :root[data-nav="orbit"] .sb-foot { display: flex; }
+    :root[data-nav="orbit"] .sb-collapse { display: flex; }
+    :root[data-nav="orbit"] .sb-head::before { display: none; } /* drop the dock sun in the drawer */
+    :root[data-nav="bottom"] .sb-nav,
+    :root[data-nav="orbit"] #shell .sb-nav { flex-direction: column; align-items: stretch; padding: 1.6rem 0.6rem 0.8rem; gap: 0; overflow-y: auto; justify-content: flex-start; }
+    :root[data-nav="orbit"] .sb-nav::before { display: none; } /* no orbit line in the drawer */
+    :root[data-nav="bottom"] .sb-item,
+    :root[data-nav="orbit"] #shell .sb-item { flex: none; width: 100%; height: auto; flex-direction: row; gap: 0.7rem; max-width: none; margin-bottom: 5px; text-align: left; align-items: center; border-radius: var(--radius-sm); padding: 0.6rem 0.65rem; background: none; }
+    :root[data-nav="orbit"] #shell .sb-item:nth-child(odd) { transform: none; }
+    :root[data-nav="bottom"] .sb-item svg, :root[data-nav="bottom"] .sb-item .sb-brand-mark,
+    :root[data-nav="orbit"] .sb-item svg { width: 20px; height: 20px; }
+    :root[data-nav="bottom"] .sb-item:hover,
+    :root[data-nav="orbit"] #shell .sb-item:hover { transform: none; }
+    :root[data-nav="bottom"] .sb-label,
+    :root[data-nav="orbit"] .sb-label { display: inline; }
     :root[data-nav="bottom"] .sb-item.active::before { top: 6px; bottom: 6px; left: 0; right: auto; transform: none; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
-    :root[data-nav="bottom"] .sb-item[data-tip]::after { display: none; }
-    :root[data-nav="bottom"] .sb-count { position: static; margin: 0 0 0 auto; transform: none; }
-    :root[data-nav="bottom"] .sb-user-meta { display: block; }
+    :root[data-nav="orbit"] .sb-item.active { background: color-mix(in srgb, var(--tint, var(--acc)) 16%, transparent); color: var(--ink); box-shadow: none; }
+    :root[data-nav="orbit"] .sb-item.active svg { color: var(--tint); }
+    :root[data-nav="orbit"] .sb-item.active::before { content: ""; top: 6px; bottom: 6px; left: 0; right: auto; transform: none; width: 3px; height: auto; border-radius: 0 3px 3px 0; background: var(--tint); box-shadow: none; }
+    :root[data-nav="bottom"] .sb-item[data-tip]::after,
+    :root[data-nav="orbit"] .sb-item[data-tip]::after { display: none; }
+    :root[data-nav="bottom"] .sb-count,
+    :root[data-nav="orbit"] .sb-count { position: static; margin: 0 0 0 auto; transform: none; }
+    :root[data-nav="bottom"] .sb-user-meta,
+    :root[data-nav="orbit"] .sb-user-meta { display: block; }
+    :root[data-nav="orbit"] .sb-user { justify-content: flex-start; padding: 0.45rem 0.5rem; width: 100%; }
+    :root[data-nav="orbit"] #main { padding-left: 0; }
     :root[data-nav="bottom"] #view { padding-bottom: 4rem; }
     .tb-avatar { display: none !important; } /* mobile uses the drawer's footer avatar */
     #shell.sb-open #sidebar { transform: translateX(0); }

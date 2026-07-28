@@ -297,7 +297,7 @@ const AEVEN_SYSTEM_PROMPT =
   `    theme: light | sky | space | forest | sunset\n` +
   `    accent: meadow | sky | amber | lavender  (color accent)\n` +
   `    aiTone: friendly | direct   (how you talk)\n` +
-  `    navPosition: left | bottom\n` +
+  `    navPosition: orbit | left | bottom\n` +
   `    density: compact | cozy | roomy\n` +
   `    timeFormat: 12 | 24 ,  weekStart: sunday | monday ,  defaultCalView: month | week | day\n` +
   `    reduceMotion / largeText / autoSpeak / aiContext / sounds / autoStartBreaks: true | false\n` +
@@ -422,7 +422,7 @@ const SETTING_SPECS = {
   theme:          { label: "theme", coerce: oneOf("light", "sky", "space", "forest", "sunset") },
   accent:         { label: "accent color", coerce: oneOf("meadow", "sky", "amber", "lavender") },
   aiTone:         { label: "my tone", coerce: oneOf("friendly", "direct") },
-  navPosition:    { label: "nav position", coerce: oneOf("left", "bottom") },
+  navPosition:    { label: "nav position", coerce: oneOf("orbit", "left", "bottom") },
   density:        { label: "density", coerce: oneOf("compact", "cozy", "roomy") },
   timeFormat:     { label: "time format", coerce: oneOf("12", "24"), say: (v) => `${v}-hour` },
   weekStart:      { label: "week start", coerce: oneOf("sunday", "monday") },

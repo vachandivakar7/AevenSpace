@@ -1,13 +1,13 @@
-/** Courses — a clean, premium grid of the student's classes. Each card is a
- *  quick summary; the full detail and the add/edit form now live on their
- *  own dedicated pages (courseDetail.js / courseEdit.js), not in modals. */
+/** Courses — the Organic course screen: a term summary strip (GPA, roll-up)
+ *  and one generous Caprasimo card per course. Detail/edit live on their own
+ *  pages (courseDetail.js / courseEdit.js). */
 import { Courses, Assignments, gpa, weightedGpa, effectiveLetter, COURSE_LEVELS, todayStr } from "../store.js";
-import { h, icon, iconEl, emptyState, pageHead, progressBar, relDue } from "../ui.js";
+import { h, iconEl, emptyState, relDue, fmt } from "../ui.js";
 
 const LEVEL_LABEL = Object.fromEntries(COURSE_LEVELS.map((l) => [l.v, l.label]));
 
 /* Kept for backwards compatibility with the quick-add menu / command palette
- * in main.js — now just routes to the dedicated new-course page. */
+ * in main.js — routes to the dedicated new-course page. */
 export function openCourseModal(existing = null) {
   location.hash = existing ? `#/course-edit?id=${existing.id}` : "#/course-edit";
 }
@@ -15,68 +15,50 @@ export function openCourseModal(existing = null) {
 function courseCard(c) {
   const st = Courses.stats(c.id);
   const next = Assignments.list()
-    .filter((a) => a.courseId === c.id && a.status !== "done" && a.due >= todayStr())
+    .filter((a) => a.courseId === c.id && a.status !== "done" && a.due && a.due >= todayStr())
     .sort((a, b) => a.due.localeCompare(b.due))[0];
   const letter = effectiveLetter(c);
   const hasPercent = c.percent !== "" && c.percent != null;
+  const grade = letter || (hasPercent ? `${c.percent}%` : "—");
 
-  const card = h("div", { class: "card hover course-card", style: `--course:${c.color}` },
-    h("div", { class: "cc-band" }),
-    h("div", { class: "cc-body" },
-      h("div", { class: "cc-top" },
-        h("div", { class: "cc-titles" },
-          h("div", { class: "cc-name" }, c.name),
-          h("div", { class: "cc-code" }, c.code)),
-        h("div", { class: "cc-grade-wrap" },
-          letter ? h("span", { class: "cc-grade" }, letter) : h("span", { class: "cc-grade muted" }, "—"),
-          hasPercent ? h("span", { class: "cc-percent" }, `${c.percent}%`) : null,
-          h("span", { class: "cc-level" }, LEVEL_LABEL[c.level] || "Standard"))),
-      h("div", { class: "cc-meta" },
-        c.teacher ? h("span", null, iconEl("user", 12), c.teacher) : null,
-        c.room ? h("span", null, iconEl("home", 12), c.room) : null),
-      h("div", { class: "cc-progress" },
-        h("div", { class: "cc-progress-head" },
-          h("span", null, `${st.done}/${st.total} done`),
-          h("b", null, `${st.pct}%`)),
-        progressBar(st.pct)),
-      h("div", { class: "cc-next" },
-        next
-          ? h("span", { class: "cc-next-text", html: `${icon("clock", 12)} Next: <b>${next.title.length > 30 ? next.title.slice(0, 30) + "…" : next.title}</b> · ${relDue(next.due, todayStr()).label}` })
-          : h("span", { class: "cc-next-clear" }, "No upcoming work"))));
-  card.addEventListener("click", () => (location.hash = `#/course?id=${c.id}`));
-  return card;
+  return h("button", { class: "o-course-card", onClick: () => (location.hash = `#/course?id=${c.id}`) },
+    h("span", { class: "occ-kicker" }, `${c.code || "Course"} · ${LEVEL_LABEL[c.level] || "Standard"}`),
+    h("span", { class: "occ-name" }, c.name),
+    h("span", { class: "occ-meta" },
+      [c.teacher, c.room, st.total ? `${st.done}/${st.total} done` : null].filter(Boolean).join(" · ") || "No details yet"),
+    h("span", { class: "occ-foot" },
+      h("span", { class: "occ-next" },
+        next ? `Next: ${next.title} · ${relDue(next.due, todayStr()).label}` : "No upcoming work"),
+      h("span", { class: "occ-grade" }, grade)));
 }
 
 export default {
-  id: "courses", title: "Courses", icon: "book",
+  id: "courses", title: "Courses", icon: "oBook",
   render(el) {
     const list = Courses.list();
     const g = gpa();
     const wg = weightedGpa();
+    const open = Assignments.open().length;
     el.innerHTML = "";
 
-    const head = pageHead("Work", "Courses", `${list.length} course${list.length === 1 ? "" : "s"}`, [
-      h("button", { class: "btn primary", onClick: () => (location.hash = "#/course-edit") }, iconEl("plus", 15), "New course"),
-    ]);
+    el.append(
+      h("div", { class: "o-top" },
+        h("span", { class: "o-context", style: "margin-left:0" }, `${list.length} course${list.length === 1 ? "" : "s"} this term`),
+        h("button", { class: "o-btn p", style: "margin-left:auto", onClick: () => (location.hash = "#/course-edit") }, "＋ New course")),
+      h("p", { class: "o-eyebrow" }, "The term so far"),
+      h("h1", { class: "o-display" }, "Courses"));
 
-    el.append(head);
-
-    // GPA summary banner — only meaningful once at least one course is graded
     if (g) {
-      el.append(h("div", { class: "card pad gpa-banner" },
-        h("div", { class: "gpa-figure" },
-          h("b", null, g),
-          h("span", null, "Unweighted GPA")),
-        h("div", { class: "gpa-divider" }),
-        h("div", { class: "gpa-figure" },
-          h("b", { class: "gpa-weighted" }, wg),
-          h("span", null, "Weighted GPA")),
-        h("div", { class: "gpa-note" }, "Across all graded courses · Honors +0.5 · AP +1.0")));
+      el.append(h("div", { class: "o-gpa-strip" },
+        h("div", null, h("span", { class: "g-num" }, g), h("span", { class: "g-label" }, "Unweighted GPA")),
+        h("div", null, h("span", { class: "g-num" }, wg), h("span", { class: "g-label" }, "Weighted GPA")),
+        h("div", null, h("span", { class: "g-num" }, String(open)), h("span", { class: "g-label" }, "Open work")),
+        h("span", { class: "g-note" }, "Across all graded courses · Honors +0.5 · AP +1.0")));
     }
 
     el.append(
       list.length
-        ? h("div", { class: "grid g3 course-grid" }, list.map((c) => courseCard(c)))
-        : emptyState("book", "No courses yet", "Add your classes so assignments, colors and grades stay organized.", { label: "Add a course", onClick: () => (location.hash = "#/course-edit") }));
+        ? h("div", { class: "o-courses-grid" }, list.map((c) => courseCard(c)))
+        : emptyState("book", "No courses yet", "Add your classes so assignments, grades and notes stay organized.", { label: "Add a course", onClick: () => (location.hash = "#/course-edit") }));
   },
 };

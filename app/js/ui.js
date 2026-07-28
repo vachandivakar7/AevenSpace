@@ -81,6 +81,27 @@ const P = {
   volumeOff: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+
+  /* ── Orbit nav: seven custom celestial glyphs, one per section ──
+   * Hand-drawn / astronomical feel to match Kalam + the sun-moon identity.
+   * Used by the sidebar in orbit nav mode (see SECTIONS icons). */
+  orbDashboard: '<path d="M12 3c-1 3-4 4-4 7a4 4 0 0 0 8 0c0-1-.4-2-.9-2.8"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>', // sprout / rising flame-leaf
+  orbAcademics: '<path d="M4 6.5 12 3l8 3.5-8 3.5-8-3.5Z"/><path d="M7 8.6V13c0 1.4 2.2 2.6 5 2.6s5-1.2 5-2.6V8.6"/><path d="M20 6.8v4.5"/>', // constellation mortarboard
+  orbToday: '<circle cx="12" cy="12" r="3.4"/><path d="M12 3.6v2.2M12 18.2v2.2M3.6 12h2.2M18.2 12h2.2M6.2 6.2l1.5 1.5M16.3 16.3l1.5 1.5M17.8 6.2l-1.5 1.5M7.7 16.3l-1.5 1.5"/>', // little radiant sun
+  orbPlanner: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 9.6h16"/><path d="M8.5 3v3.4M15.5 3v3.4"/><path d="M13.6 13.3a2.4 2.4 0 1 1-2.9-2.9 2.9 2.9 0 1 0 2.9 2.9Z" fill="currentColor" stroke="none"/>', // moon-phase calendar
+  orbLearning: '<circle cx="12" cy="12" r="2.1"/><ellipse cx="12" cy="12" rx="9" ry="3.7"/><ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(120 12 12)"/>', // orbiting rings / atom
+  orbAeven: '<path d="M12 3.4 13.8 9 19.4 10.6 13.8 12.2 12 17.8 10.2 12.2 4.6 10.6 10.2 9 12 3.4Z"/><path d="M18.6 15.4 19.1 17l1.6.5-1.6.5-.5 1.6-.5-1.6-1.6-.5 1.6-.5Z" fill="currentColor" stroke="none"/>', // twin-spark (AI)
+  orbWellness: '<path d="M12 20.2s-6.8-4.2-6.8-9.1A3.7 3.7 0 0 1 12 8.2a3.7 3.7 0 0 1 6.8-2.6"/><path d="M12 20.2c0-3.1 1.6-5.2 4.2-6.3"/>', // heart growing a leaf
+
+  /* ── Organic nav set (from the Claude Design spec: rounded, stroke 2.75) ── */
+  oHome: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  oCheck: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  oBook: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  oGrid: '<rect x="3" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.5"/>',
+  oCal: '<rect x="3" y="4.5" width="18" height="17" rx="5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/>',
+  oDoc: '<path d="M14.5 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7.5z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h4"/>',
+  oSpark: '<path d="m12 3 2 5.6 5.6 2-5.6 2L12 18l-2-5.4-5.6-2 5.6-2z"/><path d="M19 4.5v2M18 5.5h2"/>',
+  oSearch: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
 };
 export function icon(name, size = 17, sw = 2) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || P.spark}</svg>`;
@@ -322,6 +343,29 @@ export function heatStrip(days) { // days: [{date, level 0..3, title}]
   return wrap;
 }
 export function progressBar(pct) { return h("div", { class: "pbar" }, h("i", { style: `width:${Math.min(pct, 100)}%` })); }
+
+/* Tiny inline sparkline for KPI cells — an area + line with an emphasized
+ * endpoint dot. Deliberately minimal (no axes) so it reads as a "trend at a
+ * glance" chip in a dense stat rail. */
+export function sparkline(values, { w = 96, h: ht = 30, color = "var(--acc-deep)", fill = "var(--acc-glow)" } = {}) {
+  const n = Math.max(values.length - 1, 1);
+  const mx = Math.max(...values, 1), mn = Math.min(...values, 0);
+  const pad = 3;
+  const pts = values.map((v, i) => [
+    pad + (i / n) * (w - pad * 2),
+    ht - pad - ((v - mn) / (mx - mn || 1)) * (ht - pad * 2),
+  ]);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${ht} L${pts[0][0].toFixed(1)},${ht} Z`;
+  const last = pts[pts.length - 1];
+  const wrap = h("span", { class: "spark" });
+  wrap.innerHTML = `<svg viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${area}" fill="${fill}" stroke="none"/>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.2" fill="${color}"/>
+  </svg>`;
+  return wrap;
+}
 
 /* count-up animation */
 export function countUp(el, target, { dur = 650, suffix = "" } = {}) {

@@ -145,8 +145,8 @@ function paneAppearance(st, rerender) {
       row("Doodle sketches", "Scattered book/pencil doodles", sw("showSketches", () => applyDecorPrefs())),
       row("Corner sun / moon", "Time-of-day orb in the corner", sw("showCornerSun", () => applyDecorPrefs()))),
     group("Navigation",
-      row("Position", "Side rail or a bottom bar", selectCtl(st.navPosition, [["left", "Left side"], ["bottom", "Bottom bar"]], (v) => { st.navPosition = v; save(); applyPrefs(); rerender(); })),
-      st.navPosition !== "bottom"
+      row("Position", "Floating orbit dock, side rail, or a bottom bar", selectCtl(st.navPosition, [["orbit", "Orbit dock"], ["left", "Left side"], ["bottom", "Bottom bar"]], (v) => { st.navPosition = v; save(); applyPrefs(); rerender(); })),
+      st.navPosition === "left"
         ? row("Default state", "How the side rail starts each session", selectCtl(st.sidebarDefault, [["collapsed", "Collapsed"], ["expanded", "Expanded"]], (v) => { st.sidebarDefault = v; save(); }))
         : null));
 }

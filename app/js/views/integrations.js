@@ -55,6 +55,7 @@ function importItems(items, sourceLabel) {
       due: it.due || null,
       type: /exam|midterm|final|quiz|test/i.test(it.title) ? "exam" : "assignment",
       notes: it.points ? `Worth ${it.points} points · imported from ${sourceLabel}` : `Imported from ${sourceLabel}`,
+      source: sourceLabel, // provenance badge in the Organic assignments rows
     });
     seen.add(key);
     added++;

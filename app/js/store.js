@@ -49,7 +49,7 @@ function defaults() {
       perfLite: null,
       fontScale: 100,          // 85–125 (%)
       density: "cozy",         // "compact" | "cozy" | "roomy"
-      navPosition: "left",     // "left" (side rail) | "bottom" (bottom bar)
+      navPosition: "left",     // Organic redesign: the fixed 76px icon rail
       sidebarDefault: "collapsed", // "collapsed" | "expanded"
       showGrass: true, showVines: true, showSketches: true, showCornerSun: true,
       // ── Notifications ──
@@ -75,7 +75,7 @@ function defaults() {
       ],
     },
     courses: [], assignments: [], checkins: [], sessions: [],
-    goals: [], activity: [], conversations: [], extracurriculars: [],
+    goals: [], activity: [], conversations: [], extracurriculars: [], notes: [],
     wellness: { waterByDate: {}, sleepByDate: {} },
     // district academic calendar — imported from an .ics file. Each event:
     // { id, title, start: "YYYY-MM-DD", end: "YYYY-MM-DD" (inclusive), allDay, kind }
@@ -545,6 +545,20 @@ export const Convos = {
   push(id, msg) { const c = this.get(id); if (!c) return; c.messages.push({ ts: Date.now(), ...msg }); c.ts = Date.now(); save(); },
   rename(id, title) { const c = this.get(id); if (c) c.title = title; save(); },
   remove(id) { S.conversations = S.conversations.filter((c) => c.id !== id); save(); },
+};
+
+/* ── notes (Organic redesign: first-class Notes screen) ──
+ * A note: { id, title, body, courseId, ts (last edit) }. */
+export const Notes = {
+  list: () => [...(S.notes || [])].sort((a, b) => b.ts - a.ts),
+  get: (id) => (S.notes || []).find((n) => n.id === id),
+  create(data = {}) {
+    if (!S.notes) S.notes = [];
+    const n = { id: uid(), title: "Untitled note", body: "", courseId: "", ts: Date.now(), ...data };
+    S.notes.unshift(n); save(); return n;
+  },
+  update(id, data) { const n = this.get(id); if (!n) return; Object.assign(n, data, { ts: Date.now() }); save(); },
+  remove(id) { S.notes = (S.notes || []).filter((n) => n.id !== id); save(); },
 };
 
 /* ── notifications (generated from live data) ── */

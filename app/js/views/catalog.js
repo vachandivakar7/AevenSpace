@@ -12,6 +12,14 @@ import { learnFor } from "../learnContent.js";
 
 const LEVEL_SWATCH = ["#9BCB4B", "#6FB7E8", "#E8A33D", "#B48CE0", "#E57B9A", "#5BC9B1", "#E5744B", "#8A9BB8"];
 
+/* one readout in the engineered metric bar (matches Courses/Assignments) */
+function metric(label, value, sub, tone) {
+  return h("div", { class: "metric" + (tone ? ` m-${tone}` : "") },
+    h("span", { class: "metric-label" }, label),
+    h("b", { class: "metric-val" }, value),
+    sub ? h("span", { class: "metric-sub" }, sub) : null);
+}
+
 // Have we already added a course with this catalog name?
 function alreadyAdded(name) {
   return Courses.list().some((c) => c.name.toLowerCase() === name.toLowerCase());
@@ -65,6 +73,16 @@ export default {
     el.append(pageHead("Work", "Course Catalog", sub, [
       h("button", { class: "btn", onClick: () => (location.hash = "#/courses") }, iconEl("chevL", 14), "My courses"),
     ]));
+
+    // Engineered metric bar — catalog roll-up in mono readouts.
+    const practiceReady = groups.reduce((n, g) => n + g.courses.filter((c) => learnFor(c.name)).length, 0);
+    const addedCount = groups.reduce((n, g) => n + g.courses.filter((c) => alreadyAdded(c.name)).length, 0);
+    el.append(h("div", { class: "metric-bar" },
+      metric("CATALOG", String(total), "courses indexed"),
+      metric("SUBJECTS", String(groups.length), "areas"),
+      metric("PRACTICE-READY", String(practiceReady), "full courses inside", "ok"),
+      metric("IN YOUR PLAN", String(addedCount), "already added"),
+      h("div", { class: "metric-note" }, state ? `Tailored to ${state}` : "Common core catalog")));
 
     if (!state) {
       el.append(h("div", { class: "cat-nostate" },
