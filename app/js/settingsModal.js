@@ -268,16 +268,18 @@ function paneAbout() {
           h("p", { class: "sm-note", style: "margin-top:0.3rem" }, "Version 1.0 · Built with care.")))));
 }
 
+/* Each category renders as one stacked section on the board — `desc` is the
+   one-liner under the sticky section title (the Organic template's voice). */
 const CATEGORIES = [
-  { id: "profile", label: "Profile", icon: "user", pane: paneProfile },
-  { id: "appearance", label: "Appearance", icon: "sun", pane: paneAppearance },
-  { id: "notifications", label: "Notifications", icon: "bell", pane: paneNotifications },
-  { id: "focus", label: "Study & Focus", icon: "zap", pane: paneFocus },
-  { id: "calendar", label: "Calendar", icon: "calendar", pane: paneCalendar },
-  { id: "aeven", label: "Aeven AI", icon: "spark", pane: paneAeven },
-  { id: "dashboard", label: "Dashboard", icon: "grid", pane: paneDashboard },
-  { id: "data", label: "Privacy & Data", icon: "lock", pane: paneData },
-  { id: "about", label: "About", icon: "spark", pane: paneAbout },
+  { id: "profile", label: "Profile", desc: "Who you are inside AevenSpace.", pane: paneProfile },
+  { id: "appearance", label: "Appearance", desc: "How the paper looks at 7 am and at 11 pm.", pane: paneAppearance },
+  { id: "aeven", label: "Aeven AI", desc: "The one section worth reading twice.", pane: paneAeven },
+  { id: "notifications", label: "Notifications", desc: "Alerts and nudges — no more than needed.", pane: paneNotifications },
+  { id: "focus", label: "Study & Focus", desc: "What Aeven assumes when it plans your day.", pane: paneFocus },
+  { id: "calendar", label: "Calendar", desc: "The shape of your week.", pane: paneCalendar },
+  { id: "dashboard", label: "Dashboard", desc: "Your homepage, your order.", pane: paneDashboard },
+  { id: "data", label: "Privacy & Data", desc: "Yours, and portable.", pane: paneData },
+  { id: "about", label: "About", desc: "Version and credits.", pane: paneAbout },
 ];
 
 // let Appearance decoration toggles refresh the ambient decor immediately
@@ -300,23 +302,86 @@ export function openSettings(catId) {
   document.addEventListener("keydown", onEsc);
   root.addEventListener("mousedown", (e) => { if (e.target === root) close(); });
 
+  /* The Organic settings board: every category renders as one stacked
+     section (sticky Caprasimo title on the left, rows on the right); the
+     rail is a jump list that scroll-spies as you move through the board. */
   const render = () => {
     card.innerHTML = "";
-    const cat = CATEGORIES.find((c) => c.id === activeCat) || CATEGORIES[0];
 
+    /* ── rail: user card · category jump list · footer note ── */
+    const p = S.profile;
+    const railItems = CATEGORIES.map((c) =>
+      h("button", { class: "sm-cat" + (c.id === activeCat ? " on" : ""), "data-cat": c.id }, c.label));
     const rail = h("div", { class: "sm-rail" },
-      h("div", { class: "sm-rail-head" }, iconEl("settings", 16), "Settings"),
-      h("div", { class: "sm-rail-list" }, CATEGORIES.map((c) =>
-        h("button", { class: "sm-cat" + (c.id === activeCat ? " on" : ""), onClick: () => { activeCat = c.id; render(); } },
-          iconEl(c.icon, 15), c.label))));
+      h("div", { class: "sm-rail-user" },
+        h("span", { class: "sm-rail-avatar", style: p.avatar ? `background-image:url("${p.avatar}");color:transparent` : "" }, initials(p.name)),
+        h("div", { class: "sm-rail-who" },
+          h("p", { class: "sm-rail-name" }, p.name || "You"),
+          h("p", { class: "sm-rail-grade" }, p.grade || p.school || "Student"))),
+      h("div", { class: "sm-rail-list" }, railItems),
+      h("p", { class: "sm-rail-foot" }, "AevenSpace · everything saves as you change it"));
+
+    /* ── board: hero (title · sub · search · close) + stacked sections ── */
+    const searchInp = h("input", { class: "sm-search-inp", type: "search", placeholder: "Find a setting", "aria-label": "Find a setting" });
+    const body = h("div", { class: "sm-pane-body" });
+    const sections = CATEGORIES.map((c) => {
+      const section = h("section", { class: "smb-section", "data-cat": c.id },
+        h("div", { class: "smb-side" },
+          h("h3", { class: "smb-title" }, c.label),
+          h("p", { class: "smb-desc" }, c.desc)),
+        h("div", { class: "smb-content" }, c.pane(st, render)));
+      body.append(section);
+      return section;
+    });
+
+    /* search filters rows in place; sections with no hits collapse */
+    searchInp.addEventListener("input", () => {
+      const q = searchInp.value.trim().toLowerCase();
+      sections.forEach((sec) => {
+        let shown = 0;
+        sec.querySelectorAll(".sm-row").forEach((r) => {
+          const hit = !q || r.textContent.toLowerCase().includes(q);
+          r.hidden = !hit;
+          if (hit) shown++;
+        });
+        // groups whose every row is hidden disappear too
+        sec.querySelectorAll(".sm-group").forEach((g) => {
+          const rows = g.querySelectorAll(".sm-row");
+          g.hidden = q && rows.length > 0 && [...rows].every((r) => r.hidden);
+        });
+        sec.hidden = q ? shown === 0 : false;
+      });
+    });
+
+    /* rail click → smooth-scroll to the section; scroll-spy highlights */
+    const setActive = (id) => {
+      activeCat = id;
+      railItems.forEach((b) => b.classList.toggle("on", b.dataset.cat === id));
+    };
+    railItems.forEach((b) => b.addEventListener("click", () => {
+      setActive(b.dataset.cat);
+      sections.find((s) => s.dataset.cat === b.dataset.cat)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    body.addEventListener("scroll", () => {
+      const top = body.getBoundingClientRect().top + 90;
+      const cur = [...sections].reverse().find((s) => s.getBoundingClientRect().top <= top) || sections[0];
+      if (cur && cur.dataset.cat !== activeCat) setActive(cur.dataset.cat);
+    }, { passive: true });
 
     const pane = h("div", { class: "sm-pane" },
       h("div", { class: "sm-pane-head" },
-        h("h2", { class: "sm-pane-title" }, cat.label),
+        h("div", { class: "sm-pane-heading" },
+          h("h2", { class: "sm-pane-title" }, "Settings"),
+          h("p", { class: "sm-pane-sub" }, "Nothing here leaves your account. Changes take effect immediately.")),
+        h("label", { class: "sm-search" }, h("span", { class: "sm-search-ico", html: icon("search", 15) }), searchInp),
         h("button", { class: "sm-close", "aria-label": "Close", html: icon("x", 16), onClick: close })),
-      h("div", { class: "sm-pane-body" }, cat.pane(st, render)));
+      body);
 
     card.append(rail, pane);
+    // land on the remembered category
+    if (activeCat && activeCat !== CATEGORIES[0].id) {
+      requestAnimationFrame(() => sections.find((s) => s.dataset.cat === activeCat)?.scrollIntoView({ block: "start" }));
+    }
   };
   render();
 

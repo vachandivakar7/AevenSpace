@@ -630,6 +630,86 @@ textarea.input { border-radius: var(--radius-sm); }
     .lsn-title { font-size: 26px; }
 }
 
+/* ── settings board (Organic "Aevenspace Settings Board" template) ──────────
+   Overrides the legacy settings-modal shell in app.css: a wide paper board
+   with a surface rail (user card · jump list · footer note), a Settings hero
+   with an inline search pill, and stacked sections — sticky Caprasimo title
+   left, hairline rows right. */
+.sm-overlay { background: rgba(46,43,37,0.5); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.sm-card {
+    width: min(1440px, 94vw); height: 92vh; max-width: none; max-height: none;
+    background: var(--paper); border: none; border-radius: 26px; box-shadow: var(--shadow-lg);
+}
+.sm-rail {
+    width: 216px; background: var(--surface); border-right: none;
+    padding: 26px 16px; gap: 16px;
+}
+.sm-rail-user { display: flex; align-items: center; gap: 12px; padding: 0 8px 6px; }
+.sm-rail-avatar {
+    width: 38px; height: 38px; border-radius: 999px; flex: none;
+    background: var(--sage-300); background-size: cover; background-position: center;
+    color: var(--sage-800); display: grid; place-items: center; font: 700 13px/1 var(--font-ui);
+}
+.sm-rail-who { min-width: 0; }
+.sm-rail-name { font: 600 13px/1.2 var(--font-ui); margin: 0; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-rail-grade { font: 400 11px/1.2 var(--font-ui); color: rgba(32,30,29,.5); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-rail-list { gap: 1px; }
+.sm-cat {
+    font: 400 13px/1 var(--font-ui); padding: 10px 12px; border-radius: 14px;
+    color: rgba(32,30,29,.72); background: none; border: none; justify-content: flex-start;
+}
+.sm-cat:hover { background: rgba(32,30,29,.05); color: var(--ink); }
+.sm-cat.on { background: var(--paper); color: var(--ink); font-weight: 600; }
+.sm-rail-foot { margin-top: auto; padding: 0 12px; font: 400 11px/1.5 var(--font-ui); color: rgba(32,30,29,.45); }
+
+.sm-pane-head {
+    display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap;
+    padding: 34px 48px 20px; border-bottom: none;
+}
+.sm-pane-heading { min-width: 0; }
+.sm-pane-title { font: 400 40px/1 var(--font-hero); letter-spacing: -.02em; color: var(--ink); margin: 0 0 8px; }
+.sm-pane-sub { font: 400 15px/1.4 var(--font-ui); color: rgba(32,30,29,.62); margin: 0; }
+.sm-search {
+    margin-left: auto; display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border-radius: 999px; padding: 9px 16px; width: 250px;
+    color: rgba(32,30,29,.5);
+}
+.sm-search-ico { display: inline-flex; flex: none; }
+.sm-search-inp { flex: 1; min-width: 0; border: none; background: none; outline: none; font: 400 14px/1 var(--font-ui); color: var(--ink); }
+.sm-search-inp::placeholder { color: rgba(32,30,29,.5); }
+.sm-close { flex: none; align-self: center; }
+.sm-pane-body { padding: 0 48px 52px; }
+
+/* stacked sections: sticky title left · rows right */
+.smb-section { display: flex; gap: 44px; align-items: flex-start; padding: 34px 0; border-top: 1px solid rgba(32,30,29,.14); }
+.smb-section[hidden] { display: none !important; }
+.smb-side { width: 210px; flex: none; position: sticky; top: 20px; }
+.smb-title { font: 400 24px/1.05 var(--font-hero); letter-spacing: -.01em; margin: 0 0 8px; color: var(--ink); }
+.smb-desc { font: 400 13px/1.5 var(--font-ui); color: rgba(32,30,29,.55); margin: 0; }
+.smb-content { flex: 1; min-width: 0; }
+
+/* rows inside sections take the template's hairline anatomy */
+.sm-group { margin-bottom: 10px; }
+.sm-group[hidden] { display: none !important; }
+.sm-group-title { font: 600 10px/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: rgba(32,30,29,.42); margin: 14px 0 2px; }
+.sm-row { display: flex; align-items: center; gap: 24px; padding: 18px 0; border-bottom: 1px solid rgba(32,30,29,.1); }
+.sm-row[hidden] { display: none !important; }
+.sm-row-body b { font: 600 15px/1.3 var(--font-ui); color: var(--ink); margin-bottom: 3px; }
+.sm-row-body span { font: 400 13px/1.45 var(--font-ui); color: rgba(32,30,29,.58); max-width: 56ch; display: block; }
+.switch.on { background: var(--acc); }
+.switch::after { background: var(--paper); }
+
+@media (max-width: 1000px) {
+    .sm-card { width: 96vw; height: 92vh; flex-direction: column; }
+    .sm-rail { width: 100%; flex-direction: row; align-items: center; padding: 12px 16px; gap: 10px; overflow-x: auto; }
+    .sm-rail-user, .sm-rail-foot { display: none; }
+    .sm-rail-list { flex-direction: row; }
+    .smb-section { flex-direction: column; gap: 14px; }
+    .smb-side { position: static; width: auto; }
+    .sm-pane-head { padding: 20px 20px 12px; }
+    .sm-pane-body { padding: 0 20px 40px; }
+}
+
 /* notes */
 .o-note-list { display: flex; flex-direction: column; }
 .o-note-row { display: flex; align-items: baseline; gap: 16px; padding: 14px 8px; border-bottom: 1px solid rgba(32,30,29,0.1); cursor: pointer; }
