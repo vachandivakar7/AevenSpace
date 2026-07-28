@@ -710,6 +710,115 @@ textarea.input { border-radius: var(--radius-sm); }
     .sm-pane-body { padding: 0 20px 40px; }
 }
 
+/* ── quick add (Organic "Aevenspace Quick Add" template) ────────────────────
+   A dedicated overlay (not the generic .modal shell): a natural-language
+   input that live-parses into course / day / time / duration / type /
+   priority, colored course chips, day-shortcut chips, effort chips, a
+   dot-weighted difficulty segmented control, an optional note, and an
+   Aeven-read strip previewing what's about to be scheduled. */
+@keyframes qaIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+.qa-overlay {
+    position: fixed; inset: 0; z-index: 360;
+    display: grid; place-items: center; padding: 24px;
+    opacity: 0; transition: opacity .2s ease;
+}
+.qa-overlay.on { opacity: 1; }
+.qa-backdrop { position: absolute; inset: 0; background: rgba(46,43,37,.5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.qa-card {
+    position: relative; width: 760px; max-width: 100%; max-height: 92vh; overflow-y: auto;
+    background: var(--paper); border-radius: 28px;
+    box-shadow: 0 40px 90px -30px rgba(32,30,29,.55), 0 2px 0 rgba(255,255,255,.5) inset;
+    animation: qaIn .24s ease-out both;
+}
+.qa-head { display: flex; align-items: flex-start; gap: 16px; padding: 26px 30px 20px; }
+.qa-eyebrow { font: 600 11px/1 var(--font-ui); letter-spacing: .15em; text-transform: uppercase; color: var(--acc-700); }
+.qa-title { font: 400 30px/1.06 var(--font-hero); letter-spacing: -.025em; margin: 11px 0 0; color: var(--ink); }
+.qa-close {
+    width: 36px; height: 36px; flex: none; border: 0; border-radius: 999px;
+    background: var(--surface-2); color: rgba(32,30,29,.6); cursor: pointer; transition: background .15s;
+    display: grid; place-items: center; margin-left: auto;
+}
+.qa-close:hover { background: var(--acc-200); color: var(--ink); }
+
+.qa-searchwrap { position: relative; margin: 0 30px; }
+.qa-search-ico { position: absolute; left: 18px; top: 19px; color: var(--acc); display: inline-flex; pointer-events: none; }
+.qa-input {
+    width: 100%; box-sizing: border-box; font: 400 15px/1.3 var(--font-ui); color: var(--ink);
+    background: var(--surface); border: 1px solid rgba(32,30,29,.14); border-radius: 16px;
+    padding: 13px 16px; outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.qa-input::placeholder { color: rgba(32,30,29,.36); }
+.qa-input:hover { border-color: rgba(32,30,29,.26); }
+.qa-input:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-glow-strong); }
+.qa-searchwrap .qa-input { padding: 16px 18px 16px 46px; font-size: 17px; }
+textarea.qa-input { resize: vertical; min-height: 84px; }
+
+.qa-hint-row { display: flex; align-items: center; gap: 8px; margin: 11px 32px 0; flex-wrap: wrap; min-height: 26px; }
+.qa-hint-text { font: 400 12px/1.4 var(--font-ui); color: rgba(32,30,29,.5); }
+.qa-hint-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.qa-picked { font: 600 12px/1 var(--font-ui); background: var(--acc-200); color: var(--acc-900); border-radius: 999px; padding: 6px 11px; }
+
+.qa-grid { padding: 20px 30px 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 22px; }
+.qa-lab { display: block; font: 600 12px/1 var(--font-ui); letter-spacing: .02em; color: rgba(32,30,29,.62); margin: 0 0 8px; }
+.qa-note-hint { font: 400 12px/1.5 var(--font-ui); color: rgba(32,30,29,.5); margin: 10px 2px 0; }
+
+.qa-chipset, .qa-daychips { display: flex; gap: 7px; flex-wrap: wrap; }
+.qa-daychips { margin-bottom: 9px; }
+.qa-chip {
+    display: flex; align-items: center; gap: 7px; border: 1px solid rgba(32,30,29,.14);
+    background: var(--surface); border-radius: 999px; padding: 9px 14px;
+    font: 600 13px/1 var(--font-ui); color: rgba(32,30,29,.72); cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+}
+.qa-chip:hover { background: var(--acc-100); }
+.qa-chip.on { border-color: transparent; background: var(--acc); color: #f9f4ed; }
+.qa-chip-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+.qa-daterow { display: flex; gap: 9px; }
+.qa-date { flex: 1.3; }
+.qa-time { flex: 1; }
+
+.qa-seg { display: flex; gap: 5px; background: var(--surface-2); padding: 5px; border-radius: 999px; }
+.qa-segbtn {
+    display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1;
+    border: 0; cursor: pointer; border-radius: 999px; padding: 10px 12px; white-space: nowrap;
+    font: 600 13px/1 var(--font-ui); color: rgba(32,30,29,.6); background: transparent;
+    transition: background .15s, color .15s;
+}
+.qa-segbtn.on { background: var(--acc); color: var(--paper); }
+.qa-diffdots { display: inline-flex; gap: 4px; }
+.qa-diffdots i { width: 5px; height: 5px; border-radius: 999px; background: currentColor; opacity: .55; display: inline-block; }
+.qa-diffbtn.on .qa-diffdots i { opacity: .9; }
+
+.qa-ghost {
+    border: 1px solid rgba(32,30,29,.16); background: transparent; border-radius: 999px;
+    padding: 9px 15px; font: 600 13px/1 var(--font-ui); color: var(--ink); cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+.qa-ghost:hover { background: var(--acc-100); border-color: var(--acc-300); }
+.qa-note-section { padding: 20px 30px 0; }
+
+.qa-aeven {
+    margin: 22px 30px 0; padding: 16px 18px; background: var(--sage-100); border-radius: 20px;
+    display: flex; align-items: flex-start; gap: 12px;
+}
+.qa-aeven-orb { width: 26px; height: 26px; flex: none; border-radius: 999px; background: var(--sage-600); display: grid; place-items: center; color: #f5ead8; }
+.qa-aeven-line { flex: 1; font: 400 14px/1.55 var(--font-ui); margin: 0; color: rgba(32,30,29,.78); text-wrap: pretty; }
+.qa-aeven-btn { flex: none; background: rgba(245,234,216,.7); }
+
+.qa-foot {
+    display: flex; align-items: center; gap: 12px; padding: 22px 30px 26px; margin-top: 20px;
+    border-top: 1px solid rgba(32,30,29,.09);
+}
+.qa-kbd-hint { font: 400 12px/1.4 var(--font-ui); color: rgba(32,30,29,.45); }
+.qa-foot-btns { margin-left: auto; display: flex; gap: 10px; }
+.qa-submit { padding: 13px 26px; }
+.qa-foot .qa-ghost { padding: 13px 22px; }
+
+@media (max-width: 640px) {
+    .qa-grid { grid-template-columns: 1fr; }
+    .qa-card { border-radius: 22px; }
+}
+
 /* notes */
 .o-note-list { display: flex; flex-direction: column; }
 .o-note-row { display: flex; align-items: baseline; gap: 16px; padding: 14px 8px; border-bottom: 1px solid rgba(32,30,29,0.1); cursor: pointer; }

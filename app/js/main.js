@@ -14,6 +14,7 @@ import { applyPrefs } from "./views/account.js";
 import { openSettings } from "./settingsModal.js";
 import { integrationsView } from "./views/integrations.js";
 import { openAssignmentModal } from "./views/assignments.js";
+import { openQuickAdd } from "./quickAdd.js";
 import courseDetail from "./views/courseDetail.js";
 import courseEdit from "./views/courseEdit.js";
 import learnView from "./views/learn.js";
@@ -204,7 +205,7 @@ function paletteSources() {
     }
   });
   src.push(
-    { kind: "Action", label: "New assignment", icon: "plus", run: () => openAssignmentModal() },
+    { kind: "Action", label: "New assignment", icon: "plus", run: () => openQuickAdd() },
     { kind: "Action", label: "New course", icon: "book", run: () => (location.hash = "#/course-edit") },
     { kind: "Action", label: "Daily check-in", icon: "heart", run: () => (location.hash = "#/wellness") },
     { kind: "Action", label: "Start focus session", icon: "zap", run: () => toggle() },
@@ -251,7 +252,7 @@ function openPalette() {
 document.addEventListener("keydown", (e) => {
   const typing = /input|textarea|select/i.test(document.activeElement?.tagName || "");
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
-  else if (!typing && !e.metaKey && !e.ctrlKey && e.key.toLowerCase() === "n") { e.preventDefault(); openAssignmentModal(); }
+  else if (!typing && !e.metaKey && !e.ctrlKey && e.key.toLowerCase() === "n") { e.preventDefault(); openQuickAdd(); }
 });
 
 /* ── break reminders (only while the app is open — honest behavior) ── */
