@@ -2,10 +2,10 @@
  *  creating a course or editing an existing one. Reached at
  *  #/course-edit  (new)  or  #/course-edit?id=<id>  (edit). Reads the id
  *  straight from the hash; on save it routes back to the detail page. */
-import { Courses, COURSE_LEVELS, letterFromPercent } from "../store.js";
+import { Courses, COURSE_LEVELS, COURSE_COLORS, nextCourseColor, letterFromPercent } from "../store.js";
 import { h, icon, iconEl, toast, seg } from "../ui.js";
 
-const SWATCHES = ["#9BCB4B", "#6FB7E8", "#E8A33D", "#B48CE0", "#E57B9A", "#5BC9B1", "#E5744B", "#8A9BB8"];
+const SWATCHES = COURSE_COLORS;
 const GRADES = ["", "A", "B", "C", "D", "F"];
 
 function idFromHash() {
@@ -18,7 +18,7 @@ export default {
   render(el) {
     const id = idFromHash();
     const existing = id ? Courses.get(id) : null;
-    const c = existing || { name: "", code: "", color: SWATCHES[Courses.list().length % SWATCHES.length], teacher: "", room: "", grade: "", percent: "", level: "standard" };
+    const c = existing || { name: "", code: "", color: nextCourseColor(), teacher: "", room: "", grade: "", percent: "", level: "standard" };
     let color = c.color, level = c.level || "standard";
     el.innerHTML = "";
 

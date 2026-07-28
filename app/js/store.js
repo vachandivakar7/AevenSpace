@@ -106,6 +106,7 @@ function loadLocal() {
       S.profile = Object.assign(defaults().profile, d.profile || {});
     } else { S = defaults(); }
   } catch { S = defaults(); }
+  migrateCourseColors();
 }
 
 async function writeCloudNow() {
@@ -185,6 +186,7 @@ async function loadCloud() {
         S.settings = Object.assign(defaults().settings, d.settings || {});
         S.wellness = Object.assign(defaults().wellness, d.wellness || {});
         S.profile = Object.assign(defaults().profile, d.profile || {});
+        migrateCourseColors();
         return "cloud"; // cloud copy adopted as-is
       }
       console.info("[aeven] local copy is newer than cloud — keeping local, will re-sync");
@@ -252,10 +254,10 @@ export async function setUserScope(uidOrNull, info = {}) {
 export function seedIfEmpty() {
   if (S.seededAt || S.courses.length) return;
   const mk = (o) => ({ id: uid(), createdAt: Date.now(), ...o });
-  const c1 = mk({ name: "English Literature", code: "ENG 401", color: "#9BCB4B", teacher: "Dr. Rivera", room: "H-204", percent: 91 });
-  const c2 = mk({ name: "Calculus II", code: "MATH 302", color: "#6FB7E8", teacher: "Prof. Chen", room: "S-118", percent: 87, level: "honors" });
-  const c3 = mk({ name: "World History", code: "HIST 210", color: "#E8A33D", teacher: "Ms. Okafor", room: "H-310", grade: "A" });
-  const c4 = mk({ name: "Biology", code: "BIO 150", color: "#B48CE0", teacher: "Dr. Silva", room: "Lab 2", grade: "B" });
+  const c1 = mk({ name: "English Literature", code: "ENG 401", color: "#d67f48", teacher: "Dr. Rivera", room: "H-204", percent: 91 });
+  const c2 = mk({ name: "Calculus II", code: "MATH 302", color: "#728157", teacher: "Prof. Chen", room: "S-118", percent: 87, level: "honors" });
+  const c3 = mk({ name: "World History", code: "HIST 210", color: "#8c491a", teacher: "Ms. Okafor", room: "H-310", grade: "A" });
+  const c4 = mk({ name: "Biology", code: "BIO 150", color: "#aebf92", teacher: "Dr. Silva", room: "Lab 2", grade: "B" });
   S.courses = [c1, c2, c3, c4];
 
   const A = (title, courseId, dueOff, o = {}) => mk({
@@ -309,6 +311,39 @@ export function clearAllData() { localStorage.removeItem(KEY); S = defaults(); s
 export function logActivity(type, text) {
   S.activity.unshift({ ts: Date.now(), type, text });
   S.activity = S.activity.slice(0, 60);
+}
+
+/* Organic course palette — terracotta + sage tints only (resolved from the
+ * design system's --color-accent-* / --color-accent-2-* ramps). Course colour
+ * is stored as a concrete hex because it's used both in CSS backgrounds and in
+ * SVG strokes; these are the exact values behind the Organic tokens. */
+export const COURSE_COLORS = [
+  "#d67f48", // accent-500  (terracotta)
+  "#728157", // accent-2-600 (sage)
+  "#8c491a", // accent-700  (deep terracotta)
+  "#aebf92", // accent-2-400 (light sage)
+  "#b2622d", // accent-600  (mid terracotta)
+  "#3d472b", // accent-2-800 (dark sage/brown)
+  "#f6a06b", // accent-400  (soft terracotta)
+  "#56633f", // accent-2-700 (deep sage)
+];
+/** Next course colour, cycling the Organic palette by current course count. */
+export const nextCourseColor = () => COURSE_COLORS[S.courses.length % COURSE_COLORS.length];
+
+/* Legacy rainbow course/activity colours → nearest Organic palette colour.
+ * Runs once per load so accounts created before the Organic re-theme adopt the
+ * terracotta/sage palette without the user re-picking every colour. */
+const LEGACY_COLOR_MAP = {
+  "#9bcb4b": "#728157", "#6fb7e8": "#d67f48", "#e8a33d": "#b2622d",
+  "#b48ce0": "#aebf92", "#e57b9a": "#8c491a", "#5bc9b1": "#728157",
+  "#e5744b": "#d67f48", "#8a9bb8": "#3d472b", "#7d9e4c": "#728157",
+  "#3e9e9e": "#56633f",
+};
+function migrateCourseColors() {
+  (S.courses || []).forEach((c) => {
+    const mapped = c.color && LEGACY_COLOR_MAP[String(c.color).toLowerCase()];
+    if (mapped) c.color = mapped;
+  });
 }
 
 /* ── courses ── */

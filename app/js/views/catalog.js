@@ -8,7 +8,7 @@
  *  (soft subject blobs + course initials), an AP/Required tag, its Khan
  *  label, and an Add-to-schedule toggle beside a round Khan launch link.
  *  Filtering happens in place (no re-render) so typing never loses focus. */
-import { S, Courses } from "../store.js";
+import { S, Courses, nextCourseColor } from "../store.js";
 import { h, icon, iconEl, toast, pageHead } from "../ui.js";
 import { catalogForState } from "../catalog.js";
 import { learnFor } from "../learnContent.js";
@@ -26,8 +26,6 @@ const SUBJECT_COLOR = {
   "Arts & Electives":          { bg: "var(--sage-100)", mid: "var(--sage-400)", color: "var(--sage-400)" },
 };
 const FALLBACK_COLOR = { bg: "var(--acc-100)", mid: "var(--acc-500)", color: "var(--acc-500)" };
-
-const LEVEL_SWATCH = ["#9BCB4B", "#6FB7E8", "#E8A33D", "#B48CE0", "#E57B9A", "#5BC9B1", "#E5744B", "#8A9BB8"];
 
 // Have we already added a course with this catalog name?
 function alreadyAdded(name) {
@@ -137,8 +135,7 @@ export default {
     el.append(emptyNote);
 
     const onAdd = (entry, btn) => {
-      const color = LEVEL_SWATCH[Courses.list().length % LEVEL_SWATCH.length];
-      Courses.add({ name: entry.name, color, level: entry.level || "standard", khan: entry.khan });
+      Courses.add({ name: entry.name, color: nextCourseColor(), level: entry.level || "standard", khan: entry.khan });
       toast(`Added “${entry.name}” to your courses`);
       btn.classList.add("on");
       btn.textContent = "✓ In my schedule";
