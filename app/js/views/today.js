@@ -10,6 +10,7 @@ import { S, Assignments, Courses, SchoolCal, hoursByDay, streak, todayStr } from
 import { h, icon, iconEl, fmt, relDue, toast, toastUndo } from "../ui.js";
 import { todayPlan } from "../ai.js";
 import { openAssignmentModal } from "./assignments.js";
+import { openQuickAdd } from "../quickAdd.js";
 
 const refresh = () => window.dispatchEvent(new Event("aeven:refresh"));
 
@@ -225,7 +226,7 @@ export default {
           h("button", { class: "o-search", onClick: () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true })) },
             iconEl("oSearch", 16, 2.75), "Search anything", h("kbd", null, "⌘K")),
           h("span", { class: "o-context" }, `${open} open · ${dueToday} due today`),
-          h("button", { class: "o-btn s", onClick: () => openAssignmentModal(null, {}, refresh) }, "＋ Add work")),
+          h("button", { class: "o-btn s", onClick: () => openQuickAdd() }, "＋ Add work")),
 
         h("p", { class: "o-eyebrow" }, `${fmt.date(todayStr())} · ${fmt.time12(`${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`)}`),
         h("h1", { class: "o-display" }, `${daypart()}, ${firstName()}.`),

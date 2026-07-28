@@ -5,6 +5,7 @@
 import { S, Assignments, Courses, streak, completionsByDay, hoursByDay, todayStr } from "../store.js";
 import { h, icon, iconEl, countUp, relDue, fmt, emptyState, toastUndo, barChart, ringChart, sparkline } from "../ui.js";
 import { openAssignmentModal } from "./assignments.js";
+import { openQuickAdd } from "../quickAdd.js";
 
 function greeting() {
   const hr = new Date().getHours();
@@ -162,7 +163,7 @@ export default {
           h("h1", { class: "dh-title" }, greeting())),
         h("div", { class: "dh-actions" },
           h("button", { class: "btn ghost mono", onClick: () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true })) }, iconEl("search", 14), "Search", h("kbd", null, "⌘K")),
-          h("button", { class: "btn primary", onClick: () => openAssignmentModal() }, iconEl("plus", 15), "New assignment"))),
+          h("button", { class: "btn primary", onClick: () => openQuickAdd() }, iconEl("plus", 15), "New assignment"))),
       h("div", { class: "stack", style: "gap:0.85rem" },
         W.kpis(),
         h("div", { class: "dash-grid-3" },

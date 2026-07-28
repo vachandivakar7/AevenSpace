@@ -7,6 +7,7 @@ import { Assignments, Courses, todayStr } from "../store.js";
 import { h, icon, iconEl, openModal, closeModal, confirmModal, toast, toastUndo, seg, emptyState, pageHead, relDue, fmt, diffDots } from "../ui.js";
 import { breakdown } from "../ai.js";
 import { start, setTask } from "../timer.js";
+import { openQuickAdd } from "../quickAdd.js";
 
 /* ── shared create/edit modal (also used by Quick Add & Calendar) ── */
 export function openAssignmentModal(existing = null, preset = {}, onSaved = null) {
@@ -208,7 +209,7 @@ export default {
         })),
       h("div", { class: "o-lens-group" },
         h("span", { class: "lg-label" }, "Shortcuts"),
-        h("button", { class: "o-lens-item", onClick: () => openAssignmentModal(null, {}, rerender) }, "＋ New assignment"),
+        h("button", { class: "o-lens-item", onClick: () => openQuickAdd() }, "＋ New assignment"),
         h("button", { class: "o-lens-item", onClick: () => (location.hash = "#/integrations") }, "Import from your LMS")));
 
     /* main column */
@@ -229,7 +230,7 @@ export default {
     if (!list.length) {
       main.append(emptyState("check", lens.kind === "done" ? "Nothing finished yet" : "Clear",
         lens.kind === "done" ? "Finished work lands here." : "No work under this lens. Add something or import from your LMS.",
-        { label: "New assignment", onClick: () => openAssignmentModal(null, {}, rerender) }));
+        { label: "New assignment", onClick: () => openQuickAdd() }));
     } else if (lens.kind === "done") {
       main.append(h("div", { class: "o-work-rows" }, list.slice(0, 30).map((a) => orRow(a, rerender))));
     } else {

@@ -5,6 +5,7 @@
 import { S, Assignments, Courses, SchoolCal, todayStr } from "../store.js";
 import { h, icon, iconEl, pageHead, seg, toast, fmt, relDue, emptyState, confirmModal } from "../ui.js";
 import { openAssignmentModal } from "./assignments.js";
+import { openQuickAdd } from "../quickAdd.js";
 import { parseICS } from "../ics.js";
 
 let mode = null; // resolved from Settings → Calendar → default view on first render
@@ -73,7 +74,7 @@ function monthView(rerender) {
       sch ? h("span", { class: "cal-sch", title: SchoolCal.on(ds).map((e) => e.title).join(" · ") }, sch.title) : null,
       items.slice(0, sch ? 2 : 3).map((a) => chip(a, rerender)),
       items.length > (sch ? 2 : 3) ? h("span", { class: "cal-more" }, `+${items.length - (sch ? 2 : 3)} more`) : null);
-    cell.addEventListener("click", () => openAssignmentModal(null, { due: ds }));
+    cell.addEventListener("click", () => openQuickAdd({ due: ds }));
     makeDroppable(cell, ds, rerender);
     grid.append(cell);
   }
@@ -98,7 +99,7 @@ function weekView(rerender) {
       h("div", { class: "stack", style: "gap:0.35rem" },
         sch ? h("span", { class: "cal-sch", title: SchoolCal.on(ds).map((e) => e.title).join(" · ") }, sch.title) : null,
         items.map((a) => h("div", null, a.time ? h("div", { style: "font-family:var(--font-mono);font-size:0.6rem;color:var(--slate-light);margin:2px 0 1px" }, fmt.time12(a.time)) : null, chip(a, rerender)))));
-    col.addEventListener("click", (e) => { if (e.target === col || e.target.closest(".calw-head")) openAssignmentModal(null, { due: ds }); });
+    col.addEventListener("click", (e) => { if (e.target === col || e.target.closest(".calw-head")) openQuickAdd({ due: ds }); });
     makeDroppable(col, ds, rerender);
     grid.append(col);
   }
@@ -111,7 +112,7 @@ function dayView(rerender) {
   const wrap = h("div", { class: "card pad" });
   wrap.append(h("div", { class: "sec-row" },
     h("span", { class: "sec-title" }, fmt.date(ds)),
-    h("button", { class: "btn sm primary", onClick: () => openAssignmentModal(null, { due: ds }) }, iconEl("plus", 12), "Add here")));
+    h("button", { class: "btn sm primary", onClick: () => openQuickAdd({ due: ds }) }, iconEl("plus", 12), "Add here")));
   const schEvents = SchoolCal.on(ds);
   schEvents.forEach((e) => {
     const meta = SCHOOL_KIND[e.kind] || SCHOOL_KIND.event;

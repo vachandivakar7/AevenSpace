@@ -5,6 +5,7 @@
 import { Courses, Assignments, gradePoints, weightedGradePoints, effectiveLetter, COURSE_LEVELS, todayStr } from "../store.js";
 import { h, icon, iconEl, confirmModal, toast, toastUndo, ringChart, relDue, fmt } from "../ui.js";
 import { openAssignmentModal } from "./assignments.js";
+import { openQuickAdd } from "../quickAdd.js";
 import { khanLinkFor } from "../catalog.js";
 
 const LEVEL_LABEL = Object.fromEntries(COURSE_LEVELS.map((l) => [l.v, l.label]));
@@ -125,7 +126,7 @@ export default {
     const section = h("div", { class: "cd-section" },
       h("div", { class: "cd-section-head" },
         h("h2", { class: "cd-section-title" }, "Assignments", h("span", { class: "cd-section-count" }, String(assignments.length))),
-        h("button", { class: "btn sm primary", onClick: () => openAssignmentModal(null, { courseId: c.id }, rerender) }, iconEl("plus", 13), "Add assignment")),
+        h("button", { class: "btn sm primary", onClick: () => openQuickAdd({ courseId: c.id }) }, iconEl("plus", 13), "Add assignment")),
       list);
 
     el.append(back, hero, stats, section);
