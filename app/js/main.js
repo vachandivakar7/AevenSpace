@@ -91,10 +91,10 @@ function buildSidebar() {
   const nav = h("nav", { class: "sb-nav" });
   SECTIONS.forEach((v) => {
     const target = v.tabs ? `#/${v.id}/${v.tabs[0].id}` : `#/${v.id}`;
-    // Aeven keeps its real 4-color AI logo in the rail (owner's call);
-    // every other section uses its Organic glyph at the design's 2.75 stroke.
+    // Aeven keeps its own two-ring mark in the rail (owner's call); every
+    // other section uses its Organic glyph at the design's 2.75 stroke.
     const ic = v.id === "aeven"
-      ? h("img", { src: "../../assets/aeven-logo-google.png", class: "sb-aeven-mark", alt: "" })
+      ? h("span", { class: "sb-aeven-mark", html: '<svg viewBox="0 0 48 48"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg>' })
       : iconEl(v.icon, 20, 2.75);
     nav.append(h("button", {
       // data-tip drives the custom bubbly tooltip (see .sb-item[data-tip] CSS);
