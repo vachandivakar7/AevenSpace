@@ -59,7 +59,7 @@
       var dist = Math.hypot(dx, dy) || 1;
       var curve = Math.min(60, dist * 0.22) * (Math.random() < 0.5 ? -1 : 1);
       var cx = mx + (-dy / dist) * curve, cy = my + (dx / dist) * curve;
-      var dur = opts.dur || Math.max(360, Math.min(1100, dist * 1.7)) * rand(0.85, 1.15);
+      var dur = opts.dur || Math.max(200, Math.min(560, dist * 0.85)) * rand(0.85, 1.1);
       var overshoot = opts.overshoot !== false && dist > 120;
       var start = performance.now();
       return new Promise(function (resolve) {
@@ -117,9 +117,9 @@
           if (host.__paused) return setTimeout(step, 120);
           i++;
           stream.innerHTML = text.slice(0, i).replace(/</g, "&lt;") + caret;
-          if (i >= text.length) { setTimeout(function () { stream.innerHTML = text.replace(/</g, "&lt;"); think(false); resolve(); }, 500); return; }
+          if (i >= text.length) { setTimeout(function () { stream.innerHTML = text.replace(/</g, "&lt;"); think(false); resolve(); }, 280); return; }
           var ch = text[i - 1];
-          var d = ch === "," ? 190 : ch === "." ? 340 : rand(16, 46);
+          var d = ch === "," ? 110 : ch === "." ? 190 : rand(9, 26);
           setTimeout(step, d);
         })();
       });
@@ -127,7 +127,7 @@
     function insight(text) {
       cardP.textContent = text;
       card.classList.add("show");
-      return wait(REDUCE ? 0 : 500);
+      return wait(REDUCE ? 0 : 280);
     }
     function reset() { stream.textContent = ""; card.classList.remove("show"); think(false); }
     return { type: type, insight: insight, reset: reset, think: think };
@@ -142,7 +142,7 @@
   function railScreens(active) {
     var rail = el("div", "hs-rail");
     rail.appendChild(el("span", "hs-rail-logo", ICON.logo));
-    [["home", "home"], ["today", "check"], ["courses", "book"], ["catalog", "grid"], ["calendar", "cal"], ["aeven", "spark"]]
+    [["today", "home"], ["assignments", "check"], ["courses", "book"], ["catalog", "grid"], ["calendar", "cal"], ["aeven", "spark"]]
       .forEach(function (it) {
         var item = el("div", "hs-rail-item" + (it[0] === active ? " on" : ""), ICON[it[1]]);
         item.dataset.view = it[0];
@@ -251,14 +251,71 @@
     return s;
   }
 
+  function buildAssignments() {
+    var s = el("div", "hs-screen hs-asg");
+    var rows = [
+      { t: "APUSH DBQ outline", c: CO.apush, cn: "AP US History", due: "Today", tone: "acc", prio: "high" },
+      { t: "Titration lab write-up", c: CO.chem, cn: "Chemistry", due: "Tomorrow", tone: "sage", prio: "high" },
+      { t: "Problem set 4 — integrals", c: CO.alg, cn: "Algebra 2", due: "In 3d", tone: "sage", prio: "med" },
+      { t: "Read Ch. 12 — Spanish III", c: CO.span, cn: "Spanish 3", due: "Friday", tone: "neutral", prio: "low" },
+      { t: "Gatsby essay introduction", c: CO.eng, cn: "English 11", due: "In 5d", tone: "neutral", prio: "med" }
+    ];
+    s.innerHTML =
+      '<p class="hs-eyebrow">Work</p><h2 class="hs-greet" style="font-size:38px">Assignments</h2>' +
+      '<p class="hs-lede" style="margin-bottom:20px">Five open · sorted by what\'s next.</p>' +
+      '<div class="hs-asg-rows"></div>';
+    var wrap = s.querySelector(".hs-asg-rows");
+    rows.forEach(function (r) {
+      var row = el("div", "hs-asg-row");
+      row.dataset.title = r.t;
+      row.innerHTML =
+        '<span class="hs-check"></span>' +
+        '<span class="hs-asg-prio ' + r.prio + '"></span>' +
+        '<div class="hs-asg-body"><p class="t">' + r.t + '</p>' +
+          '<p class="m"><i class="cdot" style="background:' + r.c + '"></i>' + r.cn + '</p></div>' +
+        '<span class="hs-tag ' + r.tone + '">' + r.due + '</span>';
+      wrap.appendChild(row);
+    });
+    return s;
+  }
+
+  function buildCourses() {
+    var s = el("div", "hs-screen hs-courses");
+    var cs = [
+      { n: "Algebra 2", c: CO.alg, code: "MATH 231 · Honors", g: "A-", pct: 91, done: 1, total: 2, next: "Problem set 4" },
+      { n: "Chemistry", c: CO.chem, code: "SCI 220 · Standard", g: "A", pct: 93, done: 1, total: 3, next: "Titration lab" },
+      { n: "AP US History", c: CO.apush, code: "HIST 405 · AP", g: "B", pct: 84, done: 0, total: 2, next: "DBQ outline" },
+      { n: "English 11", c: CO.eng, code: "ENG 311 · Standard", g: "B+", pct: 88, done: 1, total: 2, next: "Gatsby essay" }
+    ];
+    s.innerHTML =
+      '<div class="hs-crs-head"><div><p class="hs-eyebrow">The term so far</p>' +
+        '<h2 class="hs-greet" style="font-size:38px;margin:0">Courses</h2></div>' +
+        '<div class="hs-crs-gpa"><span class="n">3.63</span><span class="l">Weighted GPA</span></div></div>' +
+      '<div class="hs-crs-grid"></div>';
+    var grid = s.querySelector(".hs-crs-grid");
+    cs.forEach(function (c) {
+      var card = el("div", "hs-crs-card");
+      card.innerHTML =
+        '<span class="hs-crs-band" style="background:' + c.c + '"></span>' +
+        '<div class="hs-crs-top"><div><p class="hs-crs-kicker">' + c.code + '</p>' +
+          '<p class="hs-crs-name">' + c.n + '</p></div>' +
+          '<span class="hs-crs-disc" style="background:' + c.c + '">' + c.g + '</span></div>' +
+        '<div class="hs-crs-prog"><div class="hs-crs-proghead"><span>' + c.done + ' of ' + c.total + ' done</span><span>' + c.pct + '%</span></div>' +
+          '<div class="hs-crs-bar"><i style="width:' + Math.round(c.done / c.total * 100) + '%;background:' + c.c + '"></i></div></div>' +
+        '<div class="hs-crs-foot"><p class="k">Next up</p><p class="nt">' + c.next + '</p></div>';
+      grid.appendChild(card);
+    });
+    return s;
+  }
+
   /* ========================================================================
      Build the whole frame once.
      ======================================================================== */
   var frame = el("div", "hs-frame");
   var rail = railScreens("today");
   var stage = el("div", "hs-stage");
-  var today = buildToday(), calendar = buildCalendar(), catalog = buildCatalog();
-  stage.appendChild(today); stage.appendChild(calendar); stage.appendChild(catalog);
+  var today = buildToday(), assignments = buildAssignments(), courses = buildCourses(), catalog = buildCatalog(), calendar = buildCalendar();
+  [today, assignments, courses, catalog, calendar].forEach(function (sc) { stage.appendChild(sc); });
   var toast = el("div", "hs-toast", '<span class="dot"></span><span class="msg"></span>');
   stage.appendChild(toast);
 
@@ -278,39 +335,43 @@
   var ai = AISimulation(aeven);
 
   /* screen switching (cross-fade + rail active state) */
-  var screens = { today: today, calendar: calendar, catalog: catalog };
+  var screens = { today: today, assignments: assignments, courses: courses, catalog: catalog, calendar: calendar };
   function show(name) {
     Object.keys(screens).forEach(function (k) { screens[k].classList.toggle("on", k === name); });
     rail.querySelectorAll(".hs-rail-item").forEach(function (it) { it.classList.toggle("on", it.dataset.view === name); });
   }
   function showToast(msg) {
     toast.querySelector(".msg").textContent = msg; toast.classList.add("show");
-    return wait(REDUCE ? 0 : 300).then(function () { return wait(2200); }).then(function () { toast.classList.remove("show"); });
+    return wait(REDUCE ? 0 : 200).then(function () { return wait(1500); }).then(function () { toast.classList.remove("show"); });
   }
 
   /* ========================================================================
      TimelineEngine — runs a sequence of async steps; pauses when the hero is
      offscreen or the tab is hidden; picks the next sequence at random.
      ======================================================================== */
-  function TimelineEngine(sequences) {
+  function TimelineEngine(sequences, opts) {
+    opts = opts || {};
     var running = false, visible = true;
+    // low threshold: keep running as long as any sliver of the hero is on screen
     var io = new IntersectionObserver(function (ents) {
       visible = ents[0].isIntersecting; host.__paused = !visible || document.hidden;
-    }, { threshold: 0.25 });
+    }, { threshold: 0.02 });
     io.observe(mount);
     document.addEventListener("visibilitychange", function () { host.__paused = document.hidden || !visible; });
 
-    function idle() { return new Promise(function (r) { (function c() { if (!host.__paused) return r(); setTimeout(c, 200); })(); }); }
+    function idle() { return new Promise(function (r) { (function c() { if (!host.__paused) return r(); setTimeout(c, 150); })(); }); }
     var last = -1;
     function pick() { var i; do { i = Math.floor(Math.random() * sequences.length); } while (sequences.length > 1 && i === last); last = i; return sequences[i]; }
 
     async function loop() {
       running = true;
-      /* eslint no-constant-condition: 0 */
+      var firstRun = true;
       while (running) {
         await idle();
-        try { await pick()(); } catch (e) { /* keep the loop alive */ }
-        await wait(rand(1400, 2600));
+        var seq = (firstRun && opts.first) ? opts.first : pick();
+        firstRun = false;
+        try { await seq(); } catch (e) { /* keep the loop alive */ }
+        await wait(rand(700, 1300));
       }
     }
     return { start: loop };
@@ -337,6 +398,24 @@
     catalog.querySelectorAll(".hs-cat-card").forEach(function (c) { c.classList.remove("filtered", "hover"); });
     catalog.querySelector(".hs-lesson-bar i").style.width = "0";
   }
+  function resetAssignments() {
+    assignments.querySelectorAll(".hs-asg-row").forEach(function (r) {
+      r.classList.remove("done", "leaving"); r.style.transform = ""; r.style.opacity = "";
+      r.querySelector(".hs-check").classList.remove("checked");
+    });
+  }
+  function resetCourses() {
+    courses.querySelectorAll(".hs-crs-card").forEach(function (c) { c.classList.remove("hover"); });
+  }
+
+  /* Move the cursor to a rail icon and switch to that page — makes navigation
+     read as a deliberate click, not a teleport. */
+  async function goToPage(name) {
+    var item = rail.querySelector('.hs-rail-item[data-view="' + name + '"]');
+    if (item) { await cursor.toEl(item, { dur: 340 }); await cursor.press(); }
+    show(name);
+    await wait(REDUCE ? 0 : 260);
+  }
 
   /* ========================================================================
      THE FIVE SEQUENCES
@@ -345,70 +424,65 @@
   // 1 — Morning Planning: check off task 1, it completes, list lifts, Aeven
   //     notices the freed time, calendar/day-spine updates.
   async function seqMorning() {
-    show("today"); resetToday(); await wait(700);
+    await goToPage("today"); resetToday(); await wait(280);
     var rows = today.querySelectorAll(".hs-prio");
     var first = rows[0], check = first.querySelector(".hs-check");
-    await cursor.toEl(first, { oy: 0, dur: 900 }); await wait(rand(400, 700)); // hover + read
+    await cursor.toEl(first, { oy: 0 }); await wait(rand(160, 300)); // hover + read
     await cursor.toEl(check); await cursor.press();
-    check.classList.add("checked"); await wait(360);
+    check.classList.add("checked"); await wait(220);
     first.classList.add("done");
-    await ai.type("Nice — that clears your morning.");
-    await wait(500);
+    ai.type("Nice — that clears your morning.");
+    await wait(340);
     // remaining tasks lift upward as #1 leaves
-    first.classList.add("leaving"); await wait(480);
+    first.classList.add("leaving"); await wait(320);
     rows[1].classList.add("now"); rows[1].querySelector(".hs-prio-n").textContent = "1";
     rows[2].querySelector(".hs-prio-n").textContent = "2";
     await ai.type("That frees your 11 o'clock block.");
     today.querySelector(".hs-aeven-slot").classList.add("show");
-    await ai.insight("You're ahead of where you were this time yesterday.");
-    await wait(2600);
+    await ai.insight("You're ahead of where you were yesterday.");
+    await wait(1300);
   }
 
   // 2 — Aeven AI Planning: open the AI panel, it types about Thursday, moves a
   //     write-up, calendar + upcoming reorder.
   async function seqAeven() {
-    show("today"); resetToday(); await wait(600);
+    await goToPage("today"); resetToday(); await wait(240);
     var note = aeven.querySelector(".hs-aeven-note");
-    await cursor.toEl(note, { dur: 950 }); await wait(rand(300, 600)); await cursor.press();
-    await wait(400);
+    await cursor.toEl(note); await wait(rand(160, 300)); await cursor.press();
+    await wait(200);
     await ai.type("I noticed Thursday is overloaded — three things land at once.");
-    await wait(650);
+    await wait(280);
     await ai.type("I moved your write-up to after Chemistry today.");
     today.querySelector(".hs-aeven-slot").classList.add("show");
-    // upcoming reorders (swap first two rows)
     var coming = today.querySelector(".hs-coming");
     var r0 = coming.querySelectorAll(".hs-coming-row")[0];
     r0.style.opacity = "0"; r0.style.transform = "translateY(6px)";
-    await wait(420); r0.style.opacity = ""; r0.style.transform = "";
+    await wait(300); r0.style.opacity = ""; r0.style.transform = "";
     await ai.insight("This gives you a free study block before practice.");
-    await wait(2600);
+    await wait(1300);
   }
 
   // 3 — Course Catalog: open catalog, search "AP Biology", results filter,
   //     click the Khan lesson, embedded lesson loads, return to dashboard.
   async function seqCatalog() {
-    show("catalog"); resetCatalog(); await wait(700);
+    await goToPage("catalog"); resetCatalog(); await wait(240);
     var input = catalog.querySelector(".hs-cat-search input");
-    await cursor.toEl(input, { dur: 900 }); await cursor.press();
+    await cursor.toEl(input); await cursor.press();
     input.classList.add("focus");
-    // type the query char by char
     var q = "AP Biology";
-    for (var i = 1; i <= q.length; i++) { input.value = q.slice(0, i); await wait(rand(60, 130)); filterCatalog(q.slice(0, i)); }
-    await wait(700);
+    for (var i = 1; i <= q.length; i++) { input.value = q.slice(0, i); await wait(rand(34, 72)); filterCatalog(q.slice(0, i)); }
+    await wait(340);
     var target = catalog.querySelector('.hs-cat-card:not(.filtered)');
     var khan = target && target.querySelector(".hs-cat-khan");
-    await cursor.toEl(target, { dur: 700 }); target.classList.add("hover"); await wait(400);
+    await cursor.toEl(target); target.classList.add("hover"); await wait(220);
     await cursor.toEl(khan); await cursor.press();
     var lesson = catalog.querySelector(".hs-lesson");
     lesson.classList.add("show");
-    await wait(300);
+    await wait(180);
     lesson.querySelector(".hs-lesson-bar i").style.width = "100%"; // loading bar
-    await wait(1900);
+    await wait(1200);
     lesson.querySelector(".hs-lesson-meta").textContent = "Khan Academy · Unit 1 — Chemistry of life · ready to play";
-    await wait(1400);
-    lesson.classList.remove("show");
-    await wait(500); show("today"); resetToday();
-    await wait(1600);
+    await wait(900);
   }
   function filterCatalog(q) {
     q = q.toLowerCase();
@@ -419,44 +493,63 @@
 
   // 4 — Calendar Management: drag an assignment into a better free period.
   async function seqCalendar() {
-    show("calendar"); resetCalendar(); await wait(750);
+    await goToPage("calendar"); resetCalendar(); await wait(280);
     var chip = calendar.querySelector('[data-chip="drag"]');
     if (!chip.__home) chip.__home = chip.parentNode;
     var destCell = calendar.querySelector('[data-day="27"]');
-    await cursor.toEl(chip, { dur: 900 }); await wait(rand(350, 600));
+    await cursor.toEl(chip); await wait(rand(180, 320));
     await cursor.press();
     chip.classList.add("dragging");
-    // carry the chip with the cursor toward the destination
     var h = mount.getBoundingClientRect();
     var dr = destCell.getBoundingClientRect();
     var tx = dr.left - h.left + 10, ty = dr.top - h.top + 34;
-    await cursor.moveTo(tx, ty, { dur: 1100, overshoot: false });
-    // drop it in
+    await cursor.moveTo(tx, ty, { dur: 620, overshoot: false });
     chip.classList.remove("dragging");
     destCell.appendChild(chip); chip.classList.add("drop-in");
-    await wait(600);
+    await wait(300);
     await ai.type("Now you'll have 45 minutes before practice.");
     await ai.insight("Thursday looks lighter already.");
-    await wait(2400);
+    await wait(1200);
   }
 
-  // 5 — Daily Progress: a task finishes elsewhere, workload drops, upcoming
-  //     reorganizes, Aeven affirms the "three things" ethos.
-  async function seqProgress() {
-    show("today"); resetToday(); await wait(650);
-    var rows = today.querySelectorAll(".hs-prio");
-    // Aeven notices, then a lower task auto-completes with a toast
-    await ai.type("You're ahead of schedule today.");
-    var r2 = rows[2], check = r2.querySelector(".hs-check");
-    await cursor.toEl(r2, { dur: 950 }); await wait(400);
+  // 5 — Assignments: skim the list, tick one off, it completes and clears.
+  async function seqAssignments() {
+    await goToPage("assignments"); resetAssignments(); await wait(280);
+    var rows = assignments.querySelectorAll(".hs-asg-row");
+    await cursor.toEl(rows[1], { oy: 0 }); await wait(rand(160, 280));
+    var check = rows[1].querySelector(".hs-check");
     await cursor.toEl(check); await cursor.press();
-    check.classList.add("checked"); r2.classList.add("done");
-    await showToast("Read Ch. 12 — done");
-    await wait(300);
-    r2.classList.add("leaving"); await wait(460);
-    await ai.insight("Two things left. Both fit before dinner.");
-    await ai.type("Three things matter today — and one's already gone.");
-    await wait(2400);
+    check.classList.add("checked"); rows[1].classList.add("done");
+    await showToast("Titration lab write-up — done");
+    await wait(200); rows[1].classList.add("leaving"); await wait(320);
+    ai.type("You're ahead of schedule today.");
+    await ai.insight("Four left — all fit before dinner.");
+    await wait(1200);
+  }
+
+  // 6 — Courses: glance across the course cards + GPA, hover one.
+  async function seqCourses() {
+    await goToPage("courses"); resetCourses(); await wait(300);
+    var cards = courses.querySelectorAll(".hs-crs-card");
+    await cursor.toEl(cards[0], { oy: -40 }); cards[0].classList.add("hover"); await wait(rand(300, 500));
+    cards[0].classList.remove("hover");
+    await cursor.toEl(cards[2], { oy: -40 }); cards[2].classList.add("hover"); await wait(rand(300, 500));
+    ai.type("Chemistry's your steadiest course — nothing needs attention there.");
+    await ai.insight("Weighted GPA is up 0.1 since the last unit.");
+    await wait(1100);
+  }
+
+  // 7 — Grand tour: walk the cursor down the rail, visiting every page briefly.
+  async function seqTour() {
+    var pages = ["today", "assignments", "courses", "catalog", "calendar"];
+    resetToday(); resetAssignments(); resetCourses(); resetCatalog(); resetCalendar();
+    ai.type("Everything school throws at you — one quiet page.");
+    for (var i = 0; i < pages.length; i++) {
+      await goToPage(pages[i]);
+      await wait(rand(760, 1050)); // let each page read for a beat
+    }
+    await goToPage("today");
+    await wait(700);
   }
 
   /* ── boot ────────────────────────────────────────────────────────────── */
@@ -490,7 +583,10 @@
     mount.addEventListener("mouseleave", function () { tx2 = 0; ty2 = 0; if (!rafA) rafA = requestAnimationFrame(tiltFrame); });
   }
 
-  var engine = TimelineEngine([seqMorning, seqAeven, seqCatalog, seqCalendar, seqProgress]);
-  // let the seeded state read for a beat, then start the loop
-  setTimeout(function () { engine.start(); }, REDUCE ? 999999 : 3200);
+  var engine = TimelineEngine(
+    [seqMorning, seqAeven, seqCatalog, seqCalendar, seqAssignments, seqCourses, seqTour],
+    { first: seqTour } // open with the grand tour so every page shows immediately
+  );
+  // brief beat on the seeded state, then start the loop
+  setTimeout(function () { engine.start(); }, REDUCE ? 999999 : 1400);
 })();

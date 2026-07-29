@@ -203,6 +203,51 @@
 .hs-lesson-title { font: 400 26px/1.1 var(--font-heading); letter-spacing: -.02em; margin: 20px 0 6px; }
 .hs-lesson-meta { font: 400 14px/1.5 var(--font-body); color: rgba(32,30,29,.6); margin: 0; }
 
+/* ── ASSIGNMENTS screen ──────────────────────────────────────────────────── */
+.hs-asg-rows { border-top: 1px solid rgba(32,30,29,.12); }
+.hs-asg-row {
+  display: flex; align-items: center; gap: 14px; padding: 15px 8px;
+  border-bottom: 1px solid rgba(32,30,29,.1);
+  transition: opacity .5s ease, transform .55s cubic-bezier(.16,1,.3,1), background .3s;
+}
+.hs-asg-row:hover { background: rgba(32,30,29,.03); }
+.hs-asg-row.done { opacity: .5; }
+.hs-asg-row.done .t { text-decoration: line-through; text-decoration-color: rgba(32,30,29,.4); }
+.hs-asg-row.leaving { opacity: 0; transform: translateX(24px); }
+.hs-asg-prio { width: 5px; height: 26px; border-radius: 999px; flex: none; }
+.hs-asg-prio.high { background: var(--color-accent); }
+.hs-asg-prio.med { background: var(--color-accent-2-600); }
+.hs-asg-prio.low { background: rgba(32,30,29,.18); }
+.hs-asg-body { flex: 1; min-width: 0; }
+.hs-asg-body .t { font: 600 15.5px/1.3 var(--font-body); margin: 0 0 3px; }
+.hs-asg-body .m { font: 400 12.5px/1.4 var(--font-body); color: rgba(32,30,29,.58); margin: 0; display: flex; align-items: center; gap: 6px; }
+.hs-asg-body .cdot { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+
+/* ── COURSES screen ──────────────────────────────────────────────────────── */
+.hs-crs-head { display: flex; align-items: flex-end; gap: 30px; margin-bottom: 22px; }
+.hs-crs-gpa { margin-left: auto; text-align: left; }
+.hs-crs-gpa .n { display: block; font: 400 34px/.9 var(--font-heading); letter-spacing: -.03em; color: var(--color-accent-700); }
+.hs-crs-gpa .l { display: block; font: 600 11px/1 var(--font-body); color: rgba(32,30,29,.5); margin-top: 8px; }
+.hs-crs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.hs-crs-card {
+  position: relative; background: var(--color-bg); border: 1px solid rgba(32,30,29,.08);
+  border-radius: 20px; overflow: hidden; padding: 0;
+  transition: transform .3s cubic-bezier(.16,1,.3,1), box-shadow .3s, border-color .3s;
+}
+.hs-crs-card.hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: rgba(198,113,57,.3); }
+.hs-crs-band { display: block; height: 6px; }
+.hs-crs-top { display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px 0; }
+.hs-crs-kicker { font: 600 10px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: rgba(32,30,29,.42); margin: 0 0 8px; }
+.hs-crs-name { font: 400 24px/1.05 var(--font-heading); letter-spacing: -.02em; margin: 0; }
+.hs-crs-disc { width: 48px; height: 48px; flex: none; border-radius: 999px; display: grid; place-items: center; font: 400 18px/1 var(--font-heading); color: #f9f4ed; margin-left: auto; }
+.hs-crs-prog { padding: 16px 20px 0; }
+.hs-crs-proghead { display: flex; justify-content: space-between; font: 600 11px/1 var(--font-body); color: rgba(32,30,29,.5); margin-bottom: 8px; }
+.hs-crs-bar { height: 6px; border-radius: 999px; background: rgba(32,30,29,.1); overflow: hidden; }
+.hs-crs-bar i { display: block; height: 100%; border-radius: 999px; }
+.hs-crs-foot { padding: 16px 20px 18px; margin-top: 14px; border-top: 1px solid rgba(32,30,29,.09); background: rgba(32,30,29,.02); }
+.hs-crs-foot .k { font: 600 10px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: rgba(32,30,29,.38); margin: 0 0 6px; }
+.hs-crs-foot .nt { font: 600 14px/1.3 var(--font-body); margin: 0; }
+
 /* ── the live cursor ─────────────────────────────────────────────────────── */
 .hs-cursor {
   position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 50; pointer-events: none;
@@ -249,6 +294,7 @@
   .hs-screen { padding: 22px 22px; }
   .hs-greet { font-size: 34px; }
   .hs-split, .hs-cat-grid { display: none; }   /* mobile: focus on the priority list */
+  .hs-crs-grid { grid-template-columns: 1fr; }
   .hs-cal-body, .hs-cal-dows { grid-template-columns: repeat(3,1fr); }
 }
 
