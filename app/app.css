@@ -286,8 +286,8 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
 @keyframes bootPulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(0.92);opacity:0.75} }
 
 .logo-badge {
-    /* the AevenSpace mark in the green→orange theme */
-    background: url("../assets/aeven-logo-greenorange.png") center/contain no-repeat;
+    /* the current solid two-circle AevenSpace mark (terracotta/sage) */
+    background: url("../assets/aeven-mark.svg") center/contain no-repeat;
     display: inline-block; flex-shrink: 0;
 }
 
