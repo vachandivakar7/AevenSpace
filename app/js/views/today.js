@@ -178,7 +178,7 @@ function aevenRail() {
   };
   const askInp = h("input", { placeholder: "Ask Aeven about today…" });
   const suggestions = [
-    ["oDoc", "Turn my notes into a study guide", "Turn my latest notes into a study guide"],
+    ["heart", "Plan my day around how I feel", "Plan my day around how I'm feeling right now"],
     ["oCheck", "Quiz me on my hardest course", "Quiz me on my hardest course — 10 questions"],
     ["oCal", "Rebuild my week around what's due", "Rebuild my week around what's due"],
   ];
