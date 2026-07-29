@@ -99,10 +99,15 @@ function blockEl(b) {
   return wrap;
 }
 
-// The Aeven page uses the Google 4-color (blue/red/yellow/green) variant
-// of the logo, matching the same gradient used for its sidebar nav icon —
-// distinct from the green-white mark used everywhere else in the app.
-const LOGO_SRC = "../../../assets/aeven-logo-google.png";
+// The Aeven page's own mark: two outlined rings (terracotta + sage) with a
+// small rotating sparkle badge — distinct from the filled green/orange mark
+// used everywhere else in the app. Built inline so it can carry the same
+// beating/sizing classes the old <img> mark used.
+function markEl(extraClass) {
+  return h("span", { class: "aeven-mark2" + (extraClass ? ` ${extraClass}` : "") },
+    h("span", { class: "am2-rings", html: '<svg viewBox="0 0 48 48"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg>' }),
+    h("span", { class: "am2-spark", html: icon("spark", 13) }));
+}
 
 /* Type a reply out progressively, word by word (chunked so markdown like
    **bold** stays intact), then append any structured tool blocks and call
@@ -143,7 +148,7 @@ function msgEl(m, opts = {}) {
   if (m.role === "aeven") {
     const body = h("div", { class: "msg-body" }, bubble, msgActions(m, opts));
     return h("div", { class: "msg aeven" },
-      h("div", { class: "msg-avatar" }, h("img", { src: LOGO_SRC, class: "aeven-mark", alt: "Aeven" })),
+      h("div", { class: "msg-avatar" }, markEl()),
       body);
   }
   return h("div", { class: "msg user" }, bubble);
@@ -273,7 +278,7 @@ export default {
       // typing indicator, then answer with a gentle "thinking" delay —
       // the logo beats like a heartbeat while Aeven is composing a reply.
       const typing = h("div", { class: "msg aeven" },
-        h("div", { class: "msg-avatar" }, h("img", { src: LOGO_SRC, class: "aeven-mark beating", alt: "Aeven" })),
+        h("div", { class: "msg-avatar" }, markEl("beating")),
         h("div", { class: "msg-bubble" }, h("span", { class: "typing" }, h("i"), h("i"), h("i"))));
       scroll.append(typing); scroll.scrollTop = scroll.scrollHeight;
       // aevenRespond is async: it may call the LLM proxy over the network,
@@ -334,7 +339,7 @@ export default {
         h("span", { class: "starter-ico", html: icon(ic, 15) }),
         h("span", { class: "starter-label" }, label))));
     const greeting = h("div", { class: "aeven-greeting" },
-      h("div", { class: "aeven-orb" }, h("img", { src: LOGO_SRC, class: "aeven-mark beating", alt: "Aeven" })),
+      h("div", { class: "aeven-orb" }, markEl("beating")),
       h("h1", { class: "aeven-greet-title" }, lines[Math.floor(Math.random() * lines.length)]),
       h("div", { class: "aeven-greet-sub" },
         h("span", { class: "live-dot" }),

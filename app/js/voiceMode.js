@@ -4,10 +4,10 @@
  *  while listening, Aeven's actual speech output while speaking — with a calm
  *  internal swirl while thinking and a gentle breathing float when idle.
  *
- *  Palette: the Aeven AI mark's four colors, softened and blended (never a
- *  harsh rainbow). States are also announced in text (+ colored dot) so the
- *  experience stays accessible, and reduced-motion users get a serene,
- *  near-still orb with full functionality. */
+ *  Palette: Organic's terracotta/sage duo (the Aeven AI mark's two ring
+ *  colors), softened and blended. States are also announced in text
+ *  (+ colored dot) so the experience stays accessible, and reduced-motion
+ *  users get a serene, near-still orb with full functionality. */
 import { h, icon } from "./ui.js";
 import { S } from "./store.js";
 import { aevenRespond } from "./ai.js";
@@ -16,9 +16,9 @@ import {
   enableOutputAnalysis, disableOutputAnalysis, getOutputAnalyser,
 } from "./voice.js";
 
-/* soft Aeven-brand hues (blue / coral / gold / green) */
-const HUES = [[111, 152, 240], [229, 122, 108], [240, 190, 92], [106, 190, 134]];
-const STATE_TINT = { idle: "168,178,214", listening: "111,152,240", thinking: "240,190,92", speaking: "106,190,134", muted: "150,150,150", error: "224,106,94" };
+/* Organic-brand hues: terracotta + sage, in two shades each */
+const HUES = [[198, 113, 57], [122, 138, 94], [214, 145, 95], [93, 107, 69]];
+const STATE_TINT = { idle: "184,168,140", listening: "198,113,57", thinking: "214,145,95", speaking: "122,138,94", muted: "150,150,150", error: "196,90,74" };
 const STATE_LABEL = { idle: "Tap the orb to talk", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking", muted: "Muted — tap the mic to resume", error: "Didn't catch that — tap the orb to retry" };
 
 let vm = null; // singleton session
@@ -29,8 +29,11 @@ export function openVoiceMode() {
 
   /* ── DOM ── */
   const canvas = h("canvas", { class: "vm-canvas", "aria-hidden": "true" });
+  const markBadge = h("div", { class: "vm-mark", "aria-hidden": "true" },
+    h("span", { class: "am2-rings", html: '<svg viewBox="0 0 48 48"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg>' }),
+    h("span", { class: "am2-spark", html: icon("spark", 11) }));
   const statusDot = h("span", { class: "vm-dot" });
-  const statusEl = h("div", { class: "vm-status", "aria-live": "polite" }, statusDot, h("span", { class: "vm-status-text" }, STATE_LABEL.idle));
+  const statusEl = h("div", { class: "vm-status", "aria-live": "polite" }, markBadge, statusDot, h("span", { class: "vm-status-text" }, STATE_LABEL.idle));
   const lineEl = h("div", { class: "vm-line" }); // transcript / reply snippet
   const muteBtn = h("button", { class: "vm-btn", "aria-label": "Mute microphone", title: "Mute microphone", html: icon("mic", 19) });
   const closeBtn = h("button", { class: "vm-btn vm-close", "aria-label": "Exit voice mode", title: "Exit voice mode", html: icon("x", 19) });
@@ -243,8 +246,8 @@ export function openVoiceMode() {
     /* base volume: light core falling to a deeper edge */
     const base = ctx.createRadialGradient(CX - R * 0.25, cy - R * 0.32, R * 0.1, CX, cy, R * 1.05);
     base.addColorStop(0, "rgba(255,255,255,0.95)");
-    base.addColorStop(0.45, "rgba(238,240,252,0.9)");
-    base.addColorStop(1, "rgba(196,202,228,0.95)");
+    base.addColorStop(0.45, "rgba(245,234,216,0.9)");
+    base.addColorStop(1, "rgba(224,205,176,0.95)");
     ctx.fillStyle = base; ctx.fillRect(CX - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4);
     /* four brand-color plumes drifting inside (soft, blurred, blended) */
     const sat = vm.muted && st === "idle" ? 0.35 : 1;
@@ -272,9 +275,9 @@ export function openVoiceMode() {
     }
     /* depth: soft shade toward the lower rim, then a specular kiss up top */
     const shade = ctx.createRadialGradient(CX + R * 0.3, cy + R * 0.45, R * 0.2, CX, cy, R * 1.08);
-    shade.addColorStop(0, "rgba(40,42,80,0.16)");
-    shade.addColorStop(0.6, "rgba(40,42,80,0.05)");
-    shade.addColorStop(1, "rgba(40,42,80,0)");
+    shade.addColorStop(0, "rgba(60,48,32,0.16)");
+    shade.addColorStop(0.6, "rgba(60,48,32,0.05)");
+    shade.addColorStop(1, "rgba(60,48,32,0)");
     ctx.fillStyle = shade; ctx.fillRect(CX - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4);
     const spec = ctx.createRadialGradient(CX - R * 0.34, cy - R * 0.48, 0, CX - R * 0.34, cy - R * 0.48, R * 0.55);
     spec.addColorStop(0, "rgba(255,255,255,0.5)");
@@ -289,7 +292,7 @@ export function openVoiceMode() {
     ctx.stroke();
     ctx.beginPath();
     ctx.ellipse(CX, CY + R0 * 1.42, R * 0.52, R * 0.09, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(30,32,60,0.10)";
+    ctx.fillStyle = "rgba(50,40,28,0.10)";
     ctx.fill();
   };
   vm.raf = requestAnimationFrame(draw);
