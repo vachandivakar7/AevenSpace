@@ -1,0 +1,496 @@
+/* ============================================================================
+   Aevenspace hero simulation
+   A modular, dependency-free engine that renders the real app UI and drives a
+   lifelike cursor through several randomised sequences. Composed of small
+   components — AnimatedCursor, TimelineEngine, and per-screen builders —
+   orchestrated by HeroSimulation. No React, no build step, 60fps transforms.
+   ============================================================================ */
+(function () {
+  "use strict";
+  var mount = document.getElementById("hero-sim");
+  if (!mount) return;
+
+  var REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var el = function (tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  var rand = function (a, b) { return a + Math.random() * (b - a); };
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  /* ── icons (feather-ish, stroke currentColor) ───────────────────────────── */
+  var ICON = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.5"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2 5.6 5.6 2-5.6 2L12 18l-2-5.4-5.6-2 5.6-2z"/></svg>',
+    search: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(32,30,29,.42)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg>',
+    khan: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>',
+    checkSm: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5ead8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    logo: '<svg width="30" height="30" viewBox="0 0 48 48"><defs><clipPath id="hslm"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs><circle cx="16.5" cy="24" r="15.5" fill="var(--color-accent)"/><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2)"/><g clip-path="url(#hslm)"><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2-800)"/></g></svg>'
+  };
+
+  /* course palette (Organic terracotta/sage) */
+  var CO = {
+    apush: "#d68f52", chem: "#7a8a5e", eng: "#8c491a", alg: "#c67139", span: "#a85f2c", bio: "#7a8a5e"
+  };
+  var tint = function (hex) { return "color-mix(in srgb, " + hex + " 15%, var(--color-bg))"; };
+
+  /* ========================================================================
+     AnimatedCursor — a lifelike pointer. Moves along eased curved paths,
+     varies speed, pauses to "read", hovers before clicking, slight overshoot.
+     ======================================================================== */
+  function AnimatedCursor(host) {
+    var node = el("div", "hs-cursor",
+      '<span class="ring"></span>' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="var(--color-bg)" stroke="var(--color-text)" stroke-width="1.4" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z"/></svg>');
+    host.appendChild(node);
+    var x = host.clientWidth * 0.5, y = host.clientHeight * 0.6;
+    var setT = function () { node.style.transform = "translate(" + x + "px," + y + "px)"; };
+    setT();
+
+    // ease with a gentle S-curve + a little speed variance per move
+    function moveTo(tx, ty, opts) {
+      opts = opts || {};
+      if (REDUCE) { x = tx; y = ty; setT(); return Promise.resolve(); }
+      var sx = x, sy = y;
+      // control point offset perpendicular to the path → a curved arc
+      var mx = (sx + tx) / 2, my = (sy + ty) / 2;
+      var dx = tx - sx, dy = ty - sy;
+      var dist = Math.hypot(dx, dy) || 1;
+      var curve = Math.min(60, dist * 0.22) * (Math.random() < 0.5 ? -1 : 1);
+      var cx = mx + (-dy / dist) * curve, cy = my + (dx / dist) * curve;
+      var dur = opts.dur || Math.max(360, Math.min(1100, dist * 1.7)) * rand(0.85, 1.15);
+      var overshoot = opts.overshoot !== false && dist > 120;
+      var start = performance.now();
+      return new Promise(function (resolve) {
+        (function frame(now) {
+          if (host.__paused) { start = now - 0; }
+          var p = Math.min(1, (now - start) / dur);
+          // easeInOutCubic for a natural accelerate/settle
+          var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+          // slight overshoot near the end, then settle
+          var oe = overshoot && p > 0.82 ? 1 + Math.sin((p - 0.82) / 0.18 * Math.PI) * 0.04 : 1;
+          var q = 1 - e;
+          x = (q * q * sx + 2 * q * e * cx + e * e * tx);
+          y = (q * q * sy + 2 * q * e * cy + e * e * ty);
+          x = sx + (x - sx) * oe; y = sy + (y - sy) * oe;
+          setT();
+          if (p < 1) requestAnimationFrame(frame); else { x = tx; y = ty; setT(); resolve(); }
+        })(start);
+      });
+    }
+    // move to an element's centre (with optional offset + read-pause after)
+    function toEl(target, opts) {
+      opts = opts || {};
+      if (!target) return Promise.resolve();
+      var r = target.getBoundingClientRect(), h = host.getBoundingClientRect();
+      var tx = r.left - h.left + r.width / 2 + (opts.ox || 0);
+      var ty = r.top - h.top + r.height / 2 + (opts.oy || 0);
+      return moveTo(tx, ty, opts);
+    }
+    function press() {
+      if (REDUCE) return Promise.resolve();
+      node.classList.remove("press"); void node.offsetWidth; node.classList.add("press");
+      return wait(260);
+    }
+    return { node: node, moveTo: moveTo, toEl: toEl, press: press, pos: function () { return { x: x, y: y }; } };
+  }
+
+  /* ========================================================================
+     AISimulation — streams text into the Aeven rail like real typing, with a
+     blinking caret, natural per-character jitter, and reveal of insight cards.
+     ======================================================================== */
+  function AISimulation(rail) {
+    var orb = rail.querySelector(".hs-aeven-orb");
+    var stream = rail.querySelector(".hs-aeven-stream");
+    var card = rail.querySelector(".hs-aeven-card");
+    var cardP = card.querySelector("p");
+    var caret = '<span class="hs-cursor-blink"></span>';
+
+    function think(on) { orb.classList.toggle("thinking", !!on); }
+    function type(text) {
+      if (REDUCE) { stream.textContent = text; return Promise.resolve(); }
+      think(true);
+      return new Promise(function (resolve) {
+        var i = 0;
+        (function step() {
+          if (host.__paused) return setTimeout(step, 120);
+          i++;
+          stream.innerHTML = text.slice(0, i).replace(/</g, "&lt;") + caret;
+          if (i >= text.length) { setTimeout(function () { stream.innerHTML = text.replace(/</g, "&lt;"); think(false); resolve(); }, 500); return; }
+          var ch = text[i - 1];
+          var d = ch === "," ? 190 : ch === "." ? 340 : rand(16, 46);
+          setTimeout(step, d);
+        })();
+      });
+    }
+    function insight(text) {
+      cardP.textContent = text;
+      card.classList.add("show");
+      return wait(REDUCE ? 0 : 500);
+    }
+    function reset() { stream.textContent = ""; card.classList.remove("show"); think(false); }
+    return { type: type, insight: insight, reset: reset, think: think };
+  }
+
+  /* ========================================================================
+     Screen builders — real app markup (Today / Calendar / Catalog + Lesson).
+     Each returns its root element and any handles the sequences need.
+     ======================================================================== */
+  var host = mount; // shared closure ref used by cursor pause
+
+  function railScreens(active) {
+    var rail = el("div", "hs-rail");
+    rail.appendChild(el("span", "hs-rail-logo", ICON.logo));
+    [["home", "home"], ["today", "check"], ["courses", "book"], ["catalog", "grid"], ["calendar", "cal"], ["aeven", "spark"]]
+      .forEach(function (it) {
+        var item = el("div", "hs-rail-item" + (it[0] === active ? " on" : ""), ICON[it[1]]);
+        item.dataset.view = it[0];
+        rail.appendChild(item);
+      });
+    return rail;
+  }
+
+  function buildToday() {
+    var s = el("div", "hs-screen hs-today");
+    s.innerHTML =
+      '<p class="hs-eyebrow">Wednesday, 22 October · <span class="hs-clock">7:42 am</span></p>' +
+      '<h2 class="hs-greet">Morning, Maya.</h2>' +
+      '<p class="hs-lede">Three things matter today. The rest can wait — I\'ve moved it.</p>' +
+      '<div class="hs-prios"></div>' +
+      '<div class="hs-split">' +
+        '<div class="hs-spine"><h3 class="hs-col-h">Your day</h3>' +
+          '<div class="hs-slot past"><span class="time">8:15</span><span class="dot"></span><p class="st">Chemistry · Room 214</p></div>' +
+          '<div class="hs-slot past"><span class="time">9:40</span><span class="dot"></span><p class="st">Algebra II · Room 108</p></div>' +
+          '<div class="hs-aeven-slot"><span class="time">11:00</span><span class="k">Placed by Aeven · free period</span><p class="st">Finish the DBQ outline — 45 min</p></div>' +
+        '</div>' +
+        '<div class="hs-coming"><h3 class="hs-col-h">Coming up</h3>' +
+          '<div class="hs-coming-row"><span class="d">Thu</span><span class="cd" style="background:' + CO.chem + '"></span><span class="ct">Titration lab write-up</span></div>' +
+          '<div class="hs-coming-row"><span class="d">Fri</span><span class="cd" style="background:' + CO.span + '"></span><span class="ct">Spanish vocab quiz</span></div>' +
+          '<div class="hs-coming-row"><span class="d">Oct 30</span><span class="cd" style="background:' + CO.apush + '"></span><span class="ct">APUSH unit 4 exam</span></div>' +
+        '</div>' +
+      '</div>';
+    var prios = s.querySelector(".hs-prios");
+    var DATA = [
+      { t: "Finish the APUSH DBQ outline", m: "Due 11:59 pm · 2 of 4 steps done · about 45 minutes", tag: "Due today", cls: "acc", now: true },
+      { t: "Titration lab write-up", m: "Chemistry · Aeven blocked 4:00 pm for this", tag: "Tomorrow", cls: "sage" },
+      { t: "Read Ch. 12 — 20 pages, Spanish III", m: "Quiz Friday · fits your bus ride", tag: "Friday", cls: "neutral" }
+    ];
+    DATA.forEach(function (d, i) {
+      var row = el("div", "hs-prio" + (d.now ? " now" : ""));
+      row.innerHTML =
+        '<span class="hs-check">' + ICON.checkSm + '</span>' +
+        '<span class="hs-prio-n">' + (i + 1) + '</span>' +
+        '<div class="hs-prio-body"><p class="t">' + d.t + '</p><p class="m">' + d.m + '</p></div>' +
+        '<span class="hs-tag ' + d.cls + '">' + d.tag + '</span>';
+      prios.appendChild(row);
+    });
+    return s;
+  }
+
+  function buildCalendar() {
+    var s = el("div", "hs-screen hs-cal");
+    var dows = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+    var cells = [
+      { n: 20 }, { n: 21 }, { n: 22, today: true, chips: [{ t: "DBQ outline", c: CO.apush }] },
+      { n: 23, chips: [{ t: "Titration lab", c: CO.chem, id: "drag" }] }, { n: 24, chips: [{ t: "Vocab quiz", c: CO.span }] },
+      { n: 27 }, { n: 28, chips: [{ t: "Problem set 4", c: CO.alg }] }, { n: 29 }, { n: 30, chips: [{ t: "APUSH exam", c: CO.apush }] }, { n: 31 }
+    ];
+    s.innerHTML =
+      '<div class="hs-cal-head"><h2 class="hs-cal-title">October 2026</h2>' +
+        '<div class="hs-cal-seg"><button class="on">Month</button><button>Week</button><button>Day</button></div></div>' +
+      '<div class="hs-cal-grid"><div class="hs-cal-dows">' + dows.map(function (d) { return "<span>" + d + "</span>"; }).join("") + '</div>' +
+      '<div class="hs-cal-body"></div></div>';
+    var body = s.querySelector(".hs-cal-body");
+    cells.forEach(function (c) {
+      var cell = el("div", "hs-cal-cell");
+      cell.dataset.day = c.n;
+      cell.innerHTML = '<span class="hs-cal-daynum' + (c.today ? " today" : "") + '">' + c.n + '</span>';
+      (c.chips || []).forEach(function (ch) {
+        var chip = el("div", "hs-cal-chip", ch.t);
+        chip.style.background = tint(ch.c); chip.style.borderLeftColor = ch.c;
+        if (ch.id) chip.dataset.chip = ch.id;
+        cell.appendChild(chip);
+      });
+      body.appendChild(cell);
+    });
+    return s;
+  }
+
+  function buildCatalog() {
+    var s = el("div", "hs-screen hs-catalog");
+    var courses = [
+      { n: "Algebra 2", c: CO.alg, g: "A2" }, { n: "AP Biology", c: CO.bio, g: "AB", ap: true },
+      { n: "Chemistry", c: CO.chem, g: "CH" }, { n: "AP US History", c: CO.apush, g: "AU", ap: true },
+      { n: "English 11", c: CO.eng, g: "E11" }, { n: "Spanish 3", c: CO.span, g: "S3" }
+    ];
+    s.innerHTML =
+      '<h2 class="hs-cat-title">Every course you\'d actually take.</h2>' +
+      '<p class="hs-cat-sub">72 courses, each wired to the closest Khan Academy course.</p>' +
+      '<div class="hs-cat-search">' + ICON.search + '<input readonly placeholder="Search courses" value=""></div>' +
+      '<div class="hs-cat-grid" style="position:relative"></div>' +
+      '<div class="hs-lesson">' +
+        '<div class="hs-lesson-frame"><div class="hs-lesson-video"><span class="hs-lesson-play"></span></div>' +
+        '<div class="hs-lesson-bar"><i></i></div></div>' +
+        '<h3 class="hs-lesson-title">AP Biology</h3>' +
+        '<p class="hs-lesson-meta">Khan Academy · Unit 1 — Chemistry of life · loading lesson…</p>' +
+      '</div>';
+    var grid = s.querySelector(".hs-cat-grid");
+    courses.forEach(function (c) {
+      var card = el("div", "hs-cat-card");
+      card.dataset.name = c.n.toLowerCase();
+      card.innerHTML =
+        '<div class="hs-cat-cover" style="background:' + tint(c.c) + '">' +
+          '<span class="blob" style="right:-20px;top:-24px;width:80px;height:80px;background:' + c.c + ';opacity:.28"></span>' +
+          '<span class="glyph" style="color:' + c.c + '">' + c.g + '</span></div>' +
+        '<div class="hs-cat-body"><p class="hs-cat-name">' + c.n + '</p>' +
+          '<div class="hs-cat-foot"><button class="hs-cat-add">+ Add to schedule</button>' +
+          '<span class="hs-cat-khan">' + ICON.khan + '</span></div></div>';
+      grid.appendChild(card);
+    });
+    return s;
+  }
+
+  /* ========================================================================
+     Build the whole frame once.
+     ======================================================================== */
+  var frame = el("div", "hs-frame");
+  var rail = railScreens("today");
+  var stage = el("div", "hs-stage");
+  var today = buildToday(), calendar = buildCalendar(), catalog = buildCatalog();
+  stage.appendChild(today); stage.appendChild(calendar); stage.appendChild(catalog);
+  var toast = el("div", "hs-toast", '<span class="dot"></span><span class="msg"></span>');
+  stage.appendChild(toast);
+
+  var aeven = el("div", "hs-aeven");
+  aeven.innerHTML =
+    '<div class="hs-aeven-head"><span class="hs-aeven-orb"><img src="/assets/aeven-logo-google.png" alt="Aeven AI"></span>' +
+      '<span class="hs-aeven-name">Aeven</span><span class="hs-aeven-kbd">⌘J</span></div>' +
+    '<p class="hs-aeven-stream"></p>' +
+    '<div class="hs-aeven-card"><span class="hs-aeven-kicker">What I noticed</span><p></p></div>' +
+    '<div class="hs-aeven-note"><span>Ask Aeven anything…</span><b>' + ICON.spark.replace("stroke=\"currentColor\"", "stroke=\"#f5ead8\"") + '</b></div>';
+
+  frame.appendChild(rail); frame.appendChild(stage); frame.appendChild(aeven);
+  mount.appendChild(frame);
+  var fade = el("div", "hs-fade"); mount.parentNode.insertBefore(fade, mount.nextSibling);
+
+  var cursor = AnimatedCursor(mount);
+  var ai = AISimulation(aeven);
+
+  /* screen switching (cross-fade + rail active state) */
+  var screens = { today: today, calendar: calendar, catalog: catalog };
+  function show(name) {
+    Object.keys(screens).forEach(function (k) { screens[k].classList.toggle("on", k === name); });
+    rail.querySelectorAll(".hs-rail-item").forEach(function (it) { it.classList.toggle("on", it.dataset.view === name); });
+  }
+  function showToast(msg) {
+    toast.querySelector(".msg").textContent = msg; toast.classList.add("show");
+    return wait(REDUCE ? 0 : 300).then(function () { return wait(2200); }).then(function () { toast.classList.remove("show"); });
+  }
+
+  /* ========================================================================
+     TimelineEngine — runs a sequence of async steps; pauses when the hero is
+     offscreen or the tab is hidden; picks the next sequence at random.
+     ======================================================================== */
+  function TimelineEngine(sequences) {
+    var running = false, visible = true;
+    var io = new IntersectionObserver(function (ents) {
+      visible = ents[0].isIntersecting; host.__paused = !visible || document.hidden;
+    }, { threshold: 0.25 });
+    io.observe(mount);
+    document.addEventListener("visibilitychange", function () { host.__paused = document.hidden || !visible; });
+
+    function idle() { return new Promise(function (r) { (function c() { if (!host.__paused) return r(); setTimeout(c, 200); })(); }); }
+    var last = -1;
+    function pick() { var i; do { i = Math.floor(Math.random() * sequences.length); } while (sequences.length > 1 && i === last); last = i; return sequences[i]; }
+
+    async function loop() {
+      running = true;
+      /* eslint no-constant-condition: 0 */
+      while (running) {
+        await idle();
+        try { await pick()(); } catch (e) { /* keep the loop alive */ }
+        await wait(rand(1400, 2600));
+      }
+    }
+    return { start: loop };
+  }
+
+  /* ── reset helpers so each sequence starts from a clean, believable state ─ */
+  function resetToday() {
+    today.querySelectorAll(".hs-prio").forEach(function (r, i) {
+      r.classList.toggle("now", i === 0); r.classList.remove("done", "leaving");
+      r.style.transform = ""; r.style.opacity = "";
+      var c = r.querySelector(".hs-check"); c.classList.remove("checked");
+    });
+    today.querySelector(".hs-aeven-slot").classList.remove("show");
+    ai.reset();
+  }
+  function resetCalendar() {
+    var chip = calendar.querySelector('[data-chip="drag"]');
+    if (chip && chip.__home) { chip.__home.appendChild(chip); chip.classList.remove("dragging", "drop-in"); chip.style.transform = ""; }
+  }
+  function resetCatalog() {
+    catalog.querySelector(".hs-lesson").classList.remove("show");
+    catalog.querySelector(".hs-cat-search input").value = "";
+    catalog.querySelector(".hs-cat-search input").classList.remove("focus");
+    catalog.querySelectorAll(".hs-cat-card").forEach(function (c) { c.classList.remove("filtered", "hover"); });
+    catalog.querySelector(".hs-lesson-bar i").style.width = "0";
+  }
+
+  /* ========================================================================
+     THE FIVE SEQUENCES
+     ======================================================================== */
+
+  // 1 — Morning Planning: check off task 1, it completes, list lifts, Aeven
+  //     notices the freed time, calendar/day-spine updates.
+  async function seqMorning() {
+    show("today"); resetToday(); await wait(700);
+    var rows = today.querySelectorAll(".hs-prio");
+    var first = rows[0], check = first.querySelector(".hs-check");
+    await cursor.toEl(first, { oy: 0, dur: 900 }); await wait(rand(400, 700)); // hover + read
+    await cursor.toEl(check); await cursor.press();
+    check.classList.add("checked"); await wait(360);
+    first.classList.add("done");
+    await ai.type("Nice — that clears your morning.");
+    await wait(500);
+    // remaining tasks lift upward as #1 leaves
+    first.classList.add("leaving"); await wait(480);
+    rows[1].classList.add("now"); rows[1].querySelector(".hs-prio-n").textContent = "1";
+    rows[2].querySelector(".hs-prio-n").textContent = "2";
+    await ai.type("That frees your 11 o'clock block.");
+    today.querySelector(".hs-aeven-slot").classList.add("show");
+    await ai.insight("You're ahead of where you were this time yesterday.");
+    await wait(2600);
+  }
+
+  // 2 — Aeven AI Planning: open the AI panel, it types about Thursday, moves a
+  //     write-up, calendar + upcoming reorder.
+  async function seqAeven() {
+    show("today"); resetToday(); await wait(600);
+    var note = aeven.querySelector(".hs-aeven-note");
+    await cursor.toEl(note, { dur: 950 }); await wait(rand(300, 600)); await cursor.press();
+    await wait(400);
+    await ai.type("I noticed Thursday is overloaded — three things land at once.");
+    await wait(650);
+    await ai.type("I moved your write-up to after Chemistry today.");
+    today.querySelector(".hs-aeven-slot").classList.add("show");
+    // upcoming reorders (swap first two rows)
+    var coming = today.querySelector(".hs-coming");
+    var r0 = coming.querySelectorAll(".hs-coming-row")[0];
+    r0.style.opacity = "0"; r0.style.transform = "translateY(6px)";
+    await wait(420); r0.style.opacity = ""; r0.style.transform = "";
+    await ai.insight("This gives you a free study block before practice.");
+    await wait(2600);
+  }
+
+  // 3 — Course Catalog: open catalog, search "AP Biology", results filter,
+  //     click the Khan lesson, embedded lesson loads, return to dashboard.
+  async function seqCatalog() {
+    show("catalog"); resetCatalog(); await wait(700);
+    var input = catalog.querySelector(".hs-cat-search input");
+    await cursor.toEl(input, { dur: 900 }); await cursor.press();
+    input.classList.add("focus");
+    // type the query char by char
+    var q = "AP Biology";
+    for (var i = 1; i <= q.length; i++) { input.value = q.slice(0, i); await wait(rand(60, 130)); filterCatalog(q.slice(0, i)); }
+    await wait(700);
+    var target = catalog.querySelector('.hs-cat-card:not(.filtered)');
+    var khan = target && target.querySelector(".hs-cat-khan");
+    await cursor.toEl(target, { dur: 700 }); target.classList.add("hover"); await wait(400);
+    await cursor.toEl(khan); await cursor.press();
+    var lesson = catalog.querySelector(".hs-lesson");
+    lesson.classList.add("show");
+    await wait(300);
+    lesson.querySelector(".hs-lesson-bar i").style.width = "100%"; // loading bar
+    await wait(1900);
+    lesson.querySelector(".hs-lesson-meta").textContent = "Khan Academy · Unit 1 — Chemistry of life · ready to play";
+    await wait(1400);
+    lesson.classList.remove("show");
+    await wait(500); show("today"); resetToday();
+    await wait(1600);
+  }
+  function filterCatalog(q) {
+    q = q.toLowerCase();
+    catalog.querySelectorAll(".hs-cat-card").forEach(function (c) {
+      c.classList.toggle("filtered", !!q && c.dataset.name.indexOf(q) === -1);
+    });
+  }
+
+  // 4 — Calendar Management: drag an assignment into a better free period.
+  async function seqCalendar() {
+    show("calendar"); resetCalendar(); await wait(750);
+    var chip = calendar.querySelector('[data-chip="drag"]');
+    if (!chip.__home) chip.__home = chip.parentNode;
+    var destCell = calendar.querySelector('[data-day="27"]');
+    await cursor.toEl(chip, { dur: 900 }); await wait(rand(350, 600));
+    await cursor.press();
+    chip.classList.add("dragging");
+    // carry the chip with the cursor toward the destination
+    var h = mount.getBoundingClientRect();
+    var dr = destCell.getBoundingClientRect();
+    var tx = dr.left - h.left + 10, ty = dr.top - h.top + 34;
+    await cursor.moveTo(tx, ty, { dur: 1100, overshoot: false });
+    // drop it in
+    chip.classList.remove("dragging");
+    destCell.appendChild(chip); chip.classList.add("drop-in");
+    await wait(600);
+    await ai.type("Now you'll have 45 minutes before practice.");
+    await ai.insight("Thursday looks lighter already.");
+    await wait(2400);
+  }
+
+  // 5 — Daily Progress: a task finishes elsewhere, workload drops, upcoming
+  //     reorganizes, Aeven affirms the "three things" ethos.
+  async function seqProgress() {
+    show("today"); resetToday(); await wait(650);
+    var rows = today.querySelectorAll(".hs-prio");
+    // Aeven notices, then a lower task auto-completes with a toast
+    await ai.type("You're ahead of schedule today.");
+    var r2 = rows[2], check = r2.querySelector(".hs-check");
+    await cursor.toEl(r2, { dur: 950 }); await wait(400);
+    await cursor.toEl(check); await cursor.press();
+    check.classList.add("checked"); r2.classList.add("done");
+    await showToast("Read Ch. 12 — done");
+    await wait(300);
+    r2.classList.add("leaving"); await wait(460);
+    await ai.insight("Two things left. Both fit before dinner.");
+    await ai.type("Three things matter today — and one's already gone.");
+    await wait(2400);
+  }
+
+  /* ── boot ────────────────────────────────────────────────────────────── */
+  // seed initial state so it looks alive before the first sequence runs
+  show("today");
+  ai.type("I read your week last night. Thursday is heavy, so I pulled the write-up forward.");
+  // the header clock ticks
+  (function () {
+    var mins = 7 * 60 + 42;
+    setInterval(function () {
+      if (host.__paused || REDUCE) return;
+      mins = (mins + 1) % (24 * 60);
+      var hh = Math.floor(mins / 60), mm = mins % 60, ap = hh >= 12 ? "pm" : "am", h12 = (hh % 12) || 12;
+      mount.querySelectorAll(".hs-clock").forEach(function (c) { c.textContent = h12 + ":" + String(mm).padStart(2, "0") + " " + ap; });
+    }, 5000);
+  })();
+
+  // subtle cursor tilt of the whole frame toward the pointer (desktop only)
+  if (window.matchMedia("(hover:hover) and (pointer:fine)").matches && !REDUCE) {
+    var tx2 = 0, ty2 = 0, cxA = 0, cyA = 0, rafA = 0;
+    function tiltFrame() {
+      cxA += (tx2 - cxA) * 0.08; cyA += (ty2 - cyA) * 0.08;
+      mount.style.transform = "perspective(1800px) rotateX(" + (-cyA * 2).toFixed(2) + "deg) rotateY(" + (cxA * 2.4).toFixed(2) + "deg)";
+      if (Math.abs(tx2 - cxA) > 0.001 || Math.abs(ty2 - cyA) > 0.001) rafA = requestAnimationFrame(tiltFrame); else rafA = 0;
+    }
+    mount.addEventListener("mousemove", function (e) {
+      var r = mount.getBoundingClientRect();
+      tx2 = ((e.clientX - r.left) / r.width - 0.5) * 2; ty2 = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      if (!rafA) rafA = requestAnimationFrame(tiltFrame);
+    });
+    mount.addEventListener("mouseleave", function () { tx2 = 0; ty2 = 0; if (!rafA) rafA = requestAnimationFrame(tiltFrame); });
+  }
+
+  var engine = TimelineEngine([seqMorning, seqAeven, seqCatalog, seqCalendar, seqProgress]);
+  // let the seeded state read for a beat, then start the loop
+  setTimeout(function () { engine.start(); }, REDUCE ? 999999 : 3200);
+})();

@@ -204,6 +204,7 @@ a:hover{color:var(--color-accent-600)}
 @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
 
 </style>
+  <link rel="stylesheet" href="/assets/hero-sim.css?v=20260729h1">
 </head>
 <body>
 
@@ -248,80 +249,7 @@ a:hover{color:var(--color-accent-600)}
     </div>
   </div>
 
-  <div id="hero-demo" style="position:relative;z-index:1;margin-top:56px;perspective:1600px">
-    <div id="hd-tilt" style="border-radius:26px 26px 0 0;overflow:hidden;box-shadow:var(--shadow-lg);background:var(--color-bg);display:flex;min-height:624px;position:relative;transform-style:preserve-3d;transition:transform .3s cubic-bezier(.16,1,.3,1)">
-      <span id="hd-glow" aria-hidden="true" style="position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .4s ease;background:radial-gradient(340px circle at 50% 50%, rgba(255,255,255,.5), transparent 60%);mix-blend-mode:soft-light"></span>
-      <div class="hd-layer" data-depth="18" style="width:64px;flex:none;background:var(--color-surface);display:flex;flex-direction:column;align-items:center;padding:18px 0;gap:16px">
-        <span style="display:inline-flex;flex:none"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true" style="display:block"><defs><clipPath id="lm1"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs><circle cx="16.5" cy="24" r="15.5" fill="var(--color-accent)"/><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2)"/><g clip-path="url(#lm1)"><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2-800)"/></g></svg></span>
-        <span style="width:38px;height:34px;border-radius:12px;background:var(--color-accent)"></span>
-        <span style="width:38px;height:34px;border-radius:12px;background:rgba(32,30,29,.08)"></span>
-        <span style="width:38px;height:34px;border-radius:12px;background:rgba(32,30,29,.08)"></span>
-        <span style="width:38px;height:34px;border-radius:12px;background:rgba(32,30,29,.08)"></span>
-        <span style="width:38px;height:34px;border-radius:12px;background:rgba(32,30,29,.08)"></span>
-        <span style="width:38px;height:34px;border-radius:12px;background:rgba(32,30,29,.08)"></span>
-        <span style="width:38px;height:34px;border-radius:12px;background:rgba(32,30,29,.08)"></span>
-      </div>
-      <div class="hd-layer" data-depth="34" style="flex:1;min-width:0;padding:30px 40px;display:flex;flex-direction:column">
-        <p style="font:600 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-700);margin:0 0 12px">Wednesday, 22 October · <span id="hd-clock">7:42 am</span></p>
-        <h2 style="font:400 44px/1.02 var(--font-heading);letter-spacing:-.03em;margin:0 0 6px">Morning, Maya.</h2>
-        <p style="font:400 18px/1.45 var(--font-body);color:rgba(32,30,29,.68);margin:0 0 28px">Three things matter today. The rest can wait — I've moved it.</p>
-        <div style="border-top:1px solid rgba(32,30,29,.14)">
-          <div style="display:flex;align-items:center;gap:16px;padding:16px 8px;background:var(--color-accent-100);border-bottom:1px solid rgba(32,30,29,.1)">
-            <span style="width:22px;height:22px;border-radius:999px;border:2px solid var(--color-accent);flex:none"></span>
-            <span style="font:400 14px/1 var(--font-heading);color:rgba(32,30,29,.35);width:16px">1</span>
-            <div style="flex:1;min-width:0"><p style="font:600 16px/1.25 var(--font-body);margin:0 0 3px">Finish the APUSH DBQ outline</p><p style="font:400 12px/1.3 var(--font-body);color:rgba(32,30,29,.6);margin:0">Due 11:59 pm · 2 of 4 steps done · about 45 minutes</p></div>
-            <span class="tag tag-accent" style="flex:none">Due today</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:16px;padding:16px 8px;border-bottom:1px solid rgba(32,30,29,.1)">
-            <span style="width:22px;height:22px;border-radius:999px;border:2px solid rgba(32,30,29,.3);flex:none"></span>
-            <span style="font:400 14px/1 var(--font-heading);color:rgba(32,30,29,.35);width:16px">2</span>
-            <div style="flex:1;min-width:0"><p style="font:600 16px/1.25 var(--font-body);margin:0 0 3px">Titration lab write-up</p><p style="font:400 12px/1.3 var(--font-body);color:rgba(32,30,29,.6);margin:0">Chemistry · Aeven blocked 4:00 pm for this</p></div>
-            <span class="tag tag-accent-2" style="flex:none">Tomorrow</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:16px;padding:16px 8px;border-bottom:1px solid rgba(32,30,29,.1)">
-            <span style="width:22px;height:22px;border-radius:999px;border:2px solid rgba(32,30,29,.3);flex:none"></span>
-            <span style="font:400 14px/1 var(--font-heading);color:rgba(32,30,29,.35);width:16px">3</span>
-            <div style="flex:1;min-width:0"><p style="font:600 16px/1.25 var(--font-body);margin:0 0 3px">Read Ch. 12 — 20 pages, Spanish III</p><p style="font:400 12px/1.3 var(--font-body);color:rgba(32,30,29,.6);margin:0">Quiz Friday · fits your bus ride</p></div>
-            <span class="tag tag-neutral" style="flex:none">Friday</span>
-          </div>
-        </div>
-        <div style="display:flex;gap:44px;margin-top:30px">
-          <div style="flex:1.2">
-            <h3 style="font:400 20px/1 var(--font-heading);margin:0 0 16px">Your day</h3>
-            <div style="position:relative;padding-left:62px">
-              <span style="position:absolute;left:46px;top:4px;bottom:4px;width:2px;background:rgba(32,30,29,.12)"></span>
-              <div style="position:relative;margin-bottom:14px;opacity:.5"><span style="position:absolute;left:-62px;top:1px;font:600 11px/1 var(--font-body);color:rgba(32,30,29,.55)">8:15</span><span style="position:absolute;left:-19px;top:3px;width:8px;height:8px;border-radius:999px;background:var(--color-neutral-400)"></span><p style="font:600 14px/1.3 var(--font-body);margin:0">Chemistry · Room 214</p></div>
-              <div style="position:relative;margin-bottom:14px;opacity:.5"><span style="position:absolute;left:-62px;top:1px;font:600 11px/1 var(--font-body);color:rgba(32,30,29,.55)">9:40</span><span style="position:absolute;left:-19px;top:3px;width:8px;height:8px;border-radius:999px;background:var(--color-neutral-400)"></span><p style="font:600 14px/1.3 var(--font-body);margin:0">Algebra II · Room 108</p></div>
-              <div style="position:relative;padding:14px 16px;margin-left:-8px;background:var(--color-accent-2-100);border:1.5px dashed var(--color-accent-2-400);border-radius:18px">
-                <span style="position:absolute;left:-54px;top:16px;font:600 11px/1 var(--font-body);color:var(--color-accent-2-700)">11:00</span>
-                <span style="font:600 9px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-2-700)">Placed by Aeven · free period</span>
-                <p style="font:600 15px/1.3 var(--font-body);margin:6px 0 0">Finish the DBQ outline — 45 min</p>
-              </div>
-            </div>
-          </div>
-          <div style="flex:1">
-            <h3 style="font:400 20px/1 var(--font-heading);margin:0 0 16px">Coming up</h3>
-            <div style="display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid rgba(32,30,29,.1)"><span style="font:600 11px/1.4 var(--font-body);color:rgba(32,30,29,.45);width:38px">Thu</span><span style="width:7px;height:7px;border-radius:999px;background:var(--color-accent-500)"></span><span style="font:400 13px/1.4 var(--font-body)">Titration lab write-up</span></div>
-            <div style="display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid rgba(32,30,29,.1)"><span style="font:600 11px/1.4 var(--font-body);color:rgba(32,30,29,.45);width:38px">Fri</span><span style="width:7px;height:7px;border-radius:999px;background:var(--color-accent-2-400)"></span><span style="font:400 13px/1.4 var(--font-body)">Spanish vocab quiz</span></div>
-            <div style="display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid rgba(32,30,29,.1)"><span style="font:600 11px/1.4 var(--font-body);color:rgba(32,30,29,.45);width:38px">Oct 30</span><span style="width:7px;height:7px;border-radius:999px;background:var(--color-accent-2-600)"></span><span style="font:400 13px/1.4 var(--font-body)">APUSH unit 4 exam</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="hd-layer" data-depth="52" style="width:280px;flex:none;background:var(--color-surface);padding:22px">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:18px">
-          <span id="hd-orb" style="width:26px;height:26px;border-radius:999px;background:var(--color-accent-2-200);display:grid;place-items:center;flex:none"><img src="/assets/aeven-logo-google.png" style="width:15px;height:15px;object-fit:contain" alt="Aeven AI"></span>
-          <span style="font:400 17px/1 var(--font-heading)">Aeven</span>
-          <span style="margin-left:auto;font:600 10px/1 var(--font-body);letter-spacing:.12em;color:rgba(32,30,29,.4)">⌘J</span>
-        </div>
-        <p style="font:400 14px/1.55 var(--font-body);color:rgba(32,30,29,.78);margin:0 0 18px">I read your week last night. Thursday is heavy — three things land at once — so I pulled the write-up into today's free period.</p>
-        <div style="background:var(--color-bg);border-radius:20px;padding:16px 18px">
-          <span style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-2-700)">What I noticed</span>
-          <p style="font:400 13px/1.5 var(--font-body);margin:9px 0 0">Your outline stalled at the thesis twice. That's usually where you want a nudge, not more time.</p>
-        </div>
-      </div>
-    </div>
-    <div style="height:90px;margin-top:-90px;position:relative;background:linear-gradient(to bottom,rgba(245,234,216,0),var(--color-bg))"></div>
-  </div>
+  <div id="hero-sim"></div>
 </section>
 
 <section style="max-width:1240px;margin:0 auto;padding:10px 32px 96px">
@@ -799,107 +727,8 @@ a:hover{color:var(--color-accent-600)}
 
 
 
-<style>
-/* — the moving live demo — */
-#hero-demo .hd-rise{animation:rise .7s cubic-bezier(.16,1,.3,1) backwards}
-@keyframes checkPop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
-#hero-demo .hd-checkmark{animation:checkPop .35s ease-out forwards}
-html{scroll-behavior:smooth}
-/* depth layers lift toward the viewer as the panel tilts */
-#hd-tilt .hd-layer{transition:transform .3s cubic-bezier(.16,1,.3,1);transform:translateZ(0)}
-#hd-tilt.hd-live .hd-layer{will-change:transform}
-/* Aeven orb gently breathes — the assistant is "awake" */
-@keyframes hdBreathe{0%,100%{box-shadow:0 0 0 0 rgba(122,138,94,0)}50%{box-shadow:0 0 0 7px rgba(122,138,94,.14)}}
-#hd-orb{animation:hdBreathe 3.4s ease-in-out infinite}
-.hero-orb{transition:transform .5s cubic-bezier(.16,1,.3,1);will-change:transform}
-@media (prefers-reduced-motion: reduce){
-  #hero-demo .hd-rise{animation:none;opacity:1;transform:none}
-  #hd-orb{animation:none}
-  #hd-tilt,#hd-tilt .hd-layer,.hero-orb{transition:none!important;transform:none!important}
-}
-@media (hover:none){ /* touch: no tilt, keep it flat and calm */
-  #hd-tilt,#hd-tilt .hd-layer{transform:none!important}
-}
-</style>
-<script>
-(function(){
-  var demo = document.getElementById('hero-demo');
-  if (!demo) return;
-  var tilt = document.getElementById('hd-tilt');
-  var glow = document.getElementById('hd-glow');
-  var layers = tilt ? [].slice.call(tilt.querySelectorAll('.hd-layer')) : [];
-  var orbs = [].slice.call(document.querySelectorAll('.hero-orb'));
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var fine = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
-
-  /* ── cursor-reactive 3D tilt + spotlight ── */
-  if (tilt && fine && !reduce){
-    var cx=0, cy=0, tx=0, ty=0, raf=0;
-    var MAXT = 6;          // max tilt in degrees
-    var render = function(){
-      tx += (cx - tx) * 0.12;
-      ty += (cy - ty) * 0.12;
-      var ry = tx * MAXT, rx = -ty * MAXT;
-      tilt.style.transform = 'rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg)';
-      layers.forEach(function(l){
-        var d = parseFloat(l.getAttribute('data-depth'))||0;
-        l.style.transform = 'translateX('+(tx*d).toFixed(2)+'px) translateY('+(ty*d).toFixed(2)+'px) translateZ('+d+'px)';
-      });
-      orbs.forEach(function(o){
-        var d = parseFloat(o.getAttribute('data-depth'))||0;
-        o.style.transform = 'translate('+(tx*d).toFixed(1)+'px,'+(ty*d).toFixed(1)+'px)';
-      });
-      if (Math.abs(cx-tx)>0.001 || Math.abs(cy-ty)>0.001){ raf = requestAnimationFrame(render); }
-      else { raf = 0; }
-    };
-    var kick = function(){ if(!raf) raf = requestAnimationFrame(render); };
-    tilt.addEventListener('mousemove', function(e){
-      var r = tilt.getBoundingClientRect();
-      cx = ((e.clientX - r.left) / r.width  - 0.5) * 2;   // -1..1
-      cy = ((e.clientY - r.top ) / r.height - 0.5) * 2;
-      glow.style.opacity = '1';
-      glow.style.background = 'radial-gradient(340px circle at '
-        + (e.clientX - r.left) + 'px ' + (e.clientY - r.top) + 'px, rgba(255,255,255,.55), transparent 60%)';
-      tilt.classList.add('hd-live');
-      kick();
-    });
-    tilt.addEventListener('mouseleave', function(){
-      cx = 0; cy = 0; glow.style.opacity = '0'; tilt.classList.remove('hd-live'); kick();
-    });
-  }
-
-  /* ── live loop: check off priority #1, roll it back — the app is alive ── */
-  var first = demo.querySelector('div[style*="background:var(--color-accent-100)"]');
-  var circle = first && first.querySelector('span[style*="border-radius:999px"]');
-  if (circle && !reduce){
-    var on = false;
-    setInterval(function(){
-      if (document.hidden) return;
-      on = !on;
-      if (on) {
-        circle.style.background = 'var(--color-accent)';
-        circle.innerHTML = '<svg class="hd-checkmark" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5ead8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="margin:auto"><polyline points="20 6 9 17 4 12"/></svg>';
-        circle.style.display = 'grid'; circle.style.placeItems = 'center';
-        first.style.opacity = '.55';
-      } else {
-        circle.style.background = 'transparent'; circle.innerHTML = ''; first.style.opacity = '1';
-      }
-    }, 2600);
-  }
-
-  /* ── the clock ticks — the demo is a real moment ── */
-  var clock = document.getElementById('hd-clock');
-  if (clock && !reduce){
-    var mins = 7*60 + 42;
-    setInterval(function(){
-      if (document.hidden) return;
-      mins = (mins + 1) % (24*60);
-      var h = Math.floor(mins/60), m = mins%60, ap = h>=12?'pm':'am', h12 = (h%12)||12;
-      clock.textContent = h12 + ':' + String(m).padStart(2,'0') + ' ' + ap;
-    }, 4000);
-  }
-})();
-</script>
+<style>html{scroll-behavior:smooth}</style>
+<script src="/assets/hero-sim.js" defer></script>
 
 </body>
 </html>
