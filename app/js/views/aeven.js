@@ -99,14 +99,13 @@ function blockEl(b) {
   return wrap;
 }
 
-// The Aeven page's own mark: two outlined rings (terracotta + sage) with a
-// small rotating sparkle badge — distinct from the filled green/orange mark
-// used everywhere else in the app. Built inline so it can carry the same
-// beating/sizing classes the old <img> mark used.
+// The Aeven page's own mark: two outlined rings (terracotta + sage) —
+// distinct from the filled green/orange mark used everywhere else in the
+// app. Built inline so it can carry the same beating/sizing classes the old
+// <img> mark used.
 function markEl(extraClass) {
   return h("span", { class: "aeven-mark2" + (extraClass ? ` ${extraClass}` : "") },
-    h("span", { class: "am2-rings", html: '<svg viewBox="0 0 48 48"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg>' }),
-    h("span", { class: "am2-spark", html: icon("spark", 13) }));
+    h("span", { class: "am2-rings", html: '<svg viewBox="0 0 48 48"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg>' }));
 }
 
 /* Type a reply out progressively, word by word (chunked so markdown like
