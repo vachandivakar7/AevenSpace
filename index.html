@@ -279,7 +279,7 @@ a:hover{color:var(--color-accent-600)}
       <span style="width:7px;height:7px;border-radius:999px;background:var(--color-accent-2-600);animation:pulse 2.6s ease-in-out infinite"></span>
       Now with 72 Khan Academy courses built in
     </span>
-    <h1 style="font:400 88px/.96 var(--font-heading);letter-spacing:-.035em;margin:0 0 26px;max-width:15ch;text-wrap:pretty">Be even with AevenSpace.</h1>
+    <h1 class="hero-h1" style="font:400 88px/.96 var(--font-heading);letter-spacing:-.035em;margin:0 0 26px;max-width:15ch;text-wrap:pretty">Be <span class="hw" id="hero-word"><span class="hw-word hw-a">Productive</span><span class="hw-word hw-b"></span><span class="hw-underline"></span></span> with Aevenspace.</h1>
     <p style="font:400 21px/1.55 var(--font-body);color:rgba(32,30,29,.72);max-width:56ch;margin:0 0 34px">Assignments, courses, notes, your calendar and seventy-two Khan Academy courses in a single quiet workspace — with an AI that has actually read your week and tells you the three things that matter today.</p>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
       <a href="/auth/signup" class="btn btn-primary" style="font-family:var(--font-body);font-weight:600;font-size:16px;padding:14px 26px;color:var(--color-bg)">Start free</a>
@@ -805,6 +805,44 @@ html{scroll-behavior:smooth}
 .nav-mobile-sheet .nm-sep{height:1px;background:rgba(32,30,29,.1);margin:6px 8px}
 .nav-mobile-sheet .nm-cta{background:var(--color-accent);color:var(--color-bg);text-align:center;margin-top:4px}
 
+/* ── hero rotating word: underline-sweep reveal ─────────────────────────
+   Two word layers stacked in a fixed-width box (sized in JS to the longest
+   word, so the sentence never reflows). A thin accent underline grows under
+   the outgoing word, then keeps sweeping rightward to wipe it away while the
+   incoming word is revealed behind the sweep via a matching clip-path — the
+   same moving edge both erases the old word and unveils the new one. */
+.hero-h1 { white-space: normal; }
+.hw {
+  position: relative; display: inline-block; vertical-align: top;
+  height: 1em; overflow: visible;
+}
+.hw-word {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  color: var(--color-text);
+}
+.hw-word.hw-a { clip-path: inset(0 0 0 0); }
+.hw-word.hw-b { clip-path: inset(0 100% 0 0); }
+.hw-underline {
+  position: absolute; left: 0; bottom: 0.06em; height: 2px; width: 0;
+  background: var(--color-accent); transform-origin: left center;
+  opacity: 0;
+}
+/* sweep phase: underline grows full width, then the wipe continues via the
+   two words' clip-paths (driven inline per-frame by JS, not by this class) */
+.hw.is-sweeping .hw-underline {
+  opacity: 1;
+  transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%;
+}
+.hw.is-settling .hw-underline {
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-word.hw-b { display: none; }
+  .hw-underline { display: none; }
+}
+
 /* ── premium mobile layout ───────────────────────────────────────────────
    The whole page is hand-tuned desktop pixel values with no class hooks for
    most grids, so this block retargets by structural selector rather than
@@ -939,7 +977,17 @@ html{scroll-behavior:smooth}
   sheet.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){open(false);});});
 })();
 </script>
+<script src="/assets/hero-word.js?v=20260729w4" defer></script>
 <script src="/assets/hero-sim.js?v=20260729h2" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (!window.HeroWord) return;
+  HeroWord.mount(document.getElementById("hero-word"), {
+    words: ["Productive", "Organized", "Curious", "Focused", "Prepared", "Confident"],
+    holdMs: 2000, sweepMs: 400, settleMs: 320,
+  });
+});
+</script>
 
 </body>
 </html>
