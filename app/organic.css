@@ -1118,6 +1118,37 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     .calg-period { font-size: 30px; }
     .calg-header-right { width: 100%; margin-left: 0; }
 }
+@media (max-width: 640px) {
+    .calg-header { gap: 10px; }
+    .calg-eyebrow { display: block; width: 100%; }
+    .calg-period { font-size: 24px; margin-top: 4px; }
+    .calg-nav { align-self: auto; }
+    .calg-header-right { justify-content: space-between; }
+    .calg-seg { flex: 1; }
+    .calg-segbtn { flex: 1; padding: 9px 8px; }
+
+    /* month grid: numbers-only cells (no room for chip text) — tap a day to
+       see its full agenda in the panel below instead of cramming events in */
+    .calg-dow { padding: 8px 2px; font-size: 9px; text-align: center; }
+    .calg-cell { padding: 4px 3px; gap: 2px; min-height: 44px; }
+    .calg-cell-top { justify-content: center; }
+    .calg-chip { display: none; }
+    .calg-more { display: block; text-align: center; font-size: 9px; }
+
+    /* week view: horizontal-scroll the day columns instead of squeezing 7
+       into 375px — each column stays wide enough to read event titles */
+    .calg-week-body { overflow-x: auto; grid-template-columns: 44px repeat(7, minmax(92px, 1fr)); -webkit-overflow-scrolling: touch; }
+    .calg-week-head { overflow-x: auto; grid-template-columns: 44px repeat(7, minmax(92px, 1fr)); }
+    .calg-gutter { width: 44px !important; }
+    .calg-hourlabel { font-size: 9px; right: 6px; }
+
+    /* day view: gutter narrows, event cards keep full width */
+    .calg-day .calg-gutter { width: 44px; }
+    .calg-ev-title { font-size: 12px; }
+
+    .cals { padding: 22px 18px; gap: 16px; }
+    .cals-date { font-size: 30px; }
+}
 
 /* ── daily check-in (Organic "Aevenspace Check-in" template) ────────────────
    Shared by the once-a-day login popup (.ci-overlay/.ci-dialog) and the
@@ -1382,4 +1413,53 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     .tp-grid, .tp-band { grid-template-columns: 1fr; }
     .tp-headline { font-size: 32px; }
     .tp-head { flex-direction: column; align-items: stretch; }
+}
+
+/* ════════════ Organic phone layout ════════════
+   The 76px icon rail has no room on a phone, and #topbar is normally
+   display:none (each screen owns its own header) — so on narrow screens we
+   bring back a slim burger-only topbar just to open the sidebar drawer, and
+   turn the icon rail itself into an off-canvas drawer sliding in from the
+   left (app.css's older wide-drawer rules assume labeled text items, which
+   the icon-only Organic rail no longer has). */
+@media (max-width: 640px) {
+    #topbar {
+        display: flex; align-items: center; position: sticky; top: 0; z-index: 30;
+        padding: 10px 14px; background: color-mix(in srgb, var(--paper) 92%, transparent);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+    }
+    #topbar .tb-title-wrap, #topbar #tb-timer, #topbar .tb-avatar { display: none; }
+    #topbar .tb-burger { display: flex !important; }
+
+    #shell.sb-min #sidebar, #sidebar {
+        position: fixed; left: 0; top: 0; bottom: 0; z-index: 70;
+        transform: translateX(-100%); transition: transform 0.25s var(--ease-out, ease);
+        box-shadow: var(--shadow-lg); width: 78vw !important; max-width: 280px; padding: 20px 0 16px;
+    }
+    #shell.sb-open #sidebar, #shell.sb-min.sb-open #sidebar { transform: translateX(0) !important; }
+    #shell.sb-min #sidebar .sb-nav, #sidebar .sb-nav { align-items: stretch; padding: 12px 10px; gap: 3px; }
+    #shell.sb-min #sidebar .sb-item, #sidebar .sb-item {
+        width: 100% !important; height: auto; padding: 10px 12px; justify-content: flex-start;
+        gap: 12px; border-radius: var(--radius-sm);
+    }
+    #shell.sb-min #sidebar .sb-label, #sidebar .sb-label { display: inline !important; font: 500 14px/1 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #shell.sb-min #sidebar .sb-head, #sidebar .sb-head { justify-content: flex-start; padding: 0 14px 14px; }
+
+    /* each screen's own top row (search · context · add) wraps instead of overflowing */
+    .o-top { flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    .o-search { max-width: none; order: 1; flex: 1 1 100%; }
+    .o-context { margin-left: 0; order: 3; flex: 1 1 auto; }
+    .o-top > .o-btn { order: 2; }
+    .o-display { font-size: 34px; }
+    #view { padding: 16px 16px 48px; }
+
+    /* priority rows: tag + progress no longer fit beside the title — wrap
+       them onto their own line under it instead of overflowing sideways */
+    .o-prio { flex-wrap: wrap; gap: 8px 12px; }
+    .o-prio .op-body { flex-basis: 100%; order: 1; min-width: 0; }
+    .o-prio .op-meta { white-space: normal; }
+    .o-prio .op-tag { order: 2; margin-left: 44px; }
+    .o-prio .op-prog { order: 3; margin-left: 0; width: auto; flex: 1; }
+    .o-lede { max-width: none; font-size: 17px; }
 }

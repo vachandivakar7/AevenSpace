@@ -240,7 +240,13 @@ export default {
   id: "calendar", title: "Calendar", icon: "calendar",
   render(el) {
     rerenderRef = () => this.render(el);
-    if (!mode) mode = ["month", "week", "day"].includes(S.settings.defaultCalView) ? S.settings.defaultCalView : "month";
+    if (!mode) {
+      // A 7-column month grid can't fit a phone screen usefully — start
+      // narrow viewports on Day view instead (user's saved preference still
+      // wins on larger screens, and they can switch views any time).
+      const isPhone = window.matchMedia("(max-width: 640px)").matches;
+      mode = ["month", "week", "day"].includes(S.settings.defaultCalView) ? S.settings.defaultCalView : (isPhone ? "day" : "month");
+    }
 
     const step = (dir) => {
       if (mode === "month") cursor.setMonth(cursor.getMonth() + dir);
