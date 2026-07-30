@@ -22,6 +22,7 @@
     book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
     grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.5"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 1 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg>',
     spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2 5.6 5.6 2-5.6 2L12 18l-2-5.4-5.6-2 5.6-2z"/></svg>',
     search: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(32,30,29,.42)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg>',
     khan: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>',
@@ -126,7 +127,7 @@
   function railScreens(active) {
     var rail = el("div", "hs-rail");
     rail.appendChild(el("span", "hs-rail-logo", ICON.logo));
-    [["today", "home"], ["assignments", "check"], ["courses", "book"], ["catalog", "grid"], ["calendar", "cal"], ["aeven", "spark"]]
+    [["today", "home"], ["checkin", "heart"], ["assignments", "check"], ["courses", "book"], ["catalog", "grid"], ["calendar", "cal"], ["aeven", "spark"]]
       .forEach(function (it) {
         var item = el("div", "hs-rail-item" + (it[0] === active ? " on" : ""), ICON[it[1]]);
         item.dataset.view = it[0];
@@ -235,6 +236,31 @@
     return s;
   }
 
+
+  /* Check-in — the daily mental-health pulse. Mirrors the real app: a
+     five-point mood scale, then the day's plan responds to the answer. */
+  function buildCheckin() {
+    var s = el("div", "hs-screen hs-checkin");
+    var MOODS = [["Rough", "#B98A6E"], ["Low", "#C6A583"], ["Okay", "#B4B08C"], ["Good", "#8FB566"], ["Great", "#6FA83B"]];
+    s.innerHTML =
+      '<p class="hs-eyebrow">Wednesday, 22 October · <span class="hs-clock">7:42 am</span></p>' +
+      '<h2 class="hs-greet">How are you, really?</h2>' +
+      '<p class="hs-lede">One tap. No streaks, no guilt — it just shapes today.</p>' +
+      '<div class="hs-ci-moods">' +
+        MOODS.map(function (m, i) {
+          return '<div class="hs-ci-mood" data-i="' + i + '">' +
+            '<span class="hs-ci-dot" style="background:' + m[1] + '"></span>' +
+            '<span class="hs-ci-lab">' + m[0] + '</span></div>';
+        }).join("") +
+      '</div>' +
+      '<div class="hs-ci-resp">' +
+        '<span class="hs-ci-kicker">Aeven adjusted your day</span>' +
+        '<p class="hs-ci-line">Lighter load today — I moved the Gatsby essay to Friday and kept your evening free.</p>' +
+      '</div>' +
+      '<p class="hs-ci-note">Private, always. Never shared with your school.</p>';
+    return s;
+  }
+
   function buildAssignments() {
     var s = el("div", "hs-screen hs-asg");
     var rows = [
@@ -298,8 +324,8 @@
   var frame = el("div", "hs-frame");
   var rail = railScreens("today");
   var stage = el("div", "hs-stage");
-  var today = buildToday(), assignments = buildAssignments(), courses = buildCourses(), catalog = buildCatalog(), calendar = buildCalendar();
-  [today, assignments, courses, catalog, calendar].forEach(function (sc) { stage.appendChild(sc); });
+  var today = buildToday(), checkin = buildCheckin(), assignments = buildAssignments(), courses = buildCourses(), catalog = buildCatalog(), calendar = buildCalendar();
+  [today, checkin, assignments, courses, catalog, calendar].forEach(function (sc) { stage.appendChild(sc); });
   var toast = el("div", "hs-toast", '<span class="dot"></span><span class="msg"></span>');
   stage.appendChild(toast);
 
@@ -321,7 +347,7 @@
   var ai = AISimulation(aeven);
 
   /* screen switching (cross-fade + rail active state) */
-  var screens = { today: today, assignments: assignments, courses: courses, catalog: catalog, calendar: calendar };
+  var screens = { today: today, checkin: checkin, assignments: assignments, courses: courses, catalog: catalog, calendar: calendar };
   function show(name) {
     Object.keys(screens).forEach(function (k) { screens[k].classList.toggle("on", k === name); });
     rail.querySelectorAll(".hs-rail-item").forEach(function (it) { it.classList.toggle("on", it.dataset.view === name); });
@@ -368,7 +394,11 @@
 
   /* ── reset helpers so each sequence starts from a clean, believable state ─ */
   function resetAll() {
-    resetToday(); resetAssignments(); resetCourses(); resetCatalog(); resetCalendar();
+    resetToday(); resetCheckin(); resetAssignments(); resetCourses(); resetCatalog(); resetCalendar();
+  }
+  function resetCheckin() {
+    checkin.querySelectorAll(".hs-ci-mood").forEach(function (m) { m.classList.remove("on", "hover"); });
+    checkin.querySelector(".hs-ci-resp").classList.remove("show");
   }
   function resetToday() {
     today.querySelectorAll(".hs-prio").forEach(function (r, i) {
@@ -530,6 +560,27 @@
     await wait(1200);
   }
 
+
+  // Check-in — the daily pulse. Cursor reads the scale, picks a mood, and the
+  // plan visibly reshapes itself in response. This is the point of the feature:
+  // the answer changes the day rather than being logged and forgotten.
+  async function seqCheckin() {
+    await goToPage("checkin"); resetCheckin(); await wait(320);
+    var moods = checkin.querySelectorAll(".hs-ci-mood");
+    // considers a couple before settling — reads as a real decision
+    await cursor.toEl(moods[4], { oy: -6 }); moods[4].classList.add("hover"); await wait(rand(300, 460));
+    moods[4].classList.remove("hover");
+    await cursor.toEl(moods[3], { oy: -6 }); moods[3].classList.add("hover"); await wait(rand(240, 380));
+    moods[3].classList.remove("hover");
+    await cursor.toEl(moods[2], { oy: -6 }); moods[2].classList.add("hover"); await wait(rand(420, 600));
+    await cursor.press();
+    moods[2].classList.remove("hover"); moods[2].classList.add("on");
+    await wait(420);
+    checkin.querySelector(".hs-ci-resp").classList.add("show");
+    await ai.type("Okay is enough. I've trimmed today to what actually matters.");
+    await wait(1600);
+  }
+
   // 5 — Assignments: skim the list, tick one off, it completes and clears.
   async function seqAssignments() {
     await goToPage("assignments"); resetAssignments(); await wait(280);
@@ -559,7 +610,7 @@
 
   // 7 — Grand tour: walk the cursor down the rail, visiting every page briefly.
   async function seqTour() {
-    var pages = ["today", "assignments", "courses", "catalog", "calendar"];
+    var pages = ["today", "checkin", "assignments", "courses", "catalog", "calendar"];
     resetAll();
     ai.type("Everything school throws at you — one quiet page.");
     for (var i = 0; i < pages.length; i++) {
@@ -610,6 +661,7 @@
   // scene hands back to the first from an identical reset state.
   var engine = TimelineEngine([
     seqMorning,      // Today — hover the day, tick a task, list settles
+    seqCheckin,      // Check-in — pick a mood, the day reshapes around it
     seqAssignments,  // Assignments — skim, complete one, toast confirms
     seqCourses,      // Courses — compare cards, GPA reads
     seqCatalog,      // Catalog — browse with inertia, open a lesson
