@@ -97,56 +97,24 @@
   }
 
   /* ========================================================================
-     AISimulation — streams text into the Aeven rail like real typing, with a
-     blinking caret, natural per-character jitter, and reveal of insight cards.
+     AISimulation — no-op stub.
+
+     The Aeven rail deliberately renders header-only (see the panel markup
+     below), so there is no stream or insight card to write into. The screen
+     sequences still await ai.type()/ai.insight(); these keep the same async
+     contract and resolve on a duration proportional to the text, so the rest
+     of the simulation stays in sync. Restoring the panel body markup and the
+     previous typing implementation is enough to bring the content back.
      ======================================================================== */
-  function AISimulation(rail) {
-    var orb = rail.querySelector(".hs-aeven-orb");
-    var stream = rail.querySelector(".hs-aeven-stream");
-    var card = rail.querySelector(".hs-aeven-card");
-    var cardP = card.querySelector("p");
-
-    // Two stable children: a text node we mutate in place, and the caret.
-    // Rewriting stream.innerHTML per character (the old approach) re-parsed the
-    // markup and tore down/rebuilt both nodes on every tick — up to ~110×/sec —
-    // which is what made the panel stutter and the words visibly jump.
-    var textNode = document.createTextNode("");
-    var caretEl = document.createElement("span");
-    caretEl.className = "hs-cursor-blink";
-    stream.textContent = "";
-    stream.appendChild(textNode);
-    stream.appendChild(caretEl);
-
-    function think(on) { orb.classList.toggle("thinking", !!on); }
+  function AISimulation() {
+    function noop() {}
     function type(text) {
-      if (REDUCE) { textNode.data = text; caretEl.style.display = "none"; return Promise.resolve(); }
-      think(true);
-      caretEl.style.display = "";
-      return new Promise(function (resolve) {
-        var i = 0;
-        (function step() {
-          if (host.__paused) return setTimeout(step, 120);
-          i++;
-          textNode.data = text.slice(0, i); // character data only — no reparse
-          if (i >= text.length) {
-            setTimeout(function () { caretEl.style.display = "none"; think(false); resolve(); }, 280);
-            return;
-          }
-          var ch = text[i - 1];
-          var d = ch === "," ? 110 : ch === "." ? 190 : rand(9, 26);
-          setTimeout(step, d);
-        })();
-      });
+      // Approximate the old per-character cadence so downstream beats land
+      // at the same moments they used to.
+      return wait(REDUCE ? 0 : Math.min(2200, 280 + String(text).length * 18));
     }
-    function insight(text) {
-      cardP.textContent = text;
-      card.classList.add("show");
-      return wait(REDUCE ? 0 : 280);
-    }
-    // Clear via the text node, not textContent — the latter would remove the
-    // caret element and break the next type() call.
-    function reset() { textNode.data = ""; caretEl.style.display = "none"; card.classList.remove("show"); think(false); }
-    return { type: type, insight: insight, reset: reset, think: think };
+    function insight() { return wait(REDUCE ? 0 : 280); }
+    return { type: type, insight: insight, reset: noop, think: noop };
   }
 
   /* ========================================================================
@@ -339,10 +307,11 @@
   aeven.innerHTML =
     '<div class="hs-aeven-head"><span class="hs-aeven-orb" role="img" aria-label="Aeven AI">' +
       '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg></span>' +
-      '<span class="hs-aeven-name">Aeven</span><span class="hs-aeven-kbd">⌘J</span></div>' +
-    '<p class="hs-aeven-stream"></p>' +
-    '<div class="hs-aeven-card"><span class="hs-aeven-kicker">What I noticed</span><p></p></div>' +
-    '<div class="hs-aeven-note"><span>Ask Aeven anything…</span><b>' + ICON.spark.replace("stroke=\"currentColor\"", "stroke=\"#f5ead8\"") + '</b></div>';
+      '<span class="hs-aeven-name">Aeven</span><span class="hs-aeven-kbd">⌘J</span></div>';
+  // Body intentionally left empty: the panel shows only its header. The
+  // sequences below still call ai.type()/ai.insight() — AISimulation is a
+  // no-op stub, so their timing is preserved and the content can be restored
+  // by putting the stream/card/note markup back.
 
   frame.appendChild(rail); frame.appendChild(stage); frame.appendChild(aeven);
   mount.appendChild(frame);
@@ -464,8 +433,10 @@
   //     write-up, calendar + upcoming reorder.
   async function seqAeven() {
     await goToPage("today"); resetToday(); await wait(240);
-    var note = aeven.querySelector(".hs-aeven-note");
-    await cursor.toEl(note); await wait(rand(160, 300)); await cursor.press();
+    // The panel is header-only now, so the cursor targets the header itself
+    // (the ask-box it used to click no longer exists).
+    var target = aeven.querySelector(".hs-aeven-head");
+    await cursor.toEl(target); await wait(rand(160, 300)); await cursor.press();
     await wait(200);
     await ai.type("I noticed Thursday is overloaded — three things land at once.");
     await wait(280);
