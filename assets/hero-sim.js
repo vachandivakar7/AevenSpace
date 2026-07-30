@@ -335,8 +335,7 @@
      TimelineEngine — runs a sequence of async steps; pauses when the hero is
      offscreen or the tab is hidden; picks the next sequence at random.
      ======================================================================== */
-  function TimelineEngine(sequences, opts) {
-    opts = opts || {};
+  function TimelineEngine(scenes) {
     var running = false, visible = true;
     // low threshold: keep running as long as any sliver of the hero is on screen
     var io = new IntersectionObserver(function (ents) {
@@ -346,24 +345,31 @@
     document.addEventListener("visibilitychange", function () { host.__paused = document.hidden || !visible; });
 
     function idle() { return new Promise(function (r) { (function c() { if (!host.__paused) return r(); setTimeout(c, 150); })(); }); }
-    var last = -1;
-    function pick() { var i; do { i = Math.floor(Math.random() * sequences.length); } while (sequences.length > 1 && i === last); last = i; return sequences[i]; }
 
+    // A fixed running order, not a random pick: the demo should read as one
+    // student working through the product, so scene N always follows N-1 and
+    // the cycle is identical every time.
     async function loop() {
       running = true;
-      var firstRun = true;
       while (running) {
-        await idle();
-        var seq = (firstRun && opts.first) ? opts.first : pick();
-        firstRun = false;
-        try { await seq(); } catch (e) { /* keep the loop alive */ }
-        await wait(rand(700, 1300));
+        for (var i = 0; i < scenes.length && running; i++) {
+          await idle();
+          try { await scenes[i](); } catch (e) { /* keep the loop alive */ }
+          await wait(340); // consistent beat between scenes — no dead air
+        }
+        // Full state reset at the seam so the next cycle starts from exactly
+        // the same frame the first one did: no drift, nothing left checked.
+        resetAll();
+        await wait(260);
       }
     }
     return { start: loop };
   }
 
   /* ── reset helpers so each sequence starts from a clean, believable state ─ */
+  function resetAll() {
+    resetToday(); resetAssignments(); resetCourses(); resetCatalog(); resetCalendar();
+  }
   function resetToday() {
     today.querySelectorAll(".hs-prio").forEach(function (r, i) {
       r.classList.toggle("now", i === 0); r.classList.remove("done", "leaving");
@@ -403,6 +409,22 @@
     await wait(REDUCE ? 0 : 260);
   }
 
+  /* Inertial scroll: eases out rather than snapping, so browsing the catalog
+     reads like a real flick of the wheel. */
+  function scrollTo(elm, to, dur) {
+    if (REDUCE) { elm.scrollTop = to; return Promise.resolve(); }
+    var from = elm.scrollTop, start = performance.now();
+    dur = dur || 620;
+    return new Promise(function (res) {
+      (function frame(now) {
+        var p = Math.min(1, (now - start) / dur);
+        var e = 1 - Math.pow(1 - p, 3); // easeOutCubic = inertia
+        elm.scrollTop = from + (to - from) * e;
+        if (p < 1) requestAnimationFrame(frame); else res();
+      })(start);
+    });
+  }
+
   /* ========================================================================
      THE FIVE SEQUENCES
      ======================================================================== */
@@ -413,7 +435,7 @@
     await goToPage("today"); resetToday(); await wait(280);
     var rows = today.querySelectorAll(".hs-prio");
     var first = rows[0], check = first.querySelector(".hs-check");
-    await cursor.toEl(first, { oy: 0 }); await wait(rand(160, 300)); // hover + read
+    await cursor.toEl(first, { oy: 0 }); await wait(rand(420, 620)); // hover + read
     await cursor.toEl(check); await cursor.press();
     check.classList.add("checked"); await wait(220);
     first.classList.add("done");
@@ -460,9 +482,17 @@
     var q = "AP Biology";
     for (var i = 1; i <= q.length; i++) { input.value = q.slice(0, i); await wait(rand(34, 72)); filterCatalog(q.slice(0, i)); }
     await wait(340);
+    // browse: scroll the grid with inertia, hovering a couple of cards on the way
+    var grid = catalog.querySelector(".hs-cat-grid");
+    if (grid && grid.scrollHeight > grid.clientHeight) {
+      await scrollTo(grid, Math.min(160, grid.scrollHeight - grid.clientHeight), 700);
+      await wait(420);
+      await scrollTo(grid, 0, 560);
+      await wait(300);
+    }
     var target = catalog.querySelector('.hs-cat-card:not(.filtered)');
     var khan = target && target.querySelector(".hs-cat-khan");
-    await cursor.toEl(target); target.classList.add("hover"); await wait(220);
+    await cursor.toEl(target); target.classList.add("hover"); await wait(rand(420, 620));
     await cursor.toEl(khan); await cursor.press();
     var lesson = catalog.querySelector(".hs-lesson");
     lesson.classList.add("show");
@@ -504,7 +534,7 @@
   async function seqAssignments() {
     await goToPage("assignments"); resetAssignments(); await wait(280);
     var rows = assignments.querySelectorAll(".hs-asg-row");
-    await cursor.toEl(rows[1], { oy: 0 }); await wait(rand(160, 280));
+    await cursor.toEl(rows[1], { oy: 0 }); await wait(rand(420, 600));
     var check = rows[1].querySelector(".hs-check");
     await cursor.toEl(check); await cursor.press();
     check.classList.add("checked"); rows[1].classList.add("done");
@@ -530,14 +560,18 @@
   // 7 — Grand tour: walk the cursor down the rail, visiting every page briefly.
   async function seqTour() {
     var pages = ["today", "assignments", "courses", "catalog", "calendar"];
-    resetToday(); resetAssignments(); resetCourses(); resetCatalog(); resetCalendar();
+    resetAll();
     ai.type("Everything school throws at you — one quiet page.");
     for (var i = 0; i < pages.length; i++) {
       await goToPage(pages[i]);
       await wait(rand(760, 1050)); // let each page read for a beat
     }
+    // Land back on Today and park the cursor where the first scene expects to
+    // find it, so the hand-off into the next cycle has nothing to snap back.
     await goToPage("today");
-    await wait(700);
+    var firstRow = today.querySelector(".hs-prio");
+    if (firstRow) await cursor.toEl(firstRow, { oy: 0, dur: 420 });
+    await wait(900);
   }
 
   /* ── boot ────────────────────────────────────────────────────────────── */
@@ -571,10 +605,16 @@
     mount.addEventListener("mouseleave", function () { tx2 = 0; ty2 = 0; if (!rafA) rafA = requestAnimationFrame(tiltFrame); });
   }
 
-  var engine = TimelineEngine(
-    [seqMorning, seqAeven, seqCatalog, seqCalendar, seqAssignments, seqCourses, seqTour],
-    { first: seqTour } // open with the grand tour so every page shows immediately
-  );
-  // brief beat on the seeded state, then start the loop
+  // The running order: one student's session, start to finish. Fixed, not
+  // random — every visitor sees the same coherent walkthrough, and the last
+  // scene hands back to the first from an identical reset state.
+  var engine = TimelineEngine([
+    seqMorning,      // Today — hover the day, tick a task, list settles
+    seqAssignments,  // Assignments — skim, complete one, toast confirms
+    seqCourses,      // Courses — compare cards, GPA reads
+    seqCatalog,      // Catalog — browse with inertia, open a lesson
+    seqCalendar,     // Calendar — drag work to a better slot
+    seqTour          // Rail tour — ends back on Today, ready to loop
+  ]);
   setTimeout(function () { engine.start(); }, REDUCE ? 999999 : 1400);
 })();
