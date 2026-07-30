@@ -310,13 +310,13 @@ a:hover{color:var(--color-accent-600)}
       <p style="font:600 18px/1.6 var(--font-body);margin:0;max-width:44ch">Aevenspace holds all of it in one place, then hides everything that isn't today.</p>
     </div>
     <div style="position:relative;height:440px">
-      <span style="position:absolute;left:2%;top:4%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm);transform:rotate(-4deg)">School portal — 4 unread</span>
-      <span style="position:absolute;right:0;top:14%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm);transform:rotate(3.5deg)">Group chat (207)</span>
-      <span style="position:absolute;left:14%;top:28%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm);transform:rotate(2deg)">syllabus_FINAL_v3.pdf</span>
-      <span style="position:absolute;right:10%;top:41%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm);transform:rotate(-2.5deg)">Shared drive → Chem → ???</span>
-      <span style="position:absolute;left:0;top:54%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm);transform:rotate(4deg)">Calendar app (empty)</span>
-      <span style="position:absolute;left:30%;top:67%;background:var(--color-accent-200);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm);transform:rotate(-6deg)">post-it: DBQ????</span>
-      <span style="position:absolute;right:4%;top:78%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm);transform:rotate(2deg)">Notes app · 41 untitled</span>
+      <span class="jiggle" style="--rot:-4deg;--dur:5.1s;--delay:-0.4s;position:absolute;left:2%;top:4%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm)">School portal — 4 unread</span>
+      <span class="jiggle" style="--rot:3.5deg;--dur:6.3s;--delay:-2.1s;position:absolute;right:0;top:14%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm)">Group chat (207)</span>
+      <span class="jiggle" style="--rot:2deg;--dur:5.7s;--delay:-3.4s;position:absolute;left:14%;top:28%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm)">syllabus_FINAL_v3.pdf</span>
+      <span class="jiggle" style="--rot:-2.5deg;--dur:6.9s;--delay:-1.2s;position:absolute;right:10%;top:41%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm)">Shared drive → Chem → ???</span>
+      <span class="jiggle" style="--rot:4deg;--dur:5.4s;--delay:-4.6s;position:absolute;left:0;top:54%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm)">Calendar app (empty)</span>
+      <span class="jiggle" style="--rot:-6deg;--dur:4.8s;--delay:-2.8s;position:absolute;left:30%;top:67%;background:var(--color-accent-200);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm)">post-it: DBQ????</span>
+      <span class="jiggle" style="--rot:2deg;--dur:6.1s;--delay:-0.9s;position:absolute;right:4%;top:78%;background:var(--color-bg);border-radius:14px;padding:12px 18px;font:600 14px/1 var(--font-body);box-shadow:var(--shadow-sm)">Notes app · 41 untitled</span>
       <div style="position:absolute;left:8%;bottom:-6%;right:8%;background:var(--color-bg);border-radius:22px;padding:20px 24px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:16px">
         <span style="display:inline-flex;flex:none"><svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true" style="display:block"><defs><clipPath id="lm2"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs><circle cx="16.5" cy="24" r="15.5" fill="var(--color-accent)"/><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2)"/><g clip-path="url(#lm2)"><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2-800)"/></g></svg></span>
         <div><p style="font:600 15px/1.3 var(--font-body);margin:0 0 2px">Three things matter today.</p><p style="font:400 13px/1.3 var(--font-body);color:rgba(32,30,29,.6);margin:0">Everything else is filed, dated and out of your way.</p></div>
@@ -805,6 +805,27 @@ html{scroll-behavior:smooth}
 .nav-mobile-sheet .nm-sep{height:1px;background:rgba(32,30,29,.1);margin:6px 8px}
 .nav-mobile-sheet .nm-cta{background:var(--color-accent);color:var(--color-bg);text-align:center;margin-top:4px}
 
+/* ── scattered note cards: idle jiggle ──────────────────────────────────
+   Each card keeps its own resting angle (--rot) and drifts around it. The
+   staggered --dur/--delay per card stop them moving as one block. Negative
+   delays mean they're already mid-drift on load rather than all starting
+   from the same pose. transform only — no layout work. */
+@keyframes noteJiggle {
+  0%   { transform: rotate(var(--rot)) translate3d(0, 0, 0); }
+  25%  { transform: rotate(calc(var(--rot) + 0.9deg)) translate3d(1px, -2px, 0); }
+  50%  { transform: rotate(calc(var(--rot) - 0.7deg)) translate3d(-1px, 1px, 0); }
+  75%  { transform: rotate(calc(var(--rot) + 0.5deg)) translate3d(2px, 1px, 0); }
+  100% { transform: rotate(var(--rot)) translate3d(0, 0, 0); }
+}
+.jiggle {
+  transform: rotate(var(--rot));
+  animation: noteJiggle var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jiggle { animation: none; }
+}
+
 /* ── hero rotating word: underline-sweep reveal ─────────────────────────
    Two word layers stacked in a fixed-width box (sized in JS to the longest
    word, so the sentence never reflows). A thin accent underline grows under
@@ -882,7 +903,9 @@ html{scroll-behavior:smooth}
 
   /* "nine tabs" scattered sticky-note collage: flatten to a simple stack */
   section div[style*="height:440px"] { height: auto !important; display: flex !important; flex-direction: column !important; gap: 10px !important; padding-bottom: 4px !important; }
-  section div[style*="height:440px"] span[style*="position:absolute"] { position: static !important; transform: none !important; display: inline-block; }
+  /* Flattened to a plain stack on phones — kill the jiggle too, or the
+     animation keeps re-applying a rotation over the static layout. */
+  section div[style*="height:440px"] span[style*="position:absolute"] { position: static !important; transform: none !important; animation: none !important; display: inline-block; }
   section div[style*="height:440px"] > div[style*="position:absolute"] { position: static !important; margin-top: 14px; }
 
   /* product tabs showcase: stack the tab list above the preview, drop fixed height */
