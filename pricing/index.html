@@ -459,7 +459,7 @@ a:hover{color:var(--color-accent-600)}
       </div>
       <div>
         <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Legal &amp; contact</p>
-        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Privacy policy</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Terms of service</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Student data promise</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Accessibility</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">hello@aevenspace.com</a></div>
+        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/privacy" data-legal="privacy" style="color:rgba(240,230,213,.78)">Privacy policy</a><a href="/terms" data-legal="terms" style="color:rgba(240,230,213,.78)">Terms of service</a><a href="#" data-legal="promise" style="color:rgba(240,230,213,.78)">Student data promise</a><a href="#" data-legal="accessibility" style="color:rgba(240,230,213,.78)">Accessibility</a><a href="mailto:aevenspace@gmail.com" style="color:rgba(240,230,213,.78)">aevenspace@gmail.com</a></div>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:20px;padding-top:26px;border-top:1px solid rgba(240,230,213,.14);font:400 13px/1.4 var(--font-body);color:rgba(240,230,213,.5);flex-wrap:wrap">
@@ -724,5 +724,6 @@ html{scroll-behavior:smooth}
   sheet.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){open(false);});});
 })();
 </script>
+<script src="/assets/legal.js?v=20260730" defer></script>
 </body>
 </html>
