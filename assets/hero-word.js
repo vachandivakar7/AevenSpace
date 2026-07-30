@@ -25,6 +25,9 @@
     const eraseMs = o.eraseMs || 26;        // per-letter cadence while erasing (faster)
     const letterFadeMs = o.letterFadeMs || 190; // each letter's own ease-in
     const caretFadeMs = o.caretFadeMs || 420;   // caret fade once the word lands
+    // Each word writes itself in the next colour. Cycled independently of the
+    // word list length so the pairing stays even if words are added/removed.
+    const colors = o.colors || null;
 
     const wordA = el.querySelector(".hw-a");
     const wordB = el.querySelector(".hw-b");
@@ -56,8 +59,13 @@
     // Build a word as individual letter spans so each can ease in on its own.
     // Letters keep their layout slot at all times (visibility via opacity only),
     // so nothing reflows mid-animation and the caret can measure real offsets.
-    function render(word, visibleCount) {
+    function colorAt(i) {
+      return colors && colors.length ? colors[i % colors.length] : null;
+    }
+
+    function render(word, visibleCount, color) {
       wordA.textContent = "";
+      if (color) wordA.style.color = color;
       const frag = document.createDocumentFragment();
       for (let i = 0; i < word.length; i++) {
         const s = document.createElement("span");
@@ -83,9 +91,10 @@
     }
 
     let index = 0;
-    render(words[0], words[0].length);
+    render(words[0], words[0].length, colorAt(0));
     caret.style.width = "1.5px";
     caret.style.opacity = "0";
+    if (colorAt(0)) caret.style.background = colorAt(0);
 
     if (reduced) return { stop() {} }; // one static word, no timers
 
@@ -117,8 +126,12 @@
           await wait(eraseMs);
         }
 
-        // swap in the new word, all letters hidden, then write left-to-right
-        render(next, 0);
+        // swap in the new word, all letters hidden, then write left-to-right.
+        // The colour changes here, while nothing is visible, so the switch is
+        // never seen as a flash on already-drawn letters.
+        const nextColor = colorAt((index + 1) % words.length);
+        render(next, 0, nextColor);
+        if (nextColor) caret.style.background = nextColor;
         moveCaret(0);
         await wait(70);
         if (stopped) return;
