@@ -105,19 +105,33 @@
     var stream = rail.querySelector(".hs-aeven-stream");
     var card = rail.querySelector(".hs-aeven-card");
     var cardP = card.querySelector("p");
-    var caret = '<span class="hs-cursor-blink"></span>';
+
+    // Two stable children: a text node we mutate in place, and the caret.
+    // Rewriting stream.innerHTML per character (the old approach) re-parsed the
+    // markup and tore down/rebuilt both nodes on every tick — up to ~110×/sec —
+    // which is what made the panel stutter and the words visibly jump.
+    var textNode = document.createTextNode("");
+    var caretEl = document.createElement("span");
+    caretEl.className = "hs-cursor-blink";
+    stream.textContent = "";
+    stream.appendChild(textNode);
+    stream.appendChild(caretEl);
 
     function think(on) { orb.classList.toggle("thinking", !!on); }
     function type(text) {
-      if (REDUCE) { stream.textContent = text; return Promise.resolve(); }
+      if (REDUCE) { textNode.data = text; caretEl.style.display = "none"; return Promise.resolve(); }
       think(true);
+      caretEl.style.display = "";
       return new Promise(function (resolve) {
         var i = 0;
         (function step() {
           if (host.__paused) return setTimeout(step, 120);
           i++;
-          stream.innerHTML = text.slice(0, i).replace(/</g, "&lt;") + caret;
-          if (i >= text.length) { setTimeout(function () { stream.innerHTML = text.replace(/</g, "&lt;"); think(false); resolve(); }, 280); return; }
+          textNode.data = text.slice(0, i); // character data only — no reparse
+          if (i >= text.length) {
+            setTimeout(function () { caretEl.style.display = "none"; think(false); resolve(); }, 280);
+            return;
+          }
           var ch = text[i - 1];
           var d = ch === "," ? 110 : ch === "." ? 190 : rand(9, 26);
           setTimeout(step, d);
@@ -129,7 +143,9 @@
       card.classList.add("show");
       return wait(REDUCE ? 0 : 280);
     }
-    function reset() { stream.textContent = ""; card.classList.remove("show"); think(false); }
+    // Clear via the text node, not textContent — the latter would remove the
+    // caret element and break the next type() call.
+    function reset() { textNode.data = ""; caretEl.style.display = "none"; card.classList.remove("show"); think(false); }
     return { type: type, insight: insight, reset: reset, think: think };
   }
 
@@ -321,7 +337,8 @@
 
   var aeven = el("div", "hs-aeven");
   aeven.innerHTML =
-    '<div class="hs-aeven-head"><span class="hs-aeven-orb"><img src="/assets/aeven-logo-google.png" alt="Aeven AI"></span>' +
+    '<div class="hs-aeven-head"><span class="hs-aeven-orb" role="img" aria-label="Aeven AI">' +
+      '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg></span>' +
       '<span class="hs-aeven-name">Aeven</span><span class="hs-aeven-kbd">⌘J</span></div>' +
     '<p class="hs-aeven-stream"></p>' +
     '<div class="hs-aeven-card"><span class="hs-aeven-kicker">What I noticed</span><p></p></div>' +
