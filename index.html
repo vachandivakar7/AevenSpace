@@ -241,9 +241,7 @@ a:hover{color:var(--color-accent-600)}
         </div>
       </div>
       <a href="/workspace" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Workspace</a>
-      <a href="#catalog" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Catalog</a>
-      <a href="#aeven" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Aeven AI</a>
-      <a href="#day" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">A day in it</a>
+      <a href="#mission" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Mission</a>
       <a href="/pricing" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Pricing</a>
     </nav>
     <div style="margin-left:auto;display:flex;align-items:center;gap:12px;flex:none;white-space:nowrap">
@@ -262,15 +260,41 @@ a:hover{color:var(--color-accent-600)}
     <a href="/features/wellness">Mental health check-ins</a>
     <div class="nm-sep"></div>
     <a href="/workspace">Workspace</a>
-    <a href="#catalog">Catalog</a>
-    <a href="#aeven">Aeven AI</a>
-    <a href="#day">A day in it</a>
+    <a href="#mission">Mission</a>
     <a href="/pricing">Pricing</a>
     <div class="nm-sep"></div>
     <a href="/auth/signin">Sign in</a>
     <a href="/auth/signup" class="nm-cta">Start free</a>
   </nav>
 </header>
+
+<section id="mission" style="background:var(--color-surface);padding:86px 0 80px">
+  <div style="max-width:1240px;margin:0 auto;padding:0 32px">
+    <div style="max-width:820px">
+      <span style="font:600 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-700)">Our mission</span>
+      <h2 style="font:400 62px/1.02 var(--font-heading);letter-spacing:-.035em;margin:18px 0 26px;max-width:17ch;text-wrap:pretty">Studying should feel human. And it should be free.</h2>
+      <p style="font:400 19px/1.6 var(--font-body);color:rgba(32,30,29,.74);margin:0 0 16px;max-width:54ch">Aevenspace exists to make school calmer, clearer and genuinely doable for every student — whatever their budget, whatever their school, whatever kind of week they're having.</p>
+      <p style="font:400 19px/1.6 var(--font-body);color:rgba(32,30,29,.74);margin:0 0 16px;max-width:54ch">The tools that shape an education shouldn't add to the pressure, and they certainly shouldn't charge for the privilege. So we built one quiet workspace that holds the whole school day — assignments, courses, notes and your calendar — alongside an AI that has actually read your week and hands back the three things that matter today.</p>
+      <p style="font:600 19px/1.6 var(--font-body);margin:0 0 30px;max-width:48ch">No noise, no clutter, no paywall. Just quiet help, exactly when you need it.</p>
+      <a href="/mission" class="btn btn-secondary" style="font-family:var(--font-body);font-weight:600;font-size:15px;padding:12px 22px">Read the full mission →</a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid rgba(32,30,29,.14);border-bottom:1px solid rgba(32,30,29,.14);margin-top:56px">
+      <div style="padding:32px 34px 32px 0">
+        <p style="font:400 24px/1.15 var(--font-heading);margin:0 0 12px">Well-being first</p>
+        <p style="font:400 15px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0">A plan that ignores how you feel isn't a good plan. We design around rest as much as output — a lighter day is a valid answer.</p>
+      </div>
+      <div style="padding:32px 34px;border-left:1px solid rgba(32,30,29,.1)">
+        <p style="font:400 24px/1.15 var(--font-heading);margin:0 0 12px">Free, on purpose</p>
+        <p style="font:400 15px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0">Access to a calmer way to study shouldn't depend on what you can pay. It's free for students, and it stays that way.</p>
+      </div>
+      <div style="padding:32px 0 32px 34px;border-left:1px solid rgba(32,30,29,.1)">
+        <p style="font:400 24px/1.15 var(--font-heading);margin:0 0 12px">Yours, privately</p>
+        <p style="font:400 15px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0">Your work, your notes and your check-ins belong to you. There is no teacher dashboard, and nothing here is sent to your school.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="top" style="max-width:1240px;margin:0 auto;padding:78px 32px 0;position:relative">
   <span class="hero-orb" data-depth="24" style="position:absolute;right:-140px;top:-60px;width:420px;height:420px;border-radius:999px;background:var(--color-accent-100);z-index:0"></span>
@@ -327,70 +351,6 @@ a:hover{color:var(--color-accent-600)}
   </div>
 </section>
 
-<section id="catalog" style="background:var(--color-neutral-900);color:#f0e6d5;padding:100px 0">
-  <div style="max-width:1240px;margin:0 auto;padding:0 32px">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center">
-      <div>
-        <span style="font:600 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-300)">The catalog</span>
-        <h2 style="font:400 54px/1.03 var(--font-heading);letter-spacing:-.03em;margin:18px 0 22px;max-width:15ch;color:#f5ead8">Seventy-two courses. Zero new tabs.</h2>
-        <p style="font:400 18px/1.6 var(--font-body);color:rgba(240,230,213,.75);margin:0 0 18px;max-width:46ch">Every Khan Academy course you'd actually take — chemistry, US history, algebra, biology, statistics, economics, computing, SAT prep — plays inside Aevenspace.</p>
-        <p style="font:400 18px/1.6 var(--font-body);color:rgba(240,230,213,.75);margin:0 0 30px;max-width:46ch">Notes you type while watching are timestamped and land in that course. Progress shows up in the workspace. When Aeven spots a weak topic before an exam, it links the three videos that fix it and offers to put them in your week.</p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap"><span class="tag" style="background:rgba(240,230,213,.12);color:#f0e6d5;padding:7px 14px">Search &amp; filter</span><span class="tag" style="background:rgba(240,230,213,.12);color:#f0e6d5;padding:7px 14px">Favourites</span><span class="tag" style="background:rgba(240,230,213,.12);color:#f0e6d5;padding:7px 14px">Continue where you stopped</span><span class="tag" style="background:rgba(240,230,213,.12);color:#f0e6d5;padding:7px 14px">Practice sets</span></div>
-      </div>
-      <div style="background:#241f1a;border-radius:26px;padding:18px;box-shadow:var(--shadow-lg)">
-        <div style="border-radius:18px;overflow:hidden;background:#12100e;aspect-ratio:16/9;display:grid;place-items:center;position:relative">
-          <span style="width:64px;height:64px;border-radius:999px;background:rgba(245,234,216,.92);display:grid;place-items:center"><span style="width:0;height:0;border-left:18px solid #12100e;border-top:12px solid transparent;border-bottom:12px solid transparent;margin-left:5px"></span></span>
-          <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px;display:flex;align-items:center;gap:12px"><span style="font:600 11px/1 var(--font-body);color:#f0e6d5">4:12</span><span style="flex:1;height:4px;border-radius:999px;background:rgba(240,230,213,.25);position:relative"><span style="display:block;width:43%;height:100%;border-radius:999px;background:var(--color-accent-400)"></span></span><span style="font:600 11px/1 var(--font-body);color:rgba(240,230,213,.6)">9:38</span></div>
-        </div>
-        <p style="font:400 20px/1.2 var(--font-heading);margin:16px 4px 4px;color:#f5ead8">Limiting reagents — worked example 2</p>
-        <p style="font:400 13px/1.4 var(--font-body);color:rgba(240,230,213,.55);margin:0 4px 16px">Khan Academy · Chemistry · Stoichiometry</p>
-        <div style="background:rgba(240,230,213,.06);border-radius:16px;padding:12px 14px">
-          <span style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-2-300)">Your note at 3:40</span>
-          <p style="font:400 13px/1.5 var(--font-body);color:rgba(240,230,213,.85);margin:8px 0 0">Convert to moles BEFORE comparing. Grams lie.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="aeven" style="max-width:1240px;margin:0 auto;padding:100px 32px">
-  <div style="max-width:780px;margin-bottom:52px">
-    <span style="font:600 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-700)">Aeven AI</span>
-    <h2 style="font:400 54px/1.03 var(--font-heading);letter-spacing:-.03em;margin:18px 0 22px;max-width:17ch">It has read your week. That's the whole trick.</h2>
-    <p style="font:400 19px/1.6 var(--font-body);color:rgba(32,30,29,.72);margin:0;max-width:52ch">Aeven isn't a chat box bolted to a dashboard. It sits in the right margin of every screen, already holding the assignment you're looking at, the note you're writing, the exam eight days out. So you never have to explain yourself before you can ask.</p>
-  </div>
-
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid rgba(32,30,29,.14)">
-    <div style="padding:32px 34px 32px 0">
-      <p style="font:400 24px/1.15 var(--font-heading);margin:0 0 12px">It explains</p>
-      <p style="font:400 15px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0">Any concept, at any depth, with your own notes as the starting point. Ask for it again slower, or with worse jokes.</p>
-    </div>
-    <div style="padding:32px 34px;border-left:1px solid rgba(32,30,29,.1)">
-      <p style="font:400 24px/1.15 var(--font-heading);margin:0 0 12px">It drills</p>
-      <p style="font:400 15px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0">Quizzes and flashcards generated from what you actually wrote down. No grade is recorded anywhere, so a wrong answer costs nothing.</p>
-    </div>
-    <div style="padding:32px 0 32px 34px;border-left:1px solid rgba(32,30,29,.1)">
-      <p style="font:400 24px/1.15 var(--font-heading);margin:0 0 12px">It plans</p>
-      <p style="font:400 15px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0">Study blocks placed in real gaps in your real week — proposed, never imposed. Keep it, move it, or tell it not today.</p>
-    </div>
-  </div>
-
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid rgba(32,30,29,.1);border-bottom:1px solid rgba(32,30,29,.14)">
-    <div style="padding:32px 34px 32px 0">
-      <p style="font:400 24px/1.15 var(--font-heading);margin:0 0 12px">It notices</p>
-      <p style="font:400 15px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0">&ldquo;Four conversations about this topic, all stalling at the same step.&rdquo; The pattern you can't see from inside the week.</p>
-    </div>
-    <div style="padding:32px 34px;border-left:1px solid rgba(32,30,29,.1)">
-      <p style="font:400 24px/1.15 var(--font-heading);margin:0 0 12px">It stays honest</p>
-      <p style="font:400 15px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0">A visible strip shows every source it's reading. Drop one out and it stops using it. Draft-my-writing ships off, on purpose.</p>
-    </div>
-    <div style="padding:32px 0 32px 34px;border-left:1px solid rgba(32,30,29,.1)">
-      <p style="font:400 24px/1.15 var(--font-heading);margin:0 0 12px">It stays put</p>
-      <p style="font:400 15px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0">Same rail, same voice, every screen. If you'd rather work alone, one switch turns the whole thing off.</p>
-    </div>
-  </div>
-</section>
-
 <section id="checkin" style="max-width:1240px;margin:0 auto;padding:100px 32px">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center">
     <div>
@@ -416,41 +376,6 @@ a:hover{color:var(--color-accent-600)}
         <p style="font:400 14px/1.5 var(--font-body);margin:9px 0 0">Lighter load today — I moved the Gatsby essay to Friday and kept your evening free.</p>
       </div>
       <p style="font:400 12px/1.4 var(--font-body);color:rgba(32,30,29,.45);margin:14px 0 0">Private, always. Never shared with your school.</p>
-    </div>
-  </div>
-</section>
-
-<section id="day" style="background:var(--color-surface);padding:100px 0">
-  <div style="max-width:1240px;margin:0 auto;padding:0 32px">
-    <div style="max-width:700px;margin-bottom:56px">
-      <span style="font:600 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-700)">A Tuesday, with Aevenspace</span>
-      <h2 style="font:400 54px/1.03 var(--font-heading);letter-spacing:-.03em;margin:18px 0 0;max-width:16ch">Not features. A day that goes better.</h2>
-    </div>
-
-    <div style="display:flex;flex-direction:column">
-      <div style="display:grid;grid-template-columns:130px 1fr 340px;gap:40px;align-items:start;padding:34px 0;border-top:1px solid rgba(32,30,29,.14)">
-        <span style="font:400 30px/1 var(--font-heading);color:var(--color-accent-700)">7:15</span>
-        <div><p style="font:600 20px/1.35 var(--font-body);margin:0 0 8px;max-width:34ch">One notification, not eleven.</p><p style="font:400 16px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0;max-width:44ch">The morning plan lands before your alarm's second snooze: three things, in order, with how long each will take. You read it on the bus and you already know how the day ends.</p></div>
-        <div style="background:var(--color-bg);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow-sm)"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="display:inline-flex;flex:none"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true" style="display:block"><defs><clipPath id="lm3"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs><circle cx="16.5" cy="24" r="15.5" fill="var(--color-accent)"/><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2)"/><g clip-path="url(#lm3)"><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2-800)"/></g></svg></span><span style="font:600 12px/1 var(--font-body)">Aevenspace</span><span style="margin-left:auto;font:400 11px/1 var(--font-body);color:rgba(32,30,29,.45)">now</span></div><p style="font:400 14px/1.5 var(--font-body);margin:0">Three things today. The DBQ outline is the one that matters — I've kept 11:00 free for it.</p></div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:130px 1fr 340px;gap:40px;align-items:start;padding:34px 0;border-top:1px solid rgba(32,30,29,.14)">
-        <span style="font:400 30px/1 var(--font-heading);color:var(--color-accent-700)">11:00</span>
-        <div><p style="font:600 20px/1.35 var(--font-body);margin:0 0 8px;max-width:34ch">The free period stops evaporating.</p><p style="font:400 16px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0;max-width:44ch">Aeven blocked it yesterday, with a reason attached. You open the assignment, the outline is already broken into four steps, and the one you're stuck on is marked. Forty-five minutes later it's done.</p></div>
-        <div style="background:var(--color-accent-2-100);border:1.5px dashed var(--color-accent-2-400);border-radius:20px;padding:16px 18px"><span style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-2-700)">Placed by Aeven</span><p style="font:600 16px/1.3 var(--font-body);margin:8px 0 6px">Finish the DBQ outline — 45 min</p><p style="font:400 13px/1.5 var(--font-body);color:var(--color-accent-2-800);margin:0">You write best before lunch, and this is the last quiet hour before it's due.</p></div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:130px 1fr 340px;gap:40px;align-items:start;padding:34px 0;border-top:1px solid rgba(32,30,29,.14)">
-        <span style="font:400 30px/1 var(--font-heading);color:var(--color-accent-700)">4:00</span>
-        <div><p style="font:600 20px/1.35 var(--font-body);margin:0 0 8px;max-width:34ch">Stuck for eight minutes, not eighty.</p><p style="font:400 16px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0;max-width:44ch">Limiting reagents again. Aeven explains it in the margin of the lab write-up, then links the three Khan videos that cover exactly that — playing right there, notes timestamped into your Chemistry course.</p></div>
-        <div style="background:var(--color-bg);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow-sm)"><span style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-2-700)">A 22-minute fix</span><div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><span style="display:flex;gap:10px;font:400 13px/1.4 var(--font-body)"><span style="color:var(--color-accent-2-700)">1</span>Limiting reagent introduction<span style="margin-left:auto;color:rgba(32,30,29,.45)">7:20</span></span><span style="display:flex;gap:10px;font:400 13px/1.4 var(--font-body)"><span style="color:var(--color-accent-2-700)">2</span>Worked example 1<span style="margin-left:auto;color:rgba(32,30,29,.45)">6:05</span></span><span style="display:flex;gap:10px;font:400 13px/1.4 var(--font-body)"><span style="color:var(--color-accent-2-700)">3</span>Percent yield connection<span style="margin-left:auto;color:rgba(32,30,29,.45)">8:41</span></span></div></div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:130px 1fr 340px;gap:40px;align-items:start;padding:34px 0;border-top:1px solid rgba(32,30,29,.14);border-bottom:1px solid rgba(32,30,29,.14)">
-        <span style="font:400 30px/1 var(--font-heading);color:var(--color-accent-700)">9:30</span>
-        <div><p style="font:600 20px/1.35 var(--font-body);margin:0 0 8px;max-width:34ch">You close it, and it stays closed.</p><p style="font:400 16px/1.6 var(--font-body);color:rgba(32,30,29,.68);margin:0;max-width:44ch">Quiet hours start. Nothing pings. Tomorrow's three things are already chosen, so the last thought of the day isn't &ldquo;what am I forgetting?&rdquo;</p></div>
-        <div style="background:var(--color-bg);border-radius:20px;padding:20px 22px;box-shadow:var(--shadow-sm)"><p style="font:400 30px/1 var(--font-heading);margin:0 0 8px">10 days</p><p style="font:400 14px/1.5 var(--font-body);color:rgba(32,30,29,.65);margin:0">without anything finished late. Longest run yet.</p></div>
-      </div>
     </div>
   </div>
 </section>
@@ -521,11 +446,11 @@ a:hover{color:var(--color-accent-600)}
       </div>
       <div>
         <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Product</p>
-        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/workspace" style="color:rgba(240,230,213,.78)">Today</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Assignments</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Courses</a><a href="#catalog" style="color:rgba(240,230,213,.78)">Course catalog</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Calendar</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Notes</a><a href="#aeven" style="color:rgba(240,230,213,.78)">Aeven AI</a></div>
+        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/workspace" style="color:rgba(240,230,213,.78)">Today</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Assignments</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Courses</a><a href="/features/khan-courses" style="color:rgba(240,230,213,.78)">Course catalog</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Calendar</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Notes</a><a href="/features/aeven-ai" style="color:rgba(240,230,213,.78)">Aeven AI</a></div>
       </div>
       <div>
         <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Learn</p>
-        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="#catalog" style="color:rgba(240,230,213,.78)">Khan Academy courses</a><a href="#day" style="color:rgba(240,230,213,.78)">A day in Aevenspace</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Study guides</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Help centre</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Keyboard shortcuts</a></div>
+        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/features/khan-courses" style="color:rgba(240,230,213,.78)">Khan Academy courses</a><a href="#mission" style="color:rgba(240,230,213,.78)">Our mission</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Study guides</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Help centre</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Keyboard shortcuts</a></div>
       </div>
       <div>
         <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Company</p>
@@ -764,9 +689,6 @@ html{scroll-behavior:smooth}
   /* the lesson viewer tab: side rail stacks above content */
   #product div[style*="display:flex;height:100%"] { flex-direction: column !important; }
   #product div[style*="width:190px"] { width: 100% !important; flex-direction: row !important; overflow-x: auto !important; gap: 6px !important; }
-
-  /* "a day in it" rows: 3-col grid (time / copy / card) becomes stacked */
-  #day [style*="grid-template-columns:130px 1fr 340px"] { grid-template-columns: 1fr !important; gap: 12px !important; }
 
   /* pricing cards + testimonials + FAQ already covered by the repeat(3,1fr) rule above */
   #pricing > div:first-child { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }

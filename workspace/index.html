@@ -281,9 +281,7 @@ a:hover{color:var(--color-accent-600)}
         </div>
       </div>
       <a href="/workspace" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Workspace</a>
-      <a href="/#catalog" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Catalog</a>
-      <a href="/#aeven" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Aeven AI</a>
-      <a href="/#day" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">A day in it</a>
+      <a href="/#mission" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Mission</a>
       <a href="/pricing" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Pricing</a>
     </nav>
     <div style="margin-left:auto;display:flex;align-items:center;gap:12px;flex:none;white-space:nowrap">
@@ -302,9 +300,7 @@ a:hover{color:var(--color-accent-600)}
     <a href="/features/wellness">Mental health check-ins</a>
     <div class="nm-sep"></div>
     <a href="/workspace">Workspace</a>
-    <a href="/#catalog">Catalog</a>
-    <a href="/#aeven">Aeven AI</a>
-    <a href="/#day">A day in it</a>
+    <a href="/#mission">Mission</a>
     <a href="/pricing">Pricing</a>
     <div class="nm-sep"></div>
     <a href="/auth/signin">Sign in</a>
@@ -539,11 +535,11 @@ a:hover{color:var(--color-accent-600)}
       </div>
       <div>
         <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Product</p>
-        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/workspace" style="color:rgba(240,230,213,.78)">Today</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Assignments</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Courses</a><a href="/#catalog" style="color:rgba(240,230,213,.78)">Course catalog</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Calendar</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Notes</a><a href="/#aeven" style="color:rgba(240,230,213,.78)">Aeven AI</a></div>
+        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/workspace" style="color:rgba(240,230,213,.78)">Today</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Assignments</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Courses</a><a href="/features/khan-courses" style="color:rgba(240,230,213,.78)">Course catalog</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Calendar</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Notes</a><a href="/features/aeven-ai" style="color:rgba(240,230,213,.78)">Aeven AI</a></div>
       </div>
       <div>
         <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Learn</p>
-        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/#catalog" style="color:rgba(240,230,213,.78)">Khan Academy courses</a><a href="/#day" style="color:rgba(240,230,213,.78)">A day in Aevenspace</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Study guides</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Help centre</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Keyboard shortcuts</a></div>
+        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/features/khan-courses" style="color:rgba(240,230,213,.78)">Khan Academy courses</a><a href="/#mission" style="color:rgba(240,230,213,.78)">Our mission</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Study guides</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Help centre</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Keyboard shortcuts</a></div>
       </div>
       <div>
         <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Company</p>
@@ -780,9 +776,6 @@ html{scroll-behavior:smooth}
   /* the lesson viewer tab: side rail stacks above content */
   #product div[style*="display:flex;height:100%"] { flex-direction: column !important; }
   #product div[style*="width:190px"] { width: 100% !important; flex-direction: row !important; overflow-x: auto !important; gap: 6px !important; }
-
-  /* "a day in it" rows: 3-col grid (time / copy / card) becomes stacked */
-  #day [style*="grid-template-columns:130px 1fr 340px"] { grid-template-columns: 1fr !important; gap: 12px !important; }
 
   /* pricing cards + testimonials + FAQ already covered by the repeat(3,1fr) rule above */
   #pricing > div:first-child { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
