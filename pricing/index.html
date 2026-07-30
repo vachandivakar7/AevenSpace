@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing · AevenSpace</title>
+<meta name="description" content="Aevenspace is free for every student — every feature, no trial timer, no card. Here is exactly what that includes and why.">
+<link rel="icon" type="image/svg+xml" href="/assets/aeven-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --color-bg: #f5ead8;
+  --color-surface: #ebddc5;
+  --color-text: #201e1d;
+  --color-accent: #c67139;
+  --color-accent-2: #7a8a5e;
+  --color-divider: color-mix(in srgb, #201e1d 16%, transparent);
+
+  --color-neutral-100: #f9f4ed;
+  --color-neutral-200: #eee7db;
+  --color-neutral-300: #dcd3c4;
+  --color-neutral-400: #c0b6a5;
+  --color-neutral-500: #a19786;
+  --color-neutral-600: #82796a;
+  --color-neutral-700: #645c50;
+  --color-neutral-800: #474238;
+  --color-neutral-900: #2e2b25;
+
+  --color-accent-100: #fff2eb;
+  --color-accent-200: #ffe1d0;
+  --color-accent-300: #ffc6a5;
+  --color-accent-400: #f6a06b;
+  --color-accent-500: #d67f48;
+  --color-accent-600: #b2622d;
+  --color-accent-700: #8c491a;
+  --color-accent-800: #643312;
+  --color-accent-900: #402310;
+
+  --color-accent-2-100: #f0fae1;
+  --color-accent-2-200: #e1eecc;
+  --color-accent-2-300: #ccdbb2;
+  --color-accent-2-400: #aebf92;
+  --color-accent-2-500: #8fa073;
+  --color-accent-2-600: #728157;
+  --color-accent-2-700: #56633f;
+  --color-accent-2-800: #3d472b;
+  --color-accent-2-900: #272e1b;
+
+  --font-heading: "Caprasimo", system-ui, sans-serif;
+  --font-heading-weight: 400;
+  --font-body: "Figtree", system-ui, sans-serif;
+
+  --space-1: 4.4px;
+  --space-2: 8.8px;
+  --space-3: 13.2px;
+  --space-4: 17.6px;
+  --space-6: 26.4px;
+  --space-8: 35.2px;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 28px;
+
+  --shadow-sm: 0 1px 2px color-mix(in srgb, #2e2b25 14%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, #2e2b25 16%, transparent);
+  --shadow-lg: 0 12px 32px color-mix(in srgb, #2e2b25 22%, transparent);
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: var(--font-heading-weight); }
+.washed{filter:saturate(0.6) contrast(0.85) brightness(1.1) opacity(0.94)}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-size: 15px; line-height: 1.55; font-weight: 400; }
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  line-height: 1.12; letter-spacing: -0.015em; margin: 0 0 var(--space-2);
+}
+h1 { font-size: 42px; }
+h2 { font-size: 32px; }
+h3 { font-size: 25px; }
+h4 { font-size: 20px; }
+h5 { font-size: 16px; }
+h6 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+p { margin: 0 0 var(--space-3); }
+a { color: var(--color-accent); text-underline-offset: 3px; }
+img { display: block; max-width: 100%; }
+figure { margin: 0; }
+figcaption {
+  font-size: 11px; margin-top: var(--space-1);
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+}
+.text-muted { color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--color-accent) 30%, transparent); }
+
+.hr { height: 1px; border: 0; margin: var(--space-4) 0; background: var(--color-divider); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  cursor: pointer; text-decoration: none;
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: 14px; line-height: 1.2; color: var(--color-text);
+  background: transparent; border: 1px solid transparent;
+  padding: var(--space-2) calc(var(--space-3) * 1.2);
+  border-radius: var(--radius-md);
+}
+.btn svg { display: block; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--color-accent); color: var(--color-bg); }
+.btn-primary:hover { background: var(--color-accent-600); }
+.btn-primary:active { background: var(--color-accent-700); }
+.btn-secondary { border-color: var(--color-divider); }
+.btn-secondary:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.btn-secondary:active { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+.btn-ghost { color: var(--color-accent); padding-inline: var(--space-1); }
+.btn-ghost:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.btn-ghost:active { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.btn-icon { width: 36px; height: 36px; padding: 0; }
+.btn-block { width: 100%; margin-top: var(--space-2); }
+
+.field > label {
+  display: block; font-size: 12px; margin-bottom: 5px;
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+}
+.input {
+  width: 100%; min-height: 36px; padding: 6px 10px; font: inherit;
+  font-size: 14px; color: var(--color-text); caret-color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider); border-radius: var(--radius-md);
+}
+.input:hover { border-color: color-mix(in srgb, var(--color-text) 45%, transparent); }
+.input:focus-visible { border-color: var(--color-accent); outline-offset: 0; }
+textarea.input { min-height: 90px; resize: vertical; }
+
+.card {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface);
+}
+.card-kicker { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent); }
+.card-title {
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: 17px; line-height: 1.2;
+}
+.card-body { margin: 0; font-size: 13px; opacity: 0.8; flex: 1; }
+.card-meta {
+  display: flex; align-items: center; gap: 6px; font-size: 11px;
+  color: color-mix(in srgb, var(--color-text) 50%, transparent);
+}
+.elev-sm { box-shadow: var(--shadow-sm); }
+.elev-md { box-shadow: var(--shadow-md); }
+.elev-lg { box-shadow: var(--shadow-lg); }
+
+.tag {
+  display: inline-flex; align-items: center; font-size: 11px;
+  letter-spacing: 0.02em; padding: 3px 10px;
+  border-radius: calc(var(--radius-md) * 0.75);
+}
+.tag-accent { background: var(--color-accent-100); color: var(--color-accent-800); }
+.tag-accent-2 { background: var(--color-accent-2-100); color: var(--color-accent-2-800); }
+.tag-neutral { background: var(--color-neutral-100); color: var(--color-neutral-800); }
+.tag-outline { border: 1px solid var(--color-accent); color: var(--color-accent); }
+
+.nav {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: none;
+}
+.nav-brand {
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: 18px; margin-right: auto;
+}
+.nav a { color: inherit; text-decoration: none; font-size: 14px; }
+.nav a:hover, .nav a[aria-current='page'] { color: var(--color-accent); }
+
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th {
+  text-align: left; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
+  padding: var(--space-2); border-bottom: 1px solid var(--color-divider);
+}
+.table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.table tbody tr:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+
+.card, .dialog { border-radius: calc(var(--radius-lg) * 1.15); }
+.btn, .tag, .seg, .input { border-radius: 999px; }
+.input { padding-inline: 14px; }
+
+
+body{margin:0;background:#f5ead8}
+a{color:var(--color-accent-700);text-decoration:none}
+a:hover{color:var(--color-accent-600)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+</style>
+<style>
+.pr-wrap { max-width:1240px; margin:0 auto; padding:64px 32px 90px; }
+.pr-hero { max-width:760px; margin-bottom:56px; }
+.pr-eyebrow { font:600 11px/1 var(--font-body); letter-spacing:.14em; text-transform:uppercase; color:var(--color-accent-700); }
+.pr-hero h1 { font:400 64px/1.02 var(--font-heading); letter-spacing:-.035em; margin:18px 0 20px; max-width:14ch; }
+.pr-hero p { font:400 20px/1.6 var(--font-body); color:rgba(32,30,29,.72); margin:0; max-width:54ch; }
+
+.pr-card { background:var(--color-surface); border-radius:32px; padding:44px 44px 40px; margin-bottom:64px; position:relative; overflow:hidden; }
+.pr-orb { position:absolute; right:-70px; top:-70px; width:260px; height:260px; border-radius:999px; background:var(--color-accent-2-100); opacity:.6; }
+.pr-card-in { position:relative; }
+.pr-badge { display:inline-flex; align-items:center; gap:8px; background:var(--color-accent-2-100); color:var(--color-accent-2-800);
+  border-radius:999px; padding:7px 14px; font:600 12px/1 var(--font-body); margin-bottom:22px; }
+.pr-price { font:400 84px/1 var(--font-heading); letter-spacing:-.04em; margin:0 0 10px; }
+.pr-price small { font:400 20px/1 var(--font-body); color:rgba(32,30,29,.55); letter-spacing:0; margin-left:6px; }
+.pr-sub { font:400 17px/1.6 var(--font-body); color:rgba(32,30,29,.7); margin:0 0 28px; max-width:50ch; }
+.pr-cta { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.pr-note { font:400 14px/1.5 var(--font-body); color:rgba(32,30,29,.5); }
+
+.pr-sec-h { font:400 40px/1.05 var(--font-heading); letter-spacing:-.03em; margin:0 0 8px; }
+.pr-sec-p { font:400 16px/1.6 var(--font-body); color:rgba(32,30,29,.62); margin:0 0 32px; max-width:52ch; }
+.pr-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:26px 34px; margin-bottom:70px; }
+.pr-item { display:flex; gap:13px; align-items:flex-start; }
+.pr-check { width:22px; height:22px; border-radius:999px; background:var(--color-accent-2-200); color:var(--color-accent-2-800);
+  display:grid; place-items:center; flex:none; margin-top:2px; }
+.pr-item-t { font:600 15px/1.35 var(--font-body); margin:0 0 4px; }
+.pr-item-d { font:400 14px/1.55 var(--font-body); color:rgba(32,30,29,.62); margin:0; }
+
+.pr-why { display:grid; grid-template-columns:1fr 1fr; gap:70px; align-items:start; background:var(--color-surface);
+  border-radius:32px; padding:46px; margin-bottom:70px; }
+.pr-why h2 { font:400 38px/1.06 var(--font-heading); letter-spacing:-.03em; margin:0 0 14px; max-width:16ch; }
+.pr-why p { font:400 16px/1.7 var(--font-body); color:rgba(32,30,29,.72); margin:0 0 14px; }
+.pr-why p:last-child { margin-bottom:0; }
+
+.pr-faq { display:grid; grid-template-columns:340px 1fr; gap:70px; align-items:start; }
+.pr-faq-row { padding:22px 0; border-top:1px solid rgba(32,30,29,.14); }
+.pr-faq-row:last-child { border-bottom:1px solid rgba(32,30,29,.14); }
+.pr-faq-q { font:600 17px/1.4 var(--font-body); margin:0 0 8px; }
+.pr-faq-a { font:400 15px/1.65 var(--font-body); color:rgba(32,30,29,.7); margin:0; max-width:70ch; }
+
+.pr-end { text-align:left; padding:80px 0 10px; }
+.pr-end h2 { font:400 52px/1.02 var(--font-heading); letter-spacing:-.035em; margin:0 0 18px; max-width:16ch; }
+.pr-end p { font:400 18px/1.6 var(--font-body); color:rgba(32,30,29,.7); margin:0 0 28px; max-width:46ch; }
+
+@media (max-width: 900px) {
+  .pr-wrap { padding:40px 18px 60px; }
+  .pr-hero h1 { font-size:40px; }
+  .pr-hero p { font-size:17px; }
+  .pr-card { padding:30px 22px 28px; border-radius:26px; }
+  .pr-price { font-size:60px; }
+  .pr-grid { grid-template-columns:1fr; gap:22px; }
+  .pr-why, .pr-faq { grid-template-columns:1fr; gap:26px; }
+  .pr-why { padding:28px 22px; }
+  .pr-sec-h { font-size:30px; }
+  .pr-end h2 { font-size:36px; }
+  .pr-orb { display:none; }
+}
+</style>
+</head>
+<body>
+<div style="font-family:var(--font-body);color:var(--color-text);overflow-x:hidden">
+<header style="position:sticky;top:0;z-index:40;background:rgba(245,234,216,.92);border-bottom:1px solid rgba(32,30,29,.09)">
+  <div style="max-width:1240px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;gap:28px;flex-wrap:nowrap">
+    <a href="#top" style="display:flex;align-items:center;gap:10px;color:inherit;flex:none;white-space:nowrap">
+      <span style="display:inline-flex;flex:none"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true" style="display:block"><defs><clipPath id="lm0"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs><circle cx="16.5" cy="24" r="15.5" fill="var(--color-accent)"/><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2)"/><g clip-path="url(#lm0)"><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2-800)"/></g></svg></span>
+      <span style="font:400 20px/1 var(--font-heading)">aevenspace</span>
+    </a>
+    <nav class="site-nav" style="display:flex;align-items:center;gap:4px;margin-left:14px;flex-wrap:nowrap;white-space:nowrap;min-width:0">
+      <div class="nav-dd">
+        <button class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Product
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="nav-dd-menu" role="menu">
+          <a href="/features/aeven-ai" role="menuitem">
+            <span class="ico" style="background:var(--color-accent-2-100);color:var(--color-accent-2-700)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2 5.6 5.6 2-5.6 2L12 18l-2-5.4-5.6-2 5.6-2z"/></svg></span>
+            <span class="txt"><b>Aeven AI</b><small>Plans your week and tells you the three things that matter</small></span></a>
+          <a href="/features/voice" role="menuitem">
+            <span class="ico" style="background:var(--color-accent-100);color:var(--color-accent-700)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></span>
+            <span class="txt"><b>Voice mode</b><small>Talk to Aeven hands-free while you study or commute</small></span></a>
+          <a href="/features/khan-courses" role="menuitem">
+            <span class="ico" style="background:var(--color-accent-100);color:var(--color-accent-700)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            <span class="txt"><b>Khan Academy courses</b><small>72 full courses, embedded — no new tab, ever</small></span></a>
+          <a href="/features/lms-integration" role="menuitem">
+            <span class="ico" style="background:var(--color-accent-2-100);color:var(--color-accent-2-700)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg></span>
+            <span class="txt"><b>LMS integration</b><small>Pulls assignments &amp; grades from your school portal</small></span></a>
+          <a href="/features/wellness" role="menuitem">
+            <span class="ico" style="background:var(--color-accent-2-100);color:var(--color-accent-2-700)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 1 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg></span>
+            <span class="txt"><b>Mental health check-ins</b><small>A quiet daily pulse on how you're actually doing</small></span></a>
+        </div>
+      </div>
+      <a href="/workspace" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Workspace</a>
+      <a href="#catalog" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Catalog</a>
+      <a href="#aeven" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Aeven AI</a>
+      <a href="#day" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">A day in it</a>
+      <a href="/pricing" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 14px;border-radius:999px" style-hover="background:var(--color-surface);color:var(--color-text)">Pricing</a>
+    </nav>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:12px;flex:none;white-space:nowrap">
+      <a href="/auth/signin" class="nav-signin-link" style="font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 6px;white-space:nowrap">Sign in</a>
+      <a href="/auth/signup" class="btn btn-primary" style="font-family:var(--font-body);font-weight:600;font-size:14px;color:var(--color-bg);white-space:nowrap">Start free</a>
+    </div>
+    <button class="nav-burger" id="nav-burger" aria-label="Menu" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </div>
+  <nav class="nav-mobile-sheet" id="nav-mobile-sheet">
+    <a href="/features/aeven-ai">Aeven AI</a>
+    <a href="/features/voice">Voice mode</a>
+    <a href="/features/khan-courses">Khan Academy courses</a>
+    <a href="/features/lms-integration">LMS integration</a>
+    <a href="/features/wellness">Mental health check-ins</a>
+    <div class="nm-sep"></div>
+    <a href="/workspace">Workspace</a>
+    <a href="#catalog">Catalog</a>
+    <a href="#aeven">Aeven AI</a>
+    <a href="#day">A day in it</a>
+    <a href="/pricing">Pricing</a>
+    <div class="nm-sep"></div>
+    <a href="/auth/signin">Sign in</a>
+    <a href="/auth/signup" class="nm-cta">Start free</a>
+  </nav>
+</header>
+
+<main class="pr-wrap">
+  <div class="pr-hero">
+    <span class="pr-eyebrow">Pricing</span>
+    <h1>Free for everyone. Actually free.</h1>
+    <p>Every feature, for every student, at no cost. No trial timer, no locked Today screen, no card to get started — and no paid tier quietly holding the good parts hostage.</p>
+  </div>
+
+  <div class="pr-card">
+    <span class="pr-orb" aria-hidden="true"></span>
+    <div class="pr-card-in">
+      <span class="pr-badge"><span style="width:7px;height:7px;border-radius:999px;background:var(--color-accent-2-600)"></span>Everything, for everyone</span>
+      <p class="pr-price">Free<small>forever</small></p>
+      <p class="pr-sub">All seven screens, unlimited Aeven AI, all 72 Khan Academy courses, and every planning tool. Not a trial of the real thing — it is the real thing.</p>
+      <div class="pr-cta">
+        <a href="/auth/signup" class="btn btn-primary" style="font-family:var(--font-body);font-weight:600;font-size:16px;padding:14px 26px;color:var(--color-bg)">Start free</a>
+        <a href="/workspace" class="btn btn-secondary" style="font-family:var(--font-body);font-weight:600;font-size:16px;padding:14px 26px">See the workspace →</a>
+        <span class="pr-note">No card · works with any school</span>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="pr-sec-h">What you get</h2>
+  <p class="pr-sec-p">All of it. This is the whole product, not a starter tier.</p>
+  <div class="pr-grid">
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">All seven screens</p><p class="pr-item-d">Today, Assignments, Courses, Catalog, Calendar, Notes and Aeven AI — nothing behind a paywall.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">Unlimited everything</p><p class="pr-item-d">Assignments, notes, courses and study blocks. No caps, no counters, no “you’ve used 4 of 5”.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">All 72 Khan Academy courses</p><p class="pr-item-d">Every course embedded and progress-tracked, with notes that timestamp into the lesson.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">Unlimited Aeven AI</p><p class="pr-item-d">Explain, quiz, plan, break work into steps. No message limit and no daily reset.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">Study guides and flashcards</p><p class="pr-item-d">Generated from your own notes, for any topic, as many times as you want.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">Calendar planning</p><p class="pr-item-d">Real study blocks placed in the real gaps in your week — proposed, never imposed.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">Weekly review and term planning</p><p class="pr-item-d">See the term before it arrives, not the night before it’s due.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">Voice mode</p><p class="pr-item-d">Talk to Aeven hands-free while you walk to class, commute or cook.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">LMS sync</p><p class="pr-item-d">Read-only. Assignments and grades come in; nothing you write ever goes out.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">Focus sessions and themes</p><p class="pr-item-d">Evening theme, timers and quiet hours, for when you actually sit down.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">Export whenever you want</p><p class="pr-item-d">Notes as Markdown, assignments and calendar as .ics, in one zip. No hostage-taking.</p></div>
+      </div>
+      <div class="pr-item">
+        <span class="pr-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div><p class="pr-item-t">Mental health check-ins</p><p class="pr-item-d">A one-tap daily pulse that shapes your plan. Private, always — never shared with anyone.</p></div>
+      </div>
+  </div>
+
+  <div class="pr-why">
+    <div>
+      <h2>Why it costs nothing</h2>
+      <span class="pr-eyebrow">The honest version</span>
+    </div>
+    <div>
+      <p>Aevenspace was built by four people who were recently students. We watched classmates skip the tool that would have helped because it was £8 a month, and we are not interested in rebuilding that.</p>
+      <p>So there is no paid tier. We don’t sell your data, we don’t show ads, and nothing you write is used to train anything. School sync is read-only, and there is no teacher dashboard — by design, permanently.</p>
+      <p>If we ever add something optional and genuinely expensive to run, it would sit alongside what you already have rather than fencing it off. Anything free today stays free.</p>
+    </div>
+  </div>
+
+  <div class="pr-faq">
+    <div>
+      <h2 class="pr-sec-h" style="margin-bottom:14px">Questions about the price</h2>
+      <p class="pr-sec-p" style="margin:0">Still stuck? <a href="/contact">hello@aevenspace.com</a> — a person answers.</p>
+    </div>
+    <div>
+      <div class="pr-faq-row"><p class="pr-faq-q">Free as in… actually free?</p><p class="pr-faq-a">Yes. Every feature, for every student, at no cost. There is no paid tier, no trial timer, no card required to start and no feature quietly reserved for people who pay.</p></div>
+      <div class="pr-faq-row"><p class="pr-faq-q">What’s the catch?</p><p class="pr-faq-a">There isn’t a pricing catch. We don’t sell your data, we don’t show ads, and we don’t train anything on your work. Aevenspace was built by people who were recently students and could not have afforded it either.</p></div>
+      <div class="pr-faq-row"><p class="pr-faq-q">Will you start charging later?</p><p class="pr-faq-a">If we ever add something optional and expensive to run, it would be an extra — not a wall around what you already use. Anything free today stays free.</p></div>
+      <div class="pr-faq-row"><p class="pr-faq-q">Do schools pay?</p><p class="pr-faq-a">No. A year group or a whole school can use it on the same free terms, with the privacy paperwork done and onboarding that fits in a single lesson. Get in touch and we’ll set it up.</p></div>
+      <div class="pr-faq-row"><p class="pr-faq-q">Is my work private?</p><p class="pr-faq-a">Your work is yours. There is no teacher dashboard and there never will be. School sync is read-only — assignments and grades come in, nothing goes out.</p></div>
+      <div class="pr-faq-row"><p class="pr-faq-q">Can I take my stuff with me?</p><p class="pr-faq-a">Any time: notes as Markdown, assignments and calendar as .ics, in one zip. Deleting your account removes everything within 30 days, and we email you the export first.</p></div>
+    </div>
+  </div>
+
+  <div class="pr-end">
+    <h2>Start with tomorrow morning.</h2>
+    <p>Add your courses tonight — about four minutes — and wake up to a day that has already been thought about.</p>
+    <div class="pr-cta">
+      <a href="/auth/signup" class="btn btn-primary" style="font-family:var(--font-body);font-weight:600;font-size:16px;padding:14px 26px;color:var(--color-bg)">Start free</a>
+      <span class="pr-note">Free forever for students · no card · works with any school</span>
+    </div>
+  </div>
+</main>
+
+<footer style="background:var(--color-neutral-900);color:rgba(240,230,213,.72);padding:70px 0 34px">
+  <div style="max-width:1240px;margin:0 auto;padding:0 32px">
+    <div style="display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;gap:40px;padding-bottom:52px">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px"><span style="display:inline-flex;flex:none"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true" style="display:block"><defs><clipPath id="lm4"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs><circle cx="16.5" cy="24" r="15.5" fill="#f0e6d5"/><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2-400)"/><g clip-path="url(#lm4)"><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2-700)"/></g></svg></span><span style="font:400 19px/1 var(--font-heading);color:#f5ead8">aevenspace</span></div>
+        <p style="font:400 14px/1.6 var(--font-body);margin:0 0 20px;max-width:34ch">One workspace for the school day. Built by four people who were recently students, in Lisbon and Chicago.</p>
+        <div style="display:flex;gap:8px">
+          <span style="width:34px;height:34px;border-radius:999px;background:rgba(240,230,213,.1);display:grid;place-items:center;font:600 12px/1 var(--font-body);color:#f0e6d5">in</span>
+          <span style="width:34px;height:34px;border-radius:999px;background:rgba(240,230,213,.1);display:grid;place-items:center;font:600 12px/1 var(--font-body);color:#f0e6d5">X</span>
+          <span style="width:34px;height:34px;border-radius:999px;background:rgba(240,230,213,.1);display:grid;place-items:center;font:600 12px/1 var(--font-body);color:#f0e6d5">ig</span>
+          <span style="width:34px;height:34px;border-radius:999px;background:rgba(240,230,213,.1);display:grid;place-items:center;font:600 12px/1 var(--font-body);color:#f0e6d5">yt</span>
+        </div>
+      </div>
+      <div>
+        <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Product</p>
+        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/workspace" style="color:rgba(240,230,213,.78)">Today</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Assignments</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Courses</a><a href="#catalog" style="color:rgba(240,230,213,.78)">Course catalog</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Calendar</a><a href="/workspace" style="color:rgba(240,230,213,.78)">Notes</a><a href="#aeven" style="color:rgba(240,230,213,.78)">Aeven AI</a></div>
+      </div>
+      <div>
+        <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Learn</p>
+        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="#catalog" style="color:rgba(240,230,213,.78)">Khan Academy courses</a><a href="#day" style="color:rgba(240,230,213,.78)">A day in Aevenspace</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Study guides</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Help centre</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Keyboard shortcuts</a></div>
+      </div>
+      <div>
+        <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Company</p>
+        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/auth/signup" style="color:rgba(240,230,213,.78)">About</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Careers</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Blog</a><a href="/pricing" style="color:rgba(240,230,213,.78)">Pricing</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">For schools</a></div>
+      </div>
+      <div>
+        <p style="font:600 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:rgba(240,230,213,.45);margin:0 0 16px">Legal &amp; contact</p>
+        <div style="display:flex;flex-direction:column;gap:11px;font:400 14px/1.4 var(--font-body)"><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Privacy policy</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Terms of service</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Student data promise</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">Accessibility</a><a href="/auth/signup" style="color:rgba(240,230,213,.78)">hello@aevenspace.com</a></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px;padding-top:26px;border-top:1px solid rgba(240,230,213,.14);font:400 13px/1.4 var(--font-body);color:rgba(240,230,213,.5);flex-wrap:wrap">
+      <span>© 2026 Aevenspace</span>
+      <span>Course content by Khan Academy, used under their terms.</span>
+      <span style="margin-left:auto">Made for people with six classes and one backpack.</span>
+    </div>
+  </div>
+</footer>
+</div>
+<style>
+html{scroll-behavior:smooth}
+/* Product dropdown — themed to the Organic landing */
+.nav-dd{position:relative}
+.nav-dd-btn{display:inline-flex;align-items:center;gap:5px;font:600 14px/1 var(--font-body);color:rgba(32,30,29,.72);padding:9px 12px 9px 14px;border-radius:999px;background:none;border:0;cursor:pointer;transition:background .15s,color .15s}
+.nav-dd-btn svg{transition:transform .2s ease}
+.nav-dd:hover .nav-dd-btn,.nav-dd-btn[aria-expanded="true"]{background:var(--color-surface);color:var(--color-text)}
+.nav-dd:hover .nav-dd-btn svg,.nav-dd-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.nav-dd-menu{
+  position:absolute;left:0;top:calc(100% + 10px);width:360px;padding:8px;
+  background:var(--color-bg);border:1px solid rgba(32,30,29,.1);border-radius:20px;
+  box-shadow:var(--shadow-lg);
+  opacity:0;visibility:hidden;transform:translateY(-6px);
+  transition:opacity .18s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility .18s;z-index:60;
+}
+.nav-dd:hover .nav-dd-menu,.nav-dd.open .nav-dd-menu{opacity:1;visibility:visible;transform:none}
+.nav-dd-menu a{display:flex;align-items:flex-start;gap:12px;padding:11px 12px;border-radius:14px;text-decoration:none;transition:background .15s}
+.nav-dd-menu a:hover{background:var(--color-surface)}
+.nav-dd-menu .ico{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center}
+.nav-dd-menu .txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.nav-dd-menu .txt b{font:600 14px/1.2 var(--font-body);color:var(--color-text)}
+.nav-dd-menu .txt small{font:400 12px/1.4 var(--font-body);color:rgba(32,30,29,.55)}
+@media (max-width:820px){.nav-dd-menu{display:none}}
+
+/* ── mobile nav: hamburger + slide-down sheet ───────────────────────────── */
+.nav-burger{display:none;width:38px;height:38px;border-radius:999px;border:0;background:none;cursor:pointer;align-items:center;justify-content:center;color:var(--color-text);flex:none}
+.nav-mobile-sheet{
+  position:fixed;left:12px;right:12px;top:70px;z-index:70;
+  background:var(--color-bg);border:1px solid rgba(32,30,29,.1);border-radius:20px;
+  box-shadow:var(--shadow-lg);padding:10px;
+  opacity:0;visibility:hidden;transform:translateY(-8px);
+  transition:opacity .18s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility .18s;
+}
+.nav-mobile-sheet.open{opacity:1;visibility:visible;transform:none}
+.nav-mobile-sheet a{display:block;padding:13px 14px;border-radius:14px;font:600 15px/1 var(--font-body);color:var(--color-text);text-decoration:none}
+.nav-mobile-sheet a:active{background:var(--color-surface)}
+.nav-mobile-sheet .nm-sep{height:1px;background:rgba(32,30,29,.1);margin:6px 8px}
+.nav-mobile-sheet .nm-cta{background:var(--color-accent);color:var(--color-bg);text-align:center;margin-top:4px}
+
+/* ── scattered note cards: idle jiggle ──────────────────────────────────
+   Each card keeps its own resting angle (--rot) and drifts around it. The
+   staggered --dur/--delay per card stop them moving as one block. Negative
+   delays mean they're already mid-drift on load rather than all starting
+   from the same pose. transform only — no layout work. */
+@keyframes noteJiggle {
+  0%   { transform: rotate(var(--rot)) translate3d(0, 0, 0); }
+  25%  { transform: rotate(calc(var(--rot) + 0.9deg)) translate3d(1px, -2px, 0); }
+  50%  { transform: rotate(calc(var(--rot) - 0.7deg)) translate3d(-1px, 1px, 0); }
+  75%  { transform: rotate(calc(var(--rot) + 0.5deg)) translate3d(2px, 1px, 0); }
+  100% { transform: rotate(var(--rot)) translate3d(0, 0, 0); }
+}
+.jiggle {
+  transform: rotate(var(--rot));
+  animation: noteJiggle var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jiggle { animation: none; }
+}
+
+/* ── hero rotating word: underline-sweep reveal ─────────────────────────
+   Two word layers stacked in a fixed-width box (sized in JS to the longest
+   word, so the sentence never reflows). A thin accent underline grows under
+   the outgoing word, then keeps sweeping rightward to wipe it away while the
+   incoming word is revealed behind the sweep via a matching clip-path — the
+   same moving edge both erases the old word and unveils the new one. */
+.hero-h1 { white-space: normal; }
+.hw {
+  position: relative; display: inline-block; vertical-align: top;
+  height: 1em; overflow: visible;
+}
+.hw-word {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  color: var(--color-text);
+}
+/* Each letter keeps its layout slot the whole time and only animates opacity,
+   so the word never reflows mid-write and the caret can measure real offsets. */
+.hw-l {
+  display: inline-block;
+  opacity: 0;
+  will-change: opacity;
+}
+/* The caret is the accent-colored write head; JS translates it to the active
+   letter. transform/opacity only — never layout-triggering. */
+.hw-underline {
+  position: absolute; left: 0; bottom: 0.08em; top: 0.16em; width: 1.5px;
+  background: var(--color-accent);
+  opacity: 0; will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-l { opacity: 1 !important; transition: none !important; }
+  .hw-word.hw-b { display: none; }
+  .hw-underline { display: none; }
+}
+
+/* ── premium mobile layout ───────────────────────────────────────────────
+   The whole page is hand-tuned desktop pixel values with no class hooks for
+   most grids, so this block retargets by structural selector rather than
+   editing hundreds of inline styles. */
+@media (max-width: 780px) {
+  body { font-size: 15px; }
+  h1 { font-size: 34px !important; }
+  h2 { font-size: 30px !important; }
+
+  /* nav: hide the desktop link row + dropdown, show the burger */
+  header > div { padding: 12px 18px !important; gap: 12px !important; }
+  .site-nav, header .nav-dd { display: none !important; }
+  header > div > a[href="#top"] span:last-child { font-size: 17px !important; }
+  .nav-signin-link { display: none !important; }
+  .nav-burger { display: flex !important; }
+
+  /* hero */
+  #top { padding: 28px 18px 0 !important; }
+  #top h1 { font-size: 40px !important; line-height: 1.05 !important; max-width: none !important; }
+  #top p { font-size: 17px !important; }
+  #top .hero-orb { display: none; }
+  #hero-sim { display: none; } /* desktop cursor-driven demo — not touch-friendly at this width */
+
+  /* stat strip: 4-up to 2x2 */
+  section > div[style*="border-top:1px solid rgba(32,30,29,.14)"][style*="border-bottom:1px solid rgba(32,30,29,.14)"] {
+    flex-wrap: wrap !important;
+  }
+  section > div[style*="border-top:1px solid rgba(32,30,29,.14)"][style*="border-bottom:1px solid rgba(32,30,29,.14)"] > div {
+    flex: 1 1 50% !important; border-left: none !important; padding: 20px 14px !important;
+  }
+
+  /* every two-column / three-column grid section becomes one column */
+  section [style*="grid-template-columns:1fr 1fr"],
+  section [style*="grid-template-columns:340px 1fr"],
+  section [style*="grid-template-columns:repeat(3,1fr)"],
+  footer [style*="grid-template-columns:1.6fr 1fr 1fr 1fr 1fr"] {
+    grid-template-columns: 1fr !important; gap: 32px !important;
+  }
+  section [style*="grid-template-columns:repeat(3,1fr)"] > div[style*="border-left:1px solid"] { border-left: none !important; border-top: 1px solid rgba(32,30,29,.1) !important; padding-left: 0 !important; padding-right: 0 !important; }
+
+  /* "nine tabs" scattered sticky-note collage: flatten to a simple stack */
+  section div[style*="height:440px"] { height: auto !important; display: flex !important; flex-direction: column !important; gap: 10px !important; padding-bottom: 4px !important; }
+  /* Flattened to a plain stack on phones — kill the jiggle too, or the
+     animation keeps re-applying a rotation over the static layout. */
+  section div[style*="height:440px"] span[style*="position:absolute"] { position: static !important; transform: none !important; animation: none !important; display: inline-block; }
+  section div[style*="height:440px"] > div[style*="position:absolute"] { position: static !important; margin-top: 14px; }
+
+  /* product tabs showcase: stack the tab list above the preview, drop fixed height */
+  #product > div[style*="align-items:flex-end"] { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
+  #product > div[style*="align-items:flex-end"] p { margin-left: 0 !important; }
+  #product > div[style*="display:flex;gap:26px"] { flex-direction: column !important; }
+  #product > div[style*="display:flex;gap:26px"] > div:first-child { width: 100% !important; }
+  #product > div[style*="display:flex;gap:26px"] > div:first-child > div { flex-direction: row !important; overflow-x: auto !important; border-left: none !important; gap: 4px; -webkit-overflow-scrolling: touch; }
+  #product > div[style*="display:flex;gap:26px"] > div:first-child button { white-space: nowrap; padding: 10px 14px !important; }
+  #product > div[style*="display:flex;gap:26px"] > div:first-child span[style*="position:absolute"] { display: none; }
+  #product [style*="flex:1;min-width:0;background:var(--color-surface);border-radius:28px"] { width: 100%; box-sizing: border-box; overflow-x: hidden; }
+  #product [style*="min-height:640px"] { min-height: 0 !important; }
+  #product [style*="grid-template-columns:1.35fr .85fr"] { grid-template-columns: 1fr !important; }
+  #product [style*="padding:34px 40px"],
+  #product [style*="padding:32px 40px"],
+  #product [style*="padding:30px 40px"],
+  #product [style*="padding:30px 40px;display:flex;flex-direction:column;height:100%"] { padding: 22px 18px !important; }
+  /* Today tab: day-spine + study-hours card, side by side at 40px gap → stack */
+  #product [style*="display:flex;gap:40px;margin-top:28px"] { flex-direction: column !important; gap: 20px !important; }
+  #product [style*="display:flex;gap:40px;margin-top:28px"] > div:first-child { padding-left: 44px !important; }
+  #product [style*="width:250px;flex:none"] { width: 100% !important; }
+  /* Courses tab preview: reuse the general 2-col rule, plus its own gap:40px grid */
+  #product [style*="padding:26px 40px;display:grid;grid-template-columns:1.35fr .85fr"] { padding: 22px 18px !important; }
+  /* course cover header (title left, exam countdown right) wraps */
+  #product [style*="height:130px"] { height: auto !important; flex-wrap: wrap !important; gap: 10px !important; padding: 18px !important; }
+  #product [style*="height:130px"] > div[style*="margin-left:auto"] { margin-left: 0 !important; text-align: left !important; }
+  /* catalog grid inside product preview: repeat(3,1fr) already → 2 cols above */
+  /* calendar week preview inside product: the 7-day strip + hour-line background
+     can't compress to a phone width — let it scroll horizontally in its own box
+     instead of blowing out the card. */
+  #product [style*="grid-template-columns:repeat(7,1fr)"] {
+    display: flex !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch;
+    padding-bottom: 320px !important; /* the absolutely-positioned event chips need room below the header row */
+  }
+  #product [style*="grid-template-columns:repeat(7,1fr)"] > * { flex: 1 0 96px; }
+  #product [style*="display:flex;align-items:flex-end;margin-bottom:20px"] { flex-wrap: wrap !important; gap: 10px !important; }
+  /* lesson viewer: side rail + reading pane */
+  #product [style*="width:190px;flex:none"] { width: 100% !important; flex-direction: row !important; overflow-x: auto !important; padding: 14px 10px !important; }
+  #product [style*="flex:1;min-width:0;padding:30px 44px"] { padding: 20px 18px !important; }
+  /* Aeven chat tab: quiz answers + composer already stack fine; just tighten padding */
+  #product [style*="padding:30px 40px;display:flex;flex-direction:column;height:100%"] > div[style*="align-self:flex-end;max-width:66%"] { max-width: 84% !important; }
+
+  /* catalog course grid inside the product preview */
+  #product [style*="grid-template-columns:repeat(3,1fr)"] { grid-template-columns: repeat(2,1fr) !important; }
+
+  /* week calendar preview inside the product tab */
+  #product [style*="grid-template-columns:repeat(7,1fr)"] { overflow-x: auto; display: flex !important; }
+  #product [style*="grid-template-columns:repeat(7,1fr)"] > * { flex: 1 0 92px; }
+
+  /* the lesson viewer tab: side rail stacks above content */
+  #product div[style*="display:flex;height:100%"] { flex-direction: column !important; }
+  #product div[style*="width:190px"] { width: 100% !important; flex-direction: row !important; overflow-x: auto !important; gap: 6px !important; }
+
+  /* "a day in it" rows: 3-col grid (time / copy / card) becomes stacked */
+  #day [style*="grid-template-columns:130px 1fr 340px"] { grid-template-columns: 1fr !important; gap: 12px !important; }
+
+  /* pricing cards + testimonials + FAQ already covered by the repeat(3,1fr) rule above */
+  #pricing > div:first-child { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
+  #pricing p[style*="margin-left:auto"] { margin-left: 0 !important; }
+
+  /* final CTA heading */
+  #start h2 { font-size: 42px !important; }
+  #start span[style*="border-radius:999px"][style*="background:var(--color-accent-100)"] { display: none; }
+
+  /* footer: single column, logo block first */
+  footer [style*="grid-template-columns:1.6fr 1fr 1fr 1fr 1fr"] { gap: 34px !important; }
+  footer [style*="margin-left:auto"] { margin-left: 0 !important; }
+}
+</style>
+<script>
+/* Product dropdown: hover opens it (CSS); this adds click + keyboard + outside-click for touch/a11y */
+(function(){
+  var dd=document.querySelector('.nav-dd');if(!dd)return;
+  var btn=dd.querySelector('.nav-dd-btn');
+  function open(o){dd.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');}
+  btn.addEventListener('click',function(e){e.preventDefault();open(!dd.classList.contains('open'));});
+  document.addEventListener('click',function(e){if(!dd.contains(e.target))open(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')open(false);});
+  dd.querySelectorAll('.nav-dd-menu a').forEach(function(a){a.addEventListener('click',function(){open(false);});});
+})();
+/* mobile burger menu */
+(function(){
+  var btn=document.getElementById('nav-burger'),sheet=document.getElementById('nav-mobile-sheet');
+  if(!btn||!sheet)return;
+  function open(o){sheet.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');}
+  btn.addEventListener('click',function(e){e.preventDefault();open(!sheet.classList.contains('open'));});
+  document.addEventListener('click',function(e){if(!sheet.contains(e.target)&&e.target!==btn&&!btn.contains(e.target))open(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')open(false);});
+  sheet.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){open(false);});});
+})();
+</script>
+</body>
+</html>
