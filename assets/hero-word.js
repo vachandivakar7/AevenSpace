@@ -1,69 +1,44 @@
 /* ============================================================================
-   Hero rotating word — "underline sweep" reveal.
-   A thin accent underline grows under the current word, then keeps sweeping
-   rightward: the same moving edge wipes the outgoing word away (via clip-path)
-   while revealing the incoming word behind it. No typing, no bounce, no blur —
-   one eased progress value drives everything each frame.
+   Hero rotating word — per-letter "writes itself" reveal.
 
-   Usage: HeroWord.mount(el, { words, holdMs, sweepMs, settleMs, easing })
+   The outgoing word erases letter-by-letter (right to left), then the incoming
+   word writes itself in letter-by-letter (left to right), with a thin accent
+   caret tracking the write position. Each letter eases in with a short
+   overlapping fade so the sequence reads as handwriting appearing rather than
+   a mechanical terminal typer.
+
+   Usage: HeroWord.mount(el, { words, holdMs, letterMs, eraseMs, caretFadeMs })
    `el` must contain: .hw-word.hw-a, .hw-word.hw-b, .hw-underline (see index.html).
    Reusable/deterministic: swap the `words` array to add or remove rotations.
    ============================================================================ */
 (function (global) {
   "use strict";
 
-  // matches CSS: cubic-bezier(0.22, 1, 0.36, 1)
-  function cubicBezier(p1x, p1y, p2x, p2y) {
-    function sampleCurveX(t) {
-      const cx = 3 * p1x, bx = 3 * (p2x - p1x) - cx, ax = 1 - cx - bx;
-      return ((ax * t + bx) * t + cx) * t;
-    }
-    function sampleCurveY(t) {
-      const cy = 3 * p1y, by = 3 * (p2y - p1y) - cy, ay = 1 - cy - by;
-      return ((ay * t + by) * t + cy) * t;
-    }
-    function solveCurveX(x) {
-      let t = x;
-      for (let i = 0; i < 8; i++) {
-        const cx = 3 * p1x, bx = 3 * (p2x - p1x) - cx, ax = 1 - cx - bx;
-        const x2 = ((ax * t + bx) * t + cx) * t - x;
-        if (Math.abs(x2) < 1e-6) return t;
-        const dx = (3 * ax * t + 2 * bx) * t + cx;
-        if (Math.abs(dx) < 1e-6) break;
-        t -= x2 / dx;
-      }
-      return t;
-    }
-    return function (x) {
-      if (x <= 0) return 0;
-      if (x >= 1) return 1;
-      return sampleCurveY(solveCurveX(x));
-    };
-  }
-
   function mount(el, opts) {
     if (!el) return null;
     const words = (opts && opts.words) || [];
     if (words.length < 2) return null;
 
-    const holdMs = (opts && opts.holdMs) || 2000; // 1.8–2.2s pause between words
-    const sweepMs = (opts && opts.sweepMs) || 400; // 350–450ms total transition
-    const settleMs = (opts && opts.settleMs) || 320; // underline fade-out after reveal
-    const ease = cubicBezier(0.22, 1, 0.36, 1);
+    const o = opts || {};
+    const holdMs = o.holdMs || 2000;        // pause on a finished word
+    const letterMs = o.letterMs || 46;      // per-letter cadence while writing
+    const eraseMs = o.eraseMs || 26;        // per-letter cadence while erasing (faster)
+    const letterFadeMs = o.letterFadeMs || 190; // each letter's own ease-in
+    const caretFadeMs = o.caretFadeMs || 420;   // caret fade once the word lands
 
     const wordA = el.querySelector(".hw-a");
     const wordB = el.querySelector(".hw-b");
-    const underline = el.querySelector(".hw-underline");
-    if (!wordA || !wordB || !underline) return null;
+    const caret = el.querySelector(".hw-underline");
+    if (!wordA || !wordB || !caret) return null;
 
     const reduced = global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // Reserve the box's width to the longest word so the sentence never
-    // reflows or shifts baseline/width as words change.
+    // The second layer is unused in the per-letter approach: one live span is
+    // rebuilt in place. Keep it in the DOM (markup is shared) but inert.
+    wordB.style.display = "none";
+
+    // Reserve the box to the longest word so the sentence never reflows.
     function sizeToLongestWord() {
-      // Probe lives inside .hw itself so it inherits the exact font, size and
-      // letter-spacing cascade of the headline — measuring anywhere else
-      // (e.g. body) picks up the wrong font stack and under-reserves width.
       const probe = document.createElement("span");
       probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;top:0;left:0;pointer-events:none;";
       el.appendChild(probe);
@@ -73,87 +48,106 @@
       el.style.width = Math.ceil(max) + "px";
     }
     sizeToLongestWord();
-    // The display webfont usually resolves after first paint; measuring in the
-    // fallback face under-reserves the box and the sentence would reflow once
-    // Caprasimo swaps in. Re-measure as soon as fonts are ready.
+    // The display webfont resolves after first paint; measuring in the fallback
+    // face under-reserves the box and the line would reflow on swap.
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeToLongestWord);
     global.addEventListener("resize", sizeToLongestWord);
 
-    let index = 0;
-    wordA.textContent = words[0];
-    wordA.style.clipPath = "inset(0 0 0 0)";
-    wordB.style.clipPath = "inset(0 100% 0 0)";
-
-    if (reduced) return { stop() {} }; // static single word, no animation/timers
-
-    let front = wordA, back = wordB; // front = fully visible now, back = queued next
-    let timer = null, raf = null, stopped = false;
-
-    function sweepTo(nextWord) {
-      back.textContent = nextWord;
-      back.style.clipPath = "inset(0 100% 0 0)";
-      underline.style.transition = "none";
-      underline.style.opacity = "1";
-      underline.style.width = "0%";
-      // force layout so the next width write animates rather than jumping
-      // (reflow is intentional/one-off here, not per-frame)
-      // eslint-disable-next-line no-unused-expressions
-      underline.offsetWidth;
-
-      const start = performance.now();
-      const growMs = sweepMs * 0.55;  // underline reaches full width
-      const wipeMs = sweepMs * 0.45;  // then the wipe/reveal finishes
-      const total = growMs + wipeMs;
-
-      function frame(now) {
-        if (stopped) return;
-        const t = Math.min(1, (now - start) / total);
-        const eased = ease(t);
-
-        if (now - start <= growMs) {
-          // phase 1: underline grows under the still-fully-visible current word
-          const p = ease(Math.min(1, (now - start) / growMs));
-          underline.style.width = (p * 100).toFixed(2) + "%";
-        } else {
-          // phase 2: underline (now full-width) keeps acting as the wipe edge;
-          // front clips away left-to-right, back reveals along the same edge
-          underline.style.width = "100%";
-          const p = ease(Math.min(1, (now - start - growMs) / wipeMs));
-          const pct = (p * 100).toFixed(2) + "%";
-          front.style.clipPath = "inset(0 0 0 " + pct + ")";
-          back.style.clipPath = "inset(0 " + (100 - p * 100).toFixed(2) + "% 0 0)";
-        }
-
-        if (t < 1) {
-          raf = requestAnimationFrame(frame);
-        } else {
-          front.style.clipPath = "inset(0 100% 0 0)"; // old word fully wiped
-          back.style.clipPath = "inset(0 0 0 0)";       // new word fully shown
-          el.classList.add("is-settling");
-          underline.style.transition = "opacity " + settleMs + "ms cubic-bezier(0.22, 1, 0.36, 1)";
-          underline.style.opacity = "0";
-          setTimeout(() => { el.classList.remove("is-settling"); }, settleMs);
-
-          const tmp = front; front = back; back = tmp; // swap roles for next cycle
-          schedule();
-        }
+    // Build a word as individual letter spans so each can ease in on its own.
+    // Letters keep their layout slot at all times (visibility via opacity only),
+    // so nothing reflows mid-animation and the caret can measure real offsets.
+    function render(word, visibleCount) {
+      wordA.textContent = "";
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < word.length; i++) {
+        const s = document.createElement("span");
+        s.className = "hw-l";
+        s.textContent = word[i];
+        s.style.opacity = i < visibleCount ? "1" : "0";
+        frag.appendChild(s);
       }
-      raf = requestAnimationFrame(frame);
+      wordA.appendChild(frag);
     }
 
-    function schedule() {
-      timer = setTimeout(() => {
-        index = (index + 1) % words.length;
-        sweepTo(words[index]);
-      }, holdMs);
+    function letters() { return wordA.querySelectorAll(".hw-l"); }
+
+    // Park the caret just after the last visible letter.
+    function moveCaret(count) {
+      const ls = letters();
+      let x = 0;
+      if (count > 0 && ls.length) {
+        const last = ls[Math.min(count, ls.length) - 1];
+        x = last.offsetLeft + last.offsetWidth;
+      }
+      caret.style.transform = "translateX(" + x + "px)";
     }
-    schedule();
+
+    let index = 0;
+    render(words[0], words[0].length);
+    caret.style.width = "1.5px";
+    caret.style.opacity = "0";
+
+    if (reduced) return { stop() {} }; // one static word, no timers
+
+    let timers = [];
+    let stopped = false;
+    const wait = (ms) => new Promise((res) => { timers.push(setTimeout(res, ms)); });
+
+    async function cycle() {
+      while (!stopped) {
+        await wait(holdMs);
+        if (stopped) return;
+
+        const current = words[index];
+        const next = words[(index + 1) % words.length];
+
+        // caret appears at the end of the current word
+        caret.style.transition = "opacity 160ms ease, transform 90ms cubic-bezier(0.22, 1, 0.36, 1)";
+        moveCaret(current.length);
+        caret.style.opacity = "1";
+        await wait(160);
+        if (stopped) return;
+
+        // erase right-to-left
+        for (let n = current.length; n >= 0; n--) {
+          if (stopped) return;
+          const ls = letters();
+          for (let i = 0; i < ls.length; i++) ls[i].style.opacity = i < n ? "1" : "0";
+          moveCaret(n);
+          await wait(eraseMs);
+        }
+
+        // swap in the new word, all letters hidden, then write left-to-right
+        render(next, 0);
+        moveCaret(0);
+        await wait(70);
+        if (stopped) return;
+
+        const ls = letters();
+        for (let i = 0; i < ls.length; i++) {
+          if (stopped) return;
+          ls[i].style.transition = "opacity " + letterFadeMs + "ms cubic-bezier(0.22, 1, 0.36, 1)";
+          ls[i].style.opacity = "1";
+          moveCaret(i + 1);
+          await wait(letterMs);
+        }
+
+        // caret lingers a beat, then fades
+        await wait(240);
+        if (stopped) return;
+        caret.style.transition = "opacity " + caretFadeMs + "ms cubic-bezier(0.22, 1, 0.36, 1)";
+        caret.style.opacity = "0";
+
+        index = (index + 1) % words.length;
+      }
+    }
+    cycle();
 
     return {
       stop() {
         stopped = true;
-        if (timer) clearTimeout(timer);
-        if (raf) cancelAnimationFrame(raf);
+        timers.forEach(clearTimeout);
+        timers = [];
         global.removeEventListener("resize", sizeToLongestWord);
       },
     };

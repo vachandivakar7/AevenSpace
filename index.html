@@ -820,25 +820,22 @@ html{scroll-behavior:smooth}
   position: absolute; left: 0; top: 0; white-space: nowrap;
   color: var(--color-text);
 }
-.hw-word.hw-a { clip-path: inset(0 0 0 0); }
-.hw-word.hw-b { clip-path: inset(0 100% 0 0); }
+/* Each letter keeps its layout slot the whole time and only animates opacity,
+   so the word never reflows mid-write and the caret can measure real offsets. */
+.hw-l {
+  display: inline-block;
+  opacity: 0;
+  will-change: opacity;
+}
+/* The caret is the accent-colored write head; JS translates it to the active
+   letter. transform/opacity only — never layout-triggering. */
 .hw-underline {
-  position: absolute; left: 0; bottom: 0.06em; height: 2px; width: 0;
-  background: var(--color-accent); transform-origin: left center;
-  opacity: 0;
-}
-/* sweep phase: underline grows full width, then the wipe continues via the
-   two words' clip-paths (driven inline per-frame by JS, not by this class) */
-.hw.is-sweeping .hw-underline {
-  opacity: 1;
-  transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
-  width: 100%;
-}
-.hw.is-settling .hw-underline {
-  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
-  opacity: 0;
+  position: absolute; left: 0; bottom: 0.08em; top: 0.16em; width: 1.5px;
+  background: var(--color-accent);
+  opacity: 0; will-change: transform, opacity;
 }
 @media (prefers-reduced-motion: reduce) {
+  .hw-l { opacity: 1 !important; transition: none !important; }
   .hw-word.hw-b { display: none; }
   .hw-underline { display: none; }
 }
@@ -977,7 +974,7 @@ html{scroll-behavior:smooth}
   sheet.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){open(false);});});
 })();
 </script>
-<script src="/assets/hero-word.js?v=20260729w4" defer></script>
+<script src="/assets/hero-word.js?v=20260730w5" defer></script>
 <script src="/assets/hero-sim.js?v=20260729h2" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
