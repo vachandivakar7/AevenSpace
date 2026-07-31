@@ -3,7 +3,7 @@
    Split-panel: form on the left, dark testimonial panel on the
    right. Cream ground, terracotta as the only action colour,
    sage as the accent. Caprasimo display over Figtree body.
-   Overrides site.css tokens locally so the warm/Kalam base
+   Layers on top of the shared assets/css/aeven.css base so the warm
    doesn't leak through.
    ============================================================ */
 
@@ -93,7 +93,7 @@ body {
     font-family: var(--font-heading); font-weight: 400;
     font-size: 44px; line-height: 1.04; letter-spacing: -0.03em;
     margin: 0 0 10px;
-    color: var(--color-text); /* beat site.css's dark-navy h1 */
+    color: var(--color-text);
 }
 .auth-body .sub {
     font: 400 16px/1.6 var(--font-body);
