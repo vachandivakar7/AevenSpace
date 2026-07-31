@@ -1,0 +1,14 @@
+---
+permalink: /assets/sprite.svg
+eleventyExcludeFromCollections: true
+---
+{#- One cached SVG per site instead of 83 inline copies of 13 shapes. Each icon
+    is authored as its own file in src/icons/ and wrapped in a <symbol> here.
+    Pages reference a symbol with <use href="/assets/sprite.svg#name"> and set
+    size, stroke and colour on the wrapping <svg> — those properties inherit
+    into the referenced content, so one shape serves every size and weight. -#}
+<svg xmlns="http://www.w3.org/2000/svg">
+{%- for icon in icons %}
+  <symbol id="{{ icon.name }}" viewBox="0 0 24 24">{{ icon.body | safe }}</symbol>
+{%- endfor %}
+</svg>

@@ -1,0 +1,26 @@
+@layer components {
+
+/* ===========================================================================
+   Icon — a <use> reference into /assets/sprite.svg
+   ===========================================================================
+   The wrapper carries size and stroke; both inherit into the referenced symbol,
+   so one shape in the sprite serves every size and weight on the site. These
+   defaults were previously repeated as seven attributes on all 82 icons.
+   Override weight with .icon--thin / --bold / --heavy, or set --icon-stroke. */
+.icon {
+  width: var(--icon-size, 1em);
+  height: var(--icon-size, 1em);
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 2.4);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon--thin  { --icon-stroke: 2.2; }
+.icon--bold  { --icon-stroke: 2.6; }
+.icon--heavy { --icon-stroke: 3; }
+.icon--max   { --icon-stroke: 3.5; }
+
+}
