@@ -260,8 +260,7 @@
       '<div class="hs-ci-resp">' +
         '<span class="hs-ci-kicker">Aeven adjusted your day</span>' +
         '<p class="hs-ci-line">Lighter load today — I moved the Gatsby essay to Friday and kept your evening free.</p>' +
-      '</div>' +
-      '<p class="hs-ci-note">Private, always. Never shared with your school.</p>';
+      '</div>';
     return s;
   }
 
