@@ -22,7 +22,7 @@ import {
 import { join, dirname, basename, extname, relative } from "node:path";
 
 const OUT = "_site";
-const HASHABLE = new Set([".css", ".js", ".woff2", ".svg"]);
+const HASHABLE = new Set([".css", ".js", ".woff2", ".svg", ".png", ".jpg", ".jpeg", ".webp"]);
 const KEEP_STABLE = [
   /^\/assets\/brand\//,      // linked externally, and by the manifest
   /^\/site\.webmanifest$/,
