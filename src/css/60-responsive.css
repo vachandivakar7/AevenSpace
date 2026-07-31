@@ -16,7 +16,6 @@
   #top { padding: 28px 18px 0 !important; }
   #top h1 { font-size: 40px !important; line-height: 1.05 !important; max-width: none !important; }
   #top p { font-size: 17px !important; }
-  #top .hero-orb { display: none; }
   #hero-sim { display: none; } /* desktop cursor-driven demo — not touch-friendly at this width */
 
   /* stat strip: 4-up to 2x2 */

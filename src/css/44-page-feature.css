@@ -8,7 +8,6 @@
    =========================================================================== */
 .fpage {max-width: 1080px; margin: 0 auto; padding: 0 32px;}
 .fhero {position: relative; padding: 92px 0 60px; overflow: hidden;}
-.fhero .orb {position: absolute; border-radius: 999px; z-index: 0;}
 .fhero-in {position: relative; z-index: 1; max-width: 720px;}
 .fkicker {display: inline-flex; align-items: center; gap: 9px; background: var(--color-surface); border-radius: 999px; padding: 7px 14px; font: 600 12px/1 var(--font-body); color: var(--text-secondary); margin-bottom: 24px;}
 .fkicker .ico {width: 18px; height: 18px; border-radius: 999px; display: grid; place-items: center;}
