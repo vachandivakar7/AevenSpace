@@ -25,6 +25,7 @@
 .pg-item { padding:30px 0 32px; border-top:1px solid var(--rule); }
 .pg-grid:not(.two) .pg-item:nth-last-child(-n+3) { border-bottom:1px solid var(--rule); }
 .pg-grid.two .pg-item:nth-last-child(-n+2) { border-bottom:1px solid var(--rule); }
+.pg-item { position: relative; }
 .pg-item h3 { font:400 24px/1.15 var(--font-heading); font-weight:var(--font-heading-weight); margin:0 0 10px; }
 .pg-item p { font:400 15px/1.6 var(--font-body); color:var(--text-secondary); margin:0; }
 

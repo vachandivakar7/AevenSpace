@@ -1,7 +1,6 @@
 ---
 layout: "layouts/base.njk"
 mainClass: "pg-wrap"
-pageScripts: ["reveal"]
 title: "Impact · AevenSpace"
 ogTitle: "Impact"
 description: "What AevenSpace is trying to change for students, and the difference it makes to the people using it."
@@ -15,10 +14,10 @@ description: "What AevenSpace is trying to change for students, and the differen
 {#- UNVERIFIED: these three figures were carried over from the previous impact
     page. They are outcome and user-count claims and nothing in the codebase
     substantiates them. They need a real source before launch, or removing. -#}
-<div class="im-stats reveal">
-  <div class="im-stat"><b>7 hrs</b><span>saved every week on planning, on average</span></div>
-  <div class="im-stat"><b>38%</b><span>lower self-reported study stress after 30 days</span></div>
-  <div class="im-stat"><b>12k</b><span>students already studying with AevenSpace</span></div>
+<div class="im-stats reveal" data-stagger="90">
+  <div class="im-stat reveal"><b>7 hrs</b><span>saved every week on planning, on average</span></div>
+  <div class="im-stat reveal"><b>38%</b><span>lower self-reported study stress after 30 days</span></div>
+  <div class="im-stat reveal"><b>12k</b><span>students already studying with AevenSpace</span></div>
 </div>
 
 <section class="pg-sec reveal">
@@ -31,16 +30,16 @@ description: "What AevenSpace is trying to change for students, and the differen
 <section class="pg-sec reveal">
   <span class="pg-eyebrow">Where it lands</span>
   <h2 class="pg-sec-h">Real change, three ways</h2>
-  <div class="pg-grid">
-    <div class="pg-item">
+  <div class="pg-grid" data-stagger="80">
+    <div class="pg-item reveal">
       <h3>Time back</h3>
       <p>Planning that took an evening now takes a tap, so your hours go to the work — or to rest.</p>
     </div>
-    <div class="pg-item">
+    <div class="pg-item reveal">
       <h3>Steadier weeks</h3>
       <p>Well-being check-ins catch overload early and reshape the plan before it snowballs.</p>
     </div>
-    <div class="pg-item">
+    <div class="pg-item reveal">
       <h3>Follow-through</h3>
       <p>Small, ordered steps mean assignments actually get finished, not just started.</p>
     </div>

@@ -1,4 +1,4 @@
-/* Landing hero: pointer-driven parallax on the decorative orbs.
+/* Landing hero: mounts the rotating word in the headline.
    Was inlined at the foot of index.html. */
 document.addEventListener("DOMContentLoaded", function () {
   if (!window.HeroWord) return;

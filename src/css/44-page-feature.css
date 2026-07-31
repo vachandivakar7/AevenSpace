@@ -28,9 +28,9 @@
 .fsec-head h2 {font-size: 44px; line-height: 1.04; margin: 16px 0 14px;}
 .fsec-head p {font: 400 18px/1.6 var(--font-body); color: var(--text-secondary); margin: 0;}
 .fgrid {display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;}
-.fcard {background: var(--color-bg); border: 1px solid var(--rule-soft); border-radius: 22px; padding: 26px 24px; transition: transform .2s, box-shadow .2s;}
+.fcard {background: var(--color-bg); border: 1px solid var(--rule-soft); border-radius: 22px; padding: 26px 24px; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);}
 .fsec.alt .fcard {background: var(--color-neutral-100);}
-.fcard:hover {transform: translateY(-3px); box-shadow: var(--shadow-md);}
+.fcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
 .fcard .ico {width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 16px;}
 .fcard h3 {font: 600 18px/1.25 var(--font-body); margin: 0 0 8px; font-family: var(--font-body); letter-spacing: 0;}
 .fcard p {font: 400 14px/1.55 var(--font-body); color: rgba(32,30,29,.66); margin: 0;}
