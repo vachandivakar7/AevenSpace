@@ -1,0 +1,89 @@
+@layer tokens {
+
+:root {
+  --color-bg: #f5ead8;
+  --color-surface: #ebddc5;
+  --color-text: #201e1d;
+  --color-accent: #c67139;
+  --color-accent-2: #7a8a5e;
+  --color-divider: color-mix(in srgb, #201e1d 16%, transparent);
+
+  --color-neutral-100: #f9f4ed;
+  --color-neutral-200: #eee7db;
+  --color-neutral-300: #dcd3c4;
+  --color-neutral-400: #c0b6a5;
+  --color-neutral-500: #a19786;
+  --color-neutral-600: #82796a;
+  --color-neutral-700: #645c50;
+  --color-neutral-800: #474238;
+  --color-neutral-900: #2e2b25;
+
+  --color-accent-100: #fff2eb;
+  --color-accent-200: #ffe1d0;
+  --color-accent-300: #ffc6a5;
+  --color-accent-400: #f6a06b;
+  --color-accent-500: #d67f48;
+  --color-accent-600: #b2622d;
+  --color-accent-700: #8c491a;
+  --color-accent-800: #643312;
+  --color-accent-900: #402310;
+
+  /* Call-to-action surfaces. The cream label on --color-accent measures
+     3.03:1, below the 4.5:1 WCAG AA minimum, so filled buttons use a
+     slightly deeper tone of the same terracotta: 4.68:1 at rest, 5.72:1 on
+     hover. --color-accent itself is unchanged, so every decorative use of
+     it across the site keeps exactly the colour it has today. */
+  --color-accent-cta: #9c5626;
+  --color-accent-cta-hover: #8c491a;
+  --color-accent-cta-active: #7c4017;
+
+  /* ── Semantic surface + text tokens ──────────────────────────────────────
+     The palette above is the raw material; these are the roles. Before this
+     existed the codebase carried six different alphas for what are really two
+     text roles and two rule weights — .65/.68/.70/.72/.74/.75 for muted copy,
+     .08/.09/.10/.12/.13/.14 for dividers. Each token's alpha is the value that
+     was already dominant, and each text token is at or above the 4.5:1 WCAG AA
+     floor on both --color-bg and --color-surface. Reach for these rather than
+     inventing another rgba(). */
+  --text: var(--color-text);                    /* headings, body copy */
+  --text-secondary: rgba(32,30,29,.72);         /* supporting paragraphs — 5.64:1 */
+  --text-tertiary: rgba(32,30,29,.65);          /* captions, meta, labels — 4.58:1 */
+  --rule: rgba(32,30,29,.14);                   /* section dividers */
+  --rule-soft: rgba(32,30,29,.1);               /* internal gridlines */
+
+  --text-on-dark: rgba(240,230,213,.78);        /* footer links — 7.57:1 */
+  --text-on-dark-dim: rgba(240,230,213,.55);    /* footer legalese — 4.56:1 */
+  --rule-on-dark: rgba(240,230,213,.14);
+  --fill-on-dark: rgba(240,230,213,.1);
+
+  --color-accent-2-100: #f0fae1;
+  --color-accent-2-200: #e1eecc;
+  --color-accent-2-300: #ccdbb2;
+  --color-accent-2-400: #aebf92;
+  --color-accent-2-500: #8fa073;
+  --color-accent-2-600: #728157;
+  --color-accent-2-700: #56633f;
+  --color-accent-2-800: #3d472b;
+  --color-accent-2-900: #272e1b;
+
+  --font-heading: "Caprasimo", system-ui, sans-serif;
+  --font-heading-weight: 400;
+  --font-body: "Figtree", system-ui, sans-serif;
+
+  --space-1: 4.4px;
+  --space-2: 8.8px;
+  --space-3: 13.2px;
+  --space-4: 17.6px;
+  --space-6: 26.4px;
+  --space-8: 35.2px;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 28px;
+
+  --shadow-sm: 0 1px 2px color-mix(in srgb, #2e2b25 14%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, #2e2b25 16%, transparent);
+  --shadow-lg: 0 12px 32px color-mix(in srgb, #2e2b25 22%, transparent);
+}
+
+}

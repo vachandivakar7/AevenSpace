@@ -1,0 +1,32 @@
+@layer components {
+
+/* ===========================================================================
+   Contact form (.cf-*) — mailto composer, no backend
+   =========================================================================== */
+.cf-grid { display: grid; grid-template-columns: 340px 1fr; gap: 70px; align-items: start; }
+.cf-form { display: flex; flex-direction: column; gap: 18px; }
+.cf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.cf-field { display: flex; flex-direction: column; gap: 7px; }
+.cf-field label { font: 600 13px/1 var(--font-body); color: var(--text-secondary); }
+.cf-field input, .cf-field select, .cf-field textarea {
+  font: 400 15px/1.5 var(--font-body); color: var(--color-text);
+  background: var(--color-bg); border: 1px solid rgba(32,30,29,.16);
+  border-radius: 14px; padding: 12px 14px; width: 100%;
+}
+.cf-field textarea { min-height: 150px; resize: vertical; }
+.cf-field input:focus-visible, .cf-field select:focus-visible, .cf-field textarea:focus-visible {
+  outline: 2px solid var(--color-accent); outline-offset: 1px; border-color: transparent;
+}
+.cf-note { font: 400 13px/1.5 var(--font-body); color:var(--text-tertiary); margin: 0; }
+.cf-status { font: 600 14px/1.5 var(--font-body); color: var(--color-accent-2-700); margin: 0; display: none; }
+.cf-status.show { display: block; }
+.cf-detail { padding: 18px 0; border-top: 1px solid var(--rule); }
+.cf-detail:last-child { border-bottom: 1px solid var(--rule); }
+.cf-detail dt { font: 600 11px/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color:var(--text-tertiary); margin-bottom: 8px; }
+.cf-detail dd { font: 400 16px/1.5 var(--font-body); margin: 0; }
+@media (max-width: 900px) {
+  .cf-grid { grid-template-columns: 1fr; gap: 32px; }
+  .cf-row { grid-template-columns: 1fr; }
+}
+
+}

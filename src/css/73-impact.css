@@ -1,0 +1,18 @@
+@layer components {
+
+/* ===========================================================================
+   Impact metrics (.im-*)
+   =========================================================================== */
+.im-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-bottom: 70px; }
+.im-stat { padding: 34px 34px 34px 0; }
+.im-stat + .im-stat { border-left: 1px solid var(--rule-soft); padding-left: 34px; }
+.im-stat b { display: block; font: 400 54px/1 var(--font-heading); font-weight: var(--font-heading-weight); letter-spacing: -.03em; margin-bottom: 10px; }
+.im-stat span { font: 400 15px/1.55 var(--font-body); color: var(--text-tertiary); }
+@media (max-width: 900px) {
+  .im-stats { grid-template-columns: 1fr; margin-bottom: 48px; }
+  .im-stat { padding: 26px 0; }
+  .im-stat + .im-stat { border-left: none; border-top: 1px solid var(--rule-soft); padding-left: 0; }
+  .im-stat b { font-size: 40px; }
+}
+
+}

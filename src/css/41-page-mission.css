@@ -1,0 +1,66 @@
+@layer components {
+
+/* ===========================================================================
+   Mission page (.ms-*)
+   =========================================================================== */
+.ms-wrap { max-width:1240px; margin:0 auto; padding:64px 32px 90px; }
+
+.ms-hero { max-width:840px; margin-bottom:60px; }
+.ms-eyebrow { font:600 11px/1 var(--font-body); letter-spacing:.14em; text-transform:uppercase; color:var(--color-accent-700); }
+.ms-hero h1 { font:400 66px/1.02 var(--font-heading); letter-spacing:-.035em; margin:18px 0 22px; max-width:16ch; text-wrap:pretty; }
+.ms-hero p { font:400 20px/1.6 var(--font-body); color:var(--text-secondary); margin:0; max-width:54ch; }
+
+.ms-card { background:var(--color-surface); border-radius:32px; padding:46px 46px 42px; margin-bottom:76px; position:relative; overflow:hidden; }
+.ms-orb { position:absolute; right:-70px; top:-70px; width:260px; height:260px; border-radius:999px; background:var(--color-accent-2-100); opacity:.6; }
+.ms-card-in { position:relative; z-index:1; }
+.ms-card p { font:400 19px/1.65 var(--font-body); color:var(--text-secondary); margin:0 0 18px; max-width:58ch; }
+.ms-card p.ms-emph { font:600 20px/1.6 var(--font-body); color:var(--color-text); margin:0; max-width:50ch; }
+
+.ms-sec { margin-bottom:76px; }
+.ms-sec-h { font:400 46px/1.03 var(--font-heading); letter-spacing:-.03em; margin:16px 0 14px; max-width:16ch; }
+.ms-sec-p { font:400 18px/1.6 var(--font-body); color:var(--text-secondary); margin:0 0 44px; max-width:52ch; }
+
+.ms-principles { display:grid; grid-template-columns:repeat(3,1fr); gap:0 40px; }
+.ms-principle { padding:30px 0 32px; border-top:1px solid var(--rule); }
+.ms-principle:nth-last-child(-n+3) { border-bottom:1px solid var(--rule); }
+.ms-principle .ms-ico { width:34px; height:34px; border-radius:11px; display:grid; place-items:center; background:var(--color-accent-100); color:var(--color-accent-700); margin-bottom:14px; }
+.ms-principle .ms-ico.alt { background:var(--color-accent-2-100); color:var(--color-accent-2-700); }
+.ms-principle h3 { font:400 24px/1.15 var(--font-heading); font-weight:var(--font-heading-weight); margin:0 0 10px; }
+.ms-principle p { font:400 15px/1.6 var(--font-body); color:var(--text-secondary); margin:0; }
+
+.ms-promise { background:var(--color-neutral-900); color:#f0e6d5; border-radius:32px; padding:52px 46px; margin-bottom:76px; }
+.ms-promise .ms-eyebrow { color:var(--color-accent-300); }
+.ms-promise h2 { font:400 44px/1.05 var(--font-heading); letter-spacing:-.03em; margin:16px 0 30px; max-width:18ch; color:#f5ead8; }
+.ms-promise-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0; border-top:1px solid rgba(240,230,213,.2); }
+.ms-promise-grid > div { padding:28px 34px 4px 0; }
+.ms-promise-grid > div + div { border-left:1px solid var(--rule-on-dark); padding-left:34px; }
+.ms-promise-grid h3 { font:400 22px/1.2 var(--font-heading); font-weight:var(--font-heading-weight); margin:0 0 10px; color:#f5ead8; }
+.ms-promise-grid p { font:400 15px/1.6 var(--font-body); color:rgba(240,230,213,.72); margin:0; }
+
+.ms-end { padding:10px 0 10px; }
+.ms-end h2 { font:400 56px/1.02 var(--font-heading); letter-spacing:-.035em; margin:0 0 18px; max-width:14ch; }
+.ms-end p { font:400 19px/1.6 var(--font-body); color:var(--text-secondary); margin:0 0 30px; max-width:46ch; }
+.ms-end .ms-note { font:400 14px/1.5 var(--font-body); color:var(--text-tertiary); margin:16px 0 0; }
+
+@media (max-width: 900px) {
+  .ms-wrap { padding:40px 18px 60px; }
+  .ms-hero { margin-bottom:40px; }
+  .ms-hero h1 { font-size:40px; }
+  .ms-hero p { font-size:17px; }
+  .ms-card { padding:30px 22px 28px; border-radius:26px; margin-bottom:52px; }
+  .ms-card p { font-size:17px; }
+  .ms-card p.ms-emph { font-size:18px; }
+  .ms-orb { display:none; }
+  .ms-sec { margin-bottom:52px; }
+  .ms-sec-h { font-size:32px; }
+  .ms-principles { grid-template-columns:1fr; gap:0; }
+  .ms-principle:nth-last-child(-n+3) { border-bottom:none; }
+  .ms-principle:last-child { border-bottom:1px solid var(--rule); }
+  .ms-promise { padding:32px 22px; border-radius:26px; margin-bottom:52px; }
+  .ms-promise h2 { font-size:32px; }
+  .ms-promise-grid { grid-template-columns:1fr; }
+  .ms-promise-grid > div + div { border-left:none; border-top:1px solid var(--rule-on-dark); padding-left:0; padding-top:24px; }
+  .ms-end h2 { font-size:36px; }
+}
+
+}

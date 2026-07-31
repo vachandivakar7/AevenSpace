@@ -1,0 +1,31 @@
+---
+permalink: /assets/css/aeven.css
+eleventyExcludeFromCollections: true
+---
+{#- The stylesheet is authored as layer files in src/css/ and concatenated here,
+    so the browser still gets a single cached request. Files are read raw rather
+    than {% include %}d, because Nunjucks would otherwise try to parse the CSS
+    as a template.
+
+    Layer order is declared once, below, and is what actually governs
+    precedence — source order no longer does. Anything unlayered (only the
+    @font-face rules) still outranks every layer, which is why they sit first
+    and alone. -#}
+/* AevenSpace stylesheet — generated from src/css/. Do not edit directly. */
+@layer tokens, base, components, utilities;
+
+{{ "src/css/00-fonts.css" | readFile | safe }}
+{{ "src/css/10-tokens.css" | readFile | safe }}
+{{ "src/css/20-base.css" | readFile | safe }}
+{{ "src/css/30-primitives.css" | readFile | safe }}
+{{ "src/css/40-page-standard.css" | readFile | safe }}
+{{ "src/css/41-page-mission.css" | readFile | safe }}
+{{ "src/css/42-page-pricing.css" | readFile | safe }}
+{{ "src/css/43-page-workspace.css" | readFile | safe }}
+{{ "src/css/44-page-feature.css" | readFile | safe }}
+{{ "src/css/50-nav.css" | readFile | safe }}
+{{ "src/css/60-responsive.css" | readFile | safe }}
+{{ "src/css/70-skip-link.css" | readFile | safe }}
+{{ "src/css/71-reveal.css" | readFile | safe }}
+{{ "src/css/72-contact-form.css" | readFile | safe }}
+{{ "src/css/73-impact.css" | readFile | safe }}

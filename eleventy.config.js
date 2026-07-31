@@ -3,6 +3,8 @@
    served before the build step exists is reproduced exactly: root pages stay at
    the root, directory pages keep their directory, and Vercel's cleanUrls turns
    `about/index.html` into `/about` as it always did. */
+const fs = require("node:fs");
+
 module.exports = function (eleventyConfig) {
   // Static directories that are not templated. The product (app/), the admin
   // console and the auth screens keep their own markup and are copied verbatim.
@@ -11,7 +13,13 @@ module.exports = function (eleventyConfig) {
   });
   eleventyConfig.addPassthroughCopy({ "robots.txt": "robots.txt" });
 
-  eleventyConfig.addWatchTarget("./assets/css/");
+  eleventyConfig.addWatchTarget("./src/css/");
+
+  // Reads a file verbatim. Used to assemble the stylesheet from src/css/ without
+  // Nunjucks trying to interpret the CSS as template syntax.
+  eleventyConfig.addFilter("readFile", function (p) {
+    return fs.readFileSync(p, "utf8");
+  });
 
   // Eleventy's page.url carries a trailing slash ("/mission/"). The site's
   // canonical URLs and sitemap have always used the bare form ("/mission"),

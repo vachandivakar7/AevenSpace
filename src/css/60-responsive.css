@@ -1,0 +1,110 @@
+@layer components {
+
+@media (max-width: 780px) {
+  body { font-size: 15px; }
+  h1 { font-size: 34px !important; }
+  h2 { font-size: 30px !important; }
+
+  /* nav: hide the desktop link row + dropdown, show the burger */
+  header > div { padding: 12px 18px !important; gap: 12px !important; }
+  .site-nav, header .nav-dd { display: none !important; }
+  header > div > a[href="#top"] span:last-child { font-size: 17px !important; }
+  .nav-signin-link { display: none !important; }
+  .nav-burger { display: flex !important; }
+
+  /* hero */
+  #top { padding: 28px 18px 0 !important; }
+  #top h1 { font-size: 40px !important; line-height: 1.05 !important; max-width: none !important; }
+  #top p { font-size: 17px !important; }
+  #top .hero-orb { display: none; }
+  #hero-sim { display: none; } /* desktop cursor-driven demo — not touch-friendly at this width */
+
+  /* stat strip: 4-up to 2x2 */
+  section > div[style*="border-top:1px solid var(--rule)"][style*="border-bottom:1px solid var(--rule)"] {
+    flex-wrap: wrap !important;
+  }
+  section > div[style*="border-top:1px solid var(--rule)"][style*="border-bottom:1px solid var(--rule)"] > div {
+    flex: 1 1 50% !important; border-left: none !important; padding: 20px 14px !important;
+  }
+
+  /* every two-column / three-column grid section becomes one column */
+  section [style*="grid-template-columns:1fr 1fr"],
+  section [style*="grid-template-columns:340px 1fr"],
+  section [style*="grid-template-columns:repeat(3,1fr)"],
+  footer [style*="grid-template-columns:1.6fr 1fr 1fr 1fr 1fr"] {
+    grid-template-columns: 1fr !important; gap: 32px !important;
+  }
+  section [style*="grid-template-columns:repeat(3,1fr)"] > div[style*="border-left:1px solid"] { border-left: none !important; border-top: 1px solid var(--rule-soft) !important; padding-left: 0 !important; padding-right: 0 !important; }
+
+  /* "nine tabs" scattered sticky-note collage: flatten to a simple stack */
+  section div[style*="height:440px"] { height: auto !important; display: flex !important; flex-direction: column !important; gap: 10px !important; padding-bottom: 4px !important; }
+  /* Flattened to a plain stack on phones — kill the jiggle too, or the
+     animation keeps re-applying a rotation over the static layout. */
+  section div[style*="height:440px"] span[style*="position:absolute"] { position: static !important; transform: none !important; animation: none !important; display: inline-block; }
+  section div[style*="height:440px"] > div[style*="position:absolute"] { position: static !important; margin-top: 14px; }
+
+  /* product tabs showcase: stack the tab list above the preview, drop fixed height */
+  #product > div[style*="align-items:flex-end"] { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
+  #product > div[style*="align-items:flex-end"] p { margin-left: 0 !important; }
+  #product > div[style*="display:flex;gap:26px"] { flex-direction: column !important; }
+  #product > div[style*="display:flex;gap:26px"] > div:first-child { width: 100% !important; }
+  #product > div[style*="display:flex;gap:26px"] > div:first-child > div { flex-direction: row !important; overflow-x: auto !important; border-left: none !important; gap: 4px; -webkit-overflow-scrolling: touch; }
+  #product > div[style*="display:flex;gap:26px"] > div:first-child button { white-space: nowrap; padding: 10px 14px !important; }
+  #product > div[style*="display:flex;gap:26px"] > div:first-child span[style*="position:absolute"] { display: none; }
+  #product [style*="flex:1;min-width:0;background:var(--color-surface);border-radius:28px"] { width: 100%; box-sizing: border-box; overflow-x: hidden; }
+  #product [style*="min-height:640px"] { min-height: 0 !important; }
+  #product [style*="grid-template-columns:1.35fr .85fr"] { grid-template-columns: 1fr !important; }
+  #product [style*="padding:34px 40px"],
+  #product [style*="padding:32px 40px"],
+  #product [style*="padding:30px 40px"],
+  #product [style*="padding:30px 40px;display:flex;flex-direction:column;height:100%"] { padding: 22px 18px !important; }
+  /* Today tab: day-spine + study-hours card, side by side at 40px gap → stack */
+  #product [style*="display:flex;gap:40px;margin-top:28px"] { flex-direction: column !important; gap: 20px !important; }
+  #product [style*="display:flex;gap:40px;margin-top:28px"] > div:first-child { padding-left: 44px !important; }
+  #product [style*="width:250px;flex:none"] { width: 100% !important; }
+  /* Courses tab preview: reuse the general 2-col rule, plus its own gap:40px grid */
+  #product [style*="padding:26px 40px;display:grid;grid-template-columns:1.35fr .85fr"] { padding: 22px 18px !important; }
+  /* course cover header (title left, exam countdown right) wraps */
+  #product [style*="height:130px"] { height: auto !important; flex-wrap: wrap !important; gap: 10px !important; padding: 18px !important; }
+  #product [style*="height:130px"] > div[style*="margin-left:auto"] { margin-left: 0 !important; text-align: left !important; }
+  /* catalog grid inside product preview: repeat(3,1fr) already → 2 cols above */
+  /* calendar week preview inside product: the 7-day strip + hour-line background
+     can't compress to a phone width — let it scroll horizontally in its own box
+     instead of blowing out the card. */
+  #product [style*="grid-template-columns:repeat(7,1fr)"] {
+    display: flex !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch;
+    padding-bottom: 320px !important; /* the absolutely-positioned event chips need room below the header row */
+  }
+  #product [style*="grid-template-columns:repeat(7,1fr)"] > * { flex: 1 0 96px; }
+  #product [style*="display:flex;align-items:flex-end;margin-bottom:20px"] { flex-wrap: wrap !important; gap: 10px !important; }
+  /* lesson viewer: side rail + reading pane */
+  #product [style*="width:190px;flex:none"] { width: 100% !important; flex-direction: row !important; overflow-x: auto !important; padding: 14px 10px !important; }
+  #product [style*="flex:1;min-width:0;padding:30px 44px"] { padding: 20px 18px !important; }
+  /* Aeven chat tab: quiz answers + composer already stack fine; just tighten padding */
+  #product [style*="padding:30px 40px;display:flex;flex-direction:column;height:100%"] > div[style*="align-self:flex-end;max-width:66%"] { max-width: 84% !important; }
+
+  /* catalog course grid inside the product preview */
+  #product [style*="grid-template-columns:repeat(3,1fr)"] { grid-template-columns: repeat(2,1fr) !important; }
+
+  /* week calendar preview inside the product tab */
+  #product [style*="grid-template-columns:repeat(7,1fr)"] { overflow-x: auto; display: flex !important; }
+  #product [style*="grid-template-columns:repeat(7,1fr)"] > * { flex: 1 0 92px; }
+
+  /* the lesson viewer tab: side rail stacks above content */
+  #product div[style*="display:flex;height:100%"] { flex-direction: column !important; }
+  #product div[style*="width:190px"] { width: 100% !important; flex-direction: row !important; overflow-x: auto !important; gap: 6px !important; }
+
+  /* pricing cards + testimonials + FAQ already covered by the repeat(3,1fr) rule above */
+  #pricing > div:first-child { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
+  #pricing p[style*="margin-left:auto"] { margin-left: 0 !important; }
+
+  /* final CTA heading */
+  #start h2 { font-size: 42px !important; }
+  #start span[style*="border-radius:999px"][style*="background:var(--color-accent-100)"] { display: none; }
+
+  /* footer: single column, logo block first */
+  footer [style*="grid-template-columns:1.6fr 1fr 1fr 1fr 1fr"] { gap: 34px !important; }
+  footer [style*="margin-left:auto"] { margin-left: 0 !important; }
+}
+
+}

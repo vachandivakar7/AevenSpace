@@ -1,0 +1,86 @@
+@layer components {
+
+/* ===========================================================================
+   Feature page content (.fhero, .fsec, .fgrid ...) — component rules only.
+   The base/reset and .btn rules that shipped in feature.css are dropped: they
+   duplicated the base layer above and overrode it, which changed header height.
+   The .fh-* header and .ff-* footer rules are gone with the shared partials.
+   =========================================================================== */
+.fpage {max-width: 1080px; margin: 0 auto; padding: 0 32px;}
+.fhero {position: relative; padding: 92px 0 60px; overflow: hidden;}
+.fhero .orb {position: absolute; border-radius: 999px; z-index: 0;}
+.fhero-in {position: relative; z-index: 1; max-width: 720px;}
+.fkicker {display: inline-flex; align-items: center; gap: 9px; background: var(--color-surface); border-radius: 999px; padding: 7px 14px; font: 600 12px/1 var(--font-body); color: var(--text-secondary); margin-bottom: 24px;}
+.fkicker .ico {width: 18px; height: 18px; border-radius: 999px; display: grid; place-items: center;}
+.fhero h1 {font-size: 64px; line-height: .98; letter-spacing: -.035em; margin: 0 0 22px; text-wrap: pretty;}
+.fhero .lede {font: 400 20px/1.55 var(--font-body); color: var(--text-secondary); margin: 0 0 30px; max-width: 56ch;}
+.fhero .cta {display: flex; align-items: center; gap: 14px; flex-wrap: wrap;}
+.fstats {display: flex; gap: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 8px 0 0;}
+.fstat {flex: 1; padding: 26px 30px; border-left: 1px solid var(--rule-soft);}
+.fstat:first-child {padding-left: 0; border-left: 0;}
+.fstat:last-child {padding-right: 0;}
+.fstat b {display: block; font: 400 34px/1 var(--font-heading); margin-bottom: 6px;}
+.fstat span {font: 400 13px/1.45 var(--font-body); color:var(--text-tertiary);}
+.fsec {padding: 72px 0;}
+.fsec.alt {background: var(--color-surface);}
+.fsec-head {max-width: 620px; margin-bottom: 40px;}
+.feyebrow {font: 600 11px/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--color-accent-700);}
+.fsec-head h2 {font-size: 44px; line-height: 1.04; margin: 16px 0 14px;}
+.fsec-head p {font: 400 18px/1.6 var(--font-body); color: var(--text-secondary); margin: 0;}
+.fgrid {display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;}
+.fcard {background: var(--color-bg); border: 1px solid var(--rule-soft); border-radius: 22px; padding: 26px 24px; transition: transform .2s, box-shadow .2s;}
+.fsec.alt .fcard {background: var(--color-neutral-100);}
+.fcard:hover {transform: translateY(-3px); box-shadow: var(--shadow-md);}
+.fcard .ico {width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 16px;}
+.fcard h3 {font: 600 18px/1.25 var(--font-body); margin: 0 0 8px; font-family: var(--font-body); letter-spacing: 0;}
+.fcard p {font: 400 14px/1.55 var(--font-body); color: rgba(32,30,29,.66); margin: 0;}
+.frow {display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;}
+.frow.rev .fcol-media {order: -1;}
+.fcol h2 {font-size: 40px; line-height: 1.05; margin: 0 0 18px;}
+.fcol p {font: 400 17px/1.6 var(--font-body); color: var(--text-secondary); margin: 0 0 14px; max-width: 46ch;}
+.fbullets {list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-direction: column; gap: 12px;}
+.fbullets li {display: flex; gap: 11px; align-items: flex-start; font: 400 15px/1.5 var(--font-body);}
+.fbullets .chk {width: 22px; height: 22px; flex: none; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-700); display: grid; place-items: center;}
+.fmedia {background: var(--color-surface); border-radius: 24px; padding: 26px; box-shadow: var(--shadow-md); min-height: 300px;}
+.fsec.alt .fmedia {background: var(--color-bg);}
+.fmock-row {display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--color-bg); border-radius: 16px; margin-bottom: 10px; box-shadow: var(--shadow-sm);}
+.fsec.alt .fmock-row {background: var(--color-surface);}
+.fmock-row .dot {width: 22px; height: 22px; border-radius: 999px; flex: none; border: 2px solid var(--color-accent);}
+.fmock-row .dot.done {background: var(--color-accent); border-color: var(--color-accent);}
+.fmock-row .b {flex: 1; min-width: 0;}
+.fmock-row .b p {margin: 0;}
+.fmock-row .b .t {font: 600 14px/1.3 var(--font-body);}
+.fmock-row .b .m {font: 400 12px/1.3 var(--font-body); color:var(--text-tertiary);}
+.fmock-row .tag {font: 600 11px/1.6 var(--font-body); border-radius: 999px; padding: 3px 10px; background: var(--color-accent-2-100); color: var(--color-accent-2-900); flex: none;}
+.fmock-ai {background: var(--color-accent-2-100); border-radius: 18px; padding: 16px 18px; display: flex; gap: 12px; align-items: flex-start;}
+.fmock-ai .orb {width: 26px; height: 26px; border-radius: 999px; background: var(--color-accent-2-600); display: grid; place-items: center; color: #f5ead8; flex: none;}
+.fmock-ai p {margin: 0; font: 400 14px/1.55 var(--font-body); color: rgba(32,30,29,.78);}
+.fcta {padding: 80px 0; text-align: center;}
+.fcta h2 {font-size: 48px; line-height: 1.02; margin: 0 0 16px;}
+.fcta p {font: 400 18px/1.6 var(--font-body); color: var(--text-secondary); margin: 0 auto 28px; max-width: 46ch;}
+.frelated {padding: 60px 0 20px;}
+.frelated h3 {font-size: 26px; margin: 0 0 22px;}
+.frel-grid {display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;}
+.frel {display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--color-surface); border-radius: 16px; color: var(--color-text); transition: transform .18s, box-shadow .18s;}
+.frel:hover {transform: translateY(-2px); box-shadow: var(--shadow-sm);}
+.frel .ico {width: 34px; height: 34px; border-radius: 11px; flex: none; display: grid; place-items: center;}
+.frel b {font: 600 14px/1.2 var(--font-body);}
+@media (max-width: 820px) {
+.fhero h1 {font-size: 44px;}
+.fhero {padding: 60px 0 40px;}
+.fgrid, .frel-grid {grid-template-columns: 1fr 1fr;}
+.frow {grid-template-columns: 1fr; gap: 32px;}
+.frow.rev .fcol-media {order: 0;}
+.fstats {flex-wrap: wrap;}
+.fstat {flex: 1 1 45%;}
+.fsec-head h2, .fcol h2 {font-size: 32px;}
+.fcta h2 {font-size: 36px;}
+}
+@media (max-width: 520px) {
+.fgrid, .frel-grid {grid-template-columns: 1fr;}
+}
+@media (prefers-reduced-motion: reduce) {
+.fcard, .frel {transition: none;}
+}
+
+}
