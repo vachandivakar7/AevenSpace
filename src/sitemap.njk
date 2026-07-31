@@ -1,0 +1,17 @@
+---
+permalink: /sitemap.xml
+eleventyExcludeFromCollections: true
+---
+{%- set priorities = { "/": "1.0", "/pricing": "0.9", "/workspace": "0.9", "/mission": "0.8", "/faqs": "0.8" } -%}
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{%- for item in collections.all %}
+{%- if not item.data.noindex %}
+  <url>
+    <loc>{{ site.url }}{{ item.url | bare }}</loc>
+    <lastmod>{{ item.date | isoDate }}</lastmod>
+    <priority>{{ priorities[item.url | bare] or "0.6" }}</priority>
+  </url>
+{%- endif %}
+{%- endfor %}
+</urlset>

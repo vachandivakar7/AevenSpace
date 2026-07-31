@@ -7,3 +7,6 @@ firebase-debug.log
 firestore-debug.log
 .firebase/
 .claude/
+
+# Eleventy build output — generated, never committed
+_site/

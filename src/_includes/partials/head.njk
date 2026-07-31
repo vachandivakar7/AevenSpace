@@ -1,0 +1,28 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+{%- if noindex %}
+<meta name="robots" content="noindex{% if nofollow %}, nofollow{% endif %}">
+{%- else %}
+{%- set canonical = site.url + (page.url | bare) %}
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:site_name" content="{{ site.name }}">
+<meta property="og:title" content="{{ ogTitle or title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="{{ site.url }}{{ site.socialImage }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ ogTitle or title }}">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="{{ site.url }}{{ site.socialImage }}">
+<link rel="canonical" href="{{ canonical }}">
+{%- endif %}
+<link rel="icon" type="image/svg+xml" href="/assets/aeven-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="{{ site.fonts }}" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/aeven.css?v={{ site.assetVersion }}">
+{%- if heroSim %}
+<link rel="stylesheet" href="/assets/hero-sim.css?v={{ site.assetVersion }}">
+{%- endif %}
