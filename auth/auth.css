@@ -188,6 +188,14 @@ form { display: flex; flex-direction: column; gap: 14px; }
 .auth-submit:hover { background: var(--color-accent-600); }
 .auth-submit:active { background: var(--color-accent-700); }
 .auth-submit .arrow { font-size: 17px; line-height: 1; }
+
+/* Disable all CSS animations and transitions for auth pages */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+}
 .auth-submit:disabled { opacity: 0.6; cursor: default; }
 .auth-submit.is-loading .btn-label::after {
     content: ""; display: inline-block; width: 13px; height: 13px; margin-left: 8px;

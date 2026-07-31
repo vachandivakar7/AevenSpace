@@ -340,3 +340,19 @@
 @media (prefers-reduced-motion: reduce) {
   .hs-ci-mood, .hs-ci-dot, .hs-ci-resp { transition: none; }
 }
+
+/* Disable all CSS animations and transitions for hero-sim */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Disable hero-sim fade animations */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+}
