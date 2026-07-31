@@ -1,0 +1,66 @@
+---
+layout: "layouts/base.njk"
+mainClass: "pg-wrap"
+pageScripts: ["reveal", "contact-form"]
+title: "Contact · AevenSpace"
+ogTitle: "Contact"
+description: "Get in touch with the AevenSpace team. Email us and a person answers, usually within one to two days."
+---
+<div class="pg-hero reveal">
+  <span class="pg-eyebrow">Contact</span>
+  <h1>Let's talk.</h1>
+  <p>Questions, ideas, a partnership, or just want to say hi? We read every message that comes in.</p>
+</div>
+
+<section class="pg-sec reveal">
+  <div class="cf-grid">
+    <div>
+      <h2 class="pg-sec-h" style="margin-top:0">Reach us</h2>
+      <p class="pg-sec-p" style="margin-bottom:24px">The fastest way to get to us is email. We're a student-built project, so a real person always reads what comes in.</p>
+      <dl style="margin:0">
+        <div class="cf-detail"><dt>Email</dt><dd><a href="mailto:aevenspace@gmail.com">aevenspace@gmail.com</a></dd></div>
+        <div class="cf-detail"><dt>Response time</dt><dd>Usually within 1&ndash;2 days</dd></div>
+        <div class="cf-detail"><dt>Best for</dt><dd>Feedback, partnerships, press</dd></div>
+      </dl>
+    </div>
+
+    <form class="cf-form" id="contact-form" novalidate>
+      <div class="cf-row">
+        <div class="cf-field">
+          <label for="cf-name">Your name</label>
+          <input id="cf-name" name="name" type="text" autocomplete="name" required>
+        </div>
+        <div class="cf-field">
+          <label for="cf-email">Your email</label>
+          <input id="cf-email" name="email" type="email" autocomplete="email" required>
+        </div>
+      </div>
+      <div class="cf-field">
+        <label for="cf-topic">Topic</label>
+        <select id="cf-topic" name="topic">
+          <option>General question</option>
+          <option>Feedback or a bug</option>
+          <option>Partnership / school district</option>
+          <option>Press or media</option>
+          <option>Something else</option>
+        </select>
+      </div>
+      <div class="cf-field">
+        <label for="cf-message">Message</label>
+        <textarea id="cf-message" name="message" required></textarea>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary" style="font-family:var(--font-body);font-weight:600;font-size:16px;padding:14px 26px;color:var(--color-bg);border:0;cursor:pointer">Send message</button>
+      </div>
+      <p class="cf-note">This opens your email app with the message ready to send to aevenspace@gmail.com.</p>
+      <p class="cf-status" id="cf-status" role="status">Opening your email app&hellip;</p>
+    </form>
+  </div>
+</section>
+
+<section class="pg-end reveal">
+  <h2>Rather just try it?</h2>
+  <p>See how AevenSpace actually feels before you reach out.</p>
+  <a href="/auth/signup" class="btn btn-primary" style="font-family:var(--font-body);font-weight:600;font-size:16px;padding:14px 26px;color:var(--color-bg)">Start free</a>
+  <p class="pg-note">Free forever for students · no card · works with any school</p>
+</section>

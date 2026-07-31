@@ -35,6 +35,10 @@
     apush: "#d68f52", chem: "#7a8a5e", eng: "#8c491a", alg: "#c67139", span: "#a85f2c", bio: "#7a8a5e"
   };
   var tint = function (hex) { return "color-mix(in srgb, " + hex + " 15%, var(--color-bg))"; };
+  /* Course colours are chosen for the tints they make, and several are too
+     light to carry the cream grade label at WCAG AA. Deepening them toward
+     the ink keeps the hue while clearing 4.5:1 on every course. */
+  var deepen = function (hex) { return "color-mix(in srgb, " + hex + " 60%, var(--color-text))"; };
 
   /* ========================================================================
      AnimatedCursor — a lifelike pointer. Moves along eased curved paths,
@@ -309,7 +313,7 @@
         '<span class="hs-crs-band" style="background:' + c.c + '"></span>' +
         '<div class="hs-crs-top"><div><p class="hs-crs-kicker">' + c.code + '</p>' +
           '<p class="hs-crs-name">' + c.n + '</p></div>' +
-          '<span class="hs-crs-disc" style="background:' + c.c + '">' + c.g + '</span></div>' +
+          '<span class="hs-crs-disc" style="background:' + deepen(c.c) + '">' + c.g + '</span></div>' +
         '<div class="hs-crs-prog"><div class="hs-crs-proghead"><span>' + c.done + ' of ' + c.total + ' done</span><span>' + c.pct + '%</span></div>' +
           '<div class="hs-crs-bar"><i style="width:' + Math.round(c.done / c.total * 100) + '%;background:' + c.c + '"></i></div></div>' +
         '<div class="hs-crs-foot"><p class="k">Next up</p><p class="nt">' + c.next + '</p></div>';
