@@ -19,9 +19,13 @@
 <link rel="canonical" href="{{ canonical }}">
 {%- endif %}
 <link rel="icon" type="image/svg+xml" href="/assets/aeven-mark.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="{{ site.fonts }}" rel="stylesheet">
+{#- The three faces used above the fold. Preloaded because @font-face lives in
+    the stylesheet, so without this the browser would not discover them until
+    the CSS had parsed. The remaining weights and the latin-ext subsets load on
+    demand via unicode-range. -#}
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/caprasimo-400-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/figtree-400-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/figtree-600-latin.woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/aeven.css?v={{ site.assetVersion }}">
 {%- if heroSim %}
 <link rel="stylesheet" href="/assets/hero-sim.css?v={{ site.assetVersion }}">
