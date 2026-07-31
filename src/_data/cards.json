@@ -1,0 +1,21 @@
+{
+  "about": true,
+  "blog": true,
+  "careers": true,
+  "contact": true,
+  "faqs": true,
+  "features-aeven-ai": true,
+  "features-khan-courses": true,
+  "features-lms-integration": true,
+  "features-voice": true,
+  "features-wellness": true,
+  "for-schools": true,
+  "help": true,
+  "impact": true,
+  "home": true,
+  "keyboard-shortcuts": true,
+  "mission": true,
+  "pricing": true,
+  "study-guides": true,
+  "workspace": true
+}
