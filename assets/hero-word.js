@@ -111,10 +111,10 @@
         const next = words[(index + 1) % words.length];
 
         // caret appears at the end of the current word
-        caret.style.transition = "none";
+        caret.style.transition = "opacity 160ms ease, transform 90ms cubic-bezier(0.22, 1, 0.36, 1)";
         moveCaret(current.length);
         caret.style.opacity = "1";
-        await wait(0);
+        await wait(160);
         if (stopped) return;
 
         // erase right-to-left
@@ -139,7 +139,7 @@
         const ls = letters();
         for (let i = 0; i < ls.length; i++) {
           if (stopped) return;
-          ls[i].style.transition = "none";
+          ls[i].style.transition = "opacity " + letterFadeMs + "ms cubic-bezier(0.22, 1, 0.36, 1)";
           ls[i].style.opacity = "1";
           moveCaret(i + 1);
           await wait(letterMs);
@@ -148,7 +148,7 @@
         // caret lingers a beat, then fades
         await wait(240);
         if (stopped) return;
-        caret.style.transition = "none";
+        caret.style.transition = "opacity " + caretFadeMs + "ms cubic-bezier(0.22, 1, 0.36, 1)";
         caret.style.opacity = "0";
 
         index = (index + 1) % words.length;

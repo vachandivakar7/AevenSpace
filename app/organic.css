@@ -1435,14 +1435,6 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     .tp-head { flex-direction: column; align-items: stretch; }
 }
 
-/* Disable all CSS animations and transitions for organic app styles */
-*,
-*::before,
-*::after {
-  animation: none !important;
-  transition: none !important;
-}
-
 /* ════════════ Organic phone layout ════════════
    The 76px icon rail has no room on a phone, and #topbar is normally
    display:none (each screen owns its own header) — so on narrow screens we

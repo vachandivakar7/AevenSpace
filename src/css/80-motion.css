@@ -62,8 +62,8 @@
 /* ── Page transition ─────────────────────────────────────────────────────────
    A short cross-fade. Long enough to register, short enough that a visitor
    clicking through three pages never waits on it. */
-::view-transition-old(root),
-::view-transition-new(root) { animation: none !important; transition: none !important; }
+::view-transition-old(root) { animation: vt-out var(--dur-fast) var(--ease-out) both; }
+::view-transition-new(root) { animation: vt-in var(--dur-base) var(--ease-out) both; }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
 
@@ -77,13 +77,6 @@
   .parallax { transform: none !important; }
   ::view-transition-old(root),
   ::view-transition-new(root) { animation: none; }
-}
-
-*,
-*::before,
-*::after {
-  animation: none !important;
-  transition: none !important;
 }
 
 }

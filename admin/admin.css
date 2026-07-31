@@ -196,22 +196,6 @@ tbody tr:last-child td { border-bottom: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 .skel { border-radius: var(--r-sm); background: linear-gradient(100deg, var(--panel-2) 40%, var(--line) 50%, var(--panel-2) 60%); background-size: 220% 100%; animation: skel 1.2s linear infinite; }
 @keyframes skel { to { background-position: -120% 0; } }
-
-/* Disable all CSS animations and transitions for admin pages */
-*,
-*::before,
-*::after {
-  animation: none !important;
-  transition: none !important;
-}
-
-/* Disable admin fade animations and transitions */
-*,
-*::before,
-*::after {
-  animation: none !important;
-  transition: none !important;
-}
 .empty-note { text-align: center; color: var(--mut-2); font-size: 0.82rem; padding: 2rem 1rem; }
 
 @media (max-width: 960px) {
