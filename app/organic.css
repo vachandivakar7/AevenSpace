@@ -78,6 +78,26 @@
 .study-sketch, .theme-decor { display: none !important; }
 body { background: var(--paper); }
 
+/* The view container carried three fixed radial washes — a terracotta one at
+   top-left, an amber one bottom-right and a blue one top-right — layered
+   behind every screen so the frosted cards had something to reveal. Organic
+   uses solid surfaces rather than frosted glass, so the washes only showed as
+   coloured glows bleeding across the page. Flat paper instead. */
+#view { background: none !important; }
+
+/* The Aeven greeting was ink fading into terracotta via background-clip:text.
+   One solid ink heading instead, matching every other title in the app. */
+.aeven-greet-title {
+  background: none !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+
+/* Decorative circles bleeding out of card corners — a sage one behind the
+   check-in header, two cream ones in the course-detail hero. Nothing sits on
+   them and nothing reads them; they only tinted the surface they overlapped. */
+.ci-orb, .cdo-hero-orb { display: none !important; }
+
 /* ════════════ SHELL — the 76px icon rail ════════════ */
 #shell.sb-min #sidebar, #sidebar {
     width: 76px !important;
