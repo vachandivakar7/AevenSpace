@@ -10,6 +10,9 @@ module.exports = function (eleventyConfig) {
     eleventyConfig.addPassthroughCopy({ [dir]: dir });
   });
   eleventyConfig.addPassthroughCopy({ "robots.txt": "robots.txt" });
+  // The auth screens are not templated yet and still load the old stylesheet.
+  // It stays until they move onto the shared shell.
+  eleventyConfig.addPassthroughCopy({ "site.css": "site.css" });
 
   eleventyConfig.addWatchTarget("./assets/css/");
 
