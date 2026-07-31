@@ -4,3 +4,5 @@ Allow: /
 Disallow: /admin/
 Disallow: /app/
 Disallow: /auth/
+
+Sitemap: https://aevenspace.org/sitemap.xml
