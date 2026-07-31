@@ -1,8 +1,4 @@
 {
   "cleanUrls": true,
-  "trailingSlash": false,
-  "redirects": [
-    { "source": "/about", "destination": "/", "permanent": false },
-    { "source": "/about.html", "destination": "/", "permanent": false }
-  ]
+  "trailingSlash": false
 }
