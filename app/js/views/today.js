@@ -184,7 +184,7 @@ function aevenRail() {
   ];
   return h("aside", { class: "o-airail" },
     h("div", { class: "ar-head" },
-      h("span", { class: "ar-orb" }, h("img", { src: "../../assets/aeven-logo-google.png", style: "width:17px;height:17px;object-fit:contain", alt: "" })),
+      h("span", { class: "ar-orb" }, h("img", { src: "/assets/brand/mark.svg", style: "width:17px;height:17px;object-fit:contain", alt: "" })),
       h("span", { class: "ar-name" }, "Aeven"),
       h("span", { class: "ar-kbd" }, "⌘K")),
     h("p", { class: "ar-note" }, note),

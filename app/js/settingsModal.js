@@ -261,7 +261,7 @@ function paneAbout() {
   return h("div", null,
     group("About AevenSpace",
       h("div", { class: "sm-about" },
-        h("div", { class: "sm-about-logo" }, h("img", { src: "../../assets/aeven-logo-greenorange.png", alt: "" })),
+        h("div", { class: "sm-about-logo" }, h("img", { src: "/assets/brand/mark.svg", alt: "" })),
         h("div", null,
           h("b", null, "AevenSpace"),
           h("p", { class: "sm-note" }, "Your AI-powered Student Operating System — organize, learn, focus, and grow."),

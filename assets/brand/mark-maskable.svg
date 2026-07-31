@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="AevenSpace">
+  <title>AevenSpace</title>
+  <!-- Maskable icon: the mark sits inside the 80% safe zone so Android can crop
+       to a circle, squircle or rounded square without clipping it. -->
+  <rect width="512" height="512" fill="#f5ead8"/>
+  <defs><clipPath id="aevmask-clip"><circle cx="220" cy="256" r="112"/></clipPath></defs>
+  <circle cx="220" cy="256" r="112" fill="#c67139"/>
+  <circle cx="292" cy="256" r="112" fill="#7a8a5e"/>
+  <g clip-path="url(#aevmask-clip)"><circle cx="292" cy="256" r="112" fill="#3d472b"/></g>
+</svg>

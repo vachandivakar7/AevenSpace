@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="AevenSpace">
+  <title>AevenSpace</title>
+  <!-- Single-colour variant for embroidery, stamps, favicons at small sizes and
+       anywhere the palette cannot be reproduced. Inherits currentColor. -->
+  <defs><clipPath id="aevmono-clip"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs>
+  <circle cx="16.5" cy="24" r="15.5" fill="currentColor" opacity=".55"/>
+  <circle cx="31.5" cy="24" r="15.5" fill="currentColor" opacity=".55"/>
+  <g clip-path="url(#aevmono-clip)"><circle cx="31.5" cy="24" r="15.5" fill="currentColor"/></g>
+</svg>

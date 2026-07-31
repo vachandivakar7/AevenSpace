@@ -130,7 +130,7 @@ function buildSidebar() {
   const homeLogo = h("button", {
     class: "sb-home", "aria-label": "AevenSpace home", title: "Home",
     onClick: () => (location.hash = "#/dashboard"),
-  }, h("img", { src: "../../assets/aeven-mark.svg", alt: "", class: "sb-home-mark" }));
+  }, h("img", { src: "/assets/brand/mark.svg", alt: "", class: "sb-home-mark" }));
   sb.append(
     h("div", { class: "sb-head" }, homeLogo, collapseBtn),
     nav,

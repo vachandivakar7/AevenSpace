@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="AevenSpace">
+  <title>AevenSpace</title>
+  <!-- Two overlapping discs: terracotta and sage, with the intersection in deep
+       sage. The overlap is the whole idea — two things held in one place. -->
+  <defs><clipPath id="aevmark-clip"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs>
+  <circle cx="16.5" cy="24" r="15.5" fill="#c67139"/>
+  <circle cx="31.5" cy="24" r="15.5" fill="#7a8a5e"/>
+  <g clip-path="url(#aevmark-clip)"><circle cx="31.5" cy="24" r="15.5" fill="#3d472b"/></g>
+</svg>

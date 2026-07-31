@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
-  <defs><clipPath id="aevmark"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs>
-  <circle cx="16.5" cy="24" r="15.5" fill="#c67139"/>
-  <circle cx="31.5" cy="24" r="15.5" fill="#7a8a5e"/>
-  <g clip-path="url(#aevmark)"><circle cx="31.5" cy="24" r="15.5" fill="#3d472b"/></g>
-</svg>

@@ -10,7 +10,7 @@ import { h, icon, confirmModal, esc, toast } from "./ui.js";
 import { aevenRespond } from "./ai.js";
 
 // Matches the Aeven AI page: the Google 4-color / Gemini-themed mark.
-const LOGO = "../../assets/aeven-logo-google.png";
+const LOGO = "/assets/brand/mark.svg";
 
 // tiny markdown: **bold**, newlines
 function md(t) {
