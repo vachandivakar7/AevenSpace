@@ -15,10 +15,12 @@
 </div>
 <script src="/assets/js/nav.js?v={{ site.assetVersion }}" defer></script>
 <script src="/assets/js/motion.js?v={{ site.assetVersion }}" defer></script>
-{%- if heroSim %}
+{%- if heroWord %}
 <script src="/assets/hero-word.js?v={{ site.assetVersion }}" defer></script>
-<script src="/assets/hero-sim.js?v={{ site.assetVersion }}" defer></script>
 <script src="/assets/js/hero-word-init.js?v={{ site.assetVersion }}" defer></script>
+{%- endif %}
+{%- if theatre %}
+<script type="module" src="/assets/js/theatre/mount.js?v={{ site.assetVersion }}"></script>
 {%- endif %}
 {%- for js in pageScripts %}
 <script src="/assets/js/{{ js }}.js?v={{ site.assetVersion }}" defer></script>

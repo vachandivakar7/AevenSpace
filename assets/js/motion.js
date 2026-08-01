@@ -1,7 +1,10 @@
 /* Motion.
-   Replaces the earlier reveal.js. Three behaviours, all optional: staggered
-   entrances, scroll-linked drift on decorative shapes, and a pointer-position
-   custom property for anything that wants it.
+   Two behaviours, both optional: scroll-linked drift on decorative shapes, and
+   a pointer-position custom property for anything that wants it.
+
+   There is deliberately no entrance animation. Scroll reveals used to fade
+   content in as it came into view; they were removed because they delay the
+   thing a visitor came to read.
 
    Everything checks prefers-reduced-motion first and does nothing if set — the
    CSS also neutralises its own rules, so a visitor who asks for less motion
@@ -10,41 +13,6 @@
   "use strict";
 
   var REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  /* ── Staggered entrances ───────────────────────────────────────────────────
-     Each .reveal fades up the first time it is seen. Inside a [data-stagger]
-     container its children are given an increasing delay so they arrive in
-     sequence. The delay is capped: past about half a second a stagger stops
-     reading as choreography and starts reading as lag. */
-  function entrances() {
-    var els = document.querySelectorAll(".reveal");
-    if (!els.length) return;
-
-    if (REDUCE || !("IntersectionObserver" in window)) {
-      for (var i = 0; i < els.length; i++) els[i].classList.add("in-view");
-      return;
-    }
-
-    document.querySelectorAll("[data-stagger]").forEach(function (group) {
-      var step = parseInt(group.getAttribute("data-stagger"), 10) || 70;
-      var kids = group.querySelectorAll(":scope > .reveal, :scope > * > .reveal");
-      kids.forEach(function (el, i) {
-        el.style.setProperty("--reveal-delay", Math.min(i * step, 480) + "ms");
-      });
-    });
-
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        e.target.classList.add("in-view");
-        io.unobserve(e.target);
-        // drop the compositor hint once the transition has finished
-        setTimeout(function () { e.target.classList.add("settled"); }, 1200);
-      });
-    }, { threshold: 0.1, rootMargin: "0px 0px -60px 0px" });
-
-    els.forEach(function (el) { io.observe(el); });
-  }
 
   /* ── Scroll-linked drift ───────────────────────────────────────────────────
      Elements marked .parallax move a fraction of the scroll distance, set by
@@ -96,7 +64,6 @@
     });
   }
 
-  entrances();
   parallax();
   pointerTracking();
 })();

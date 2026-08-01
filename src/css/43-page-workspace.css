@@ -25,8 +25,8 @@
 .ws-stage { flex:1; min-width:0; background:var(--color-surface); border-radius:28px; padding:22px; box-shadow:var(--shadow-md); }
 .ws-screen { background:var(--color-bg); border-radius:20px; min-height:640px; overflow:hidden; position:relative; }
 .ws-panel { display:none; }
-.ws-panel.on { display:block; animation:wsFade .32s ease both; }
-@keyframes wsFade { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.ws-panel.on { display:block; }
+ }
 @media (prefers-reduced-motion: reduce) {
   .ws-panel.on { animation:none; }
   .ws-ind { transition:none; }

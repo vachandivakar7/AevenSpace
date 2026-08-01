@@ -1,15 +1,27 @@
 /* ============================================================================
-   Aevenspace hero simulation
-   A modular, dependency-free engine that renders the real app UI and drives a
-   lifelike cursor through several randomised sequences. Composed of small
-   components — AnimatedCursor, TimelineEngine, and per-screen builders —
-   orchestrated by HeroSimulation. No React, no build step, 60fps transforms.
-   ============================================================================ */
-(function () {
-  "use strict";
-  var mount = document.getElementById("hero-sim");
-  if (!mount) return;
+   Theatre — engine
 
+   A dependency-free simulation of the real app UI, driven by a lifelike cursor.
+   Was assets/hero-sim.js, hard-wired to a single #hero-sim div on the landing
+   page. It is now a factory: any element can host a theatre, and which scenes
+   play there is decided by the caller.
+
+   The parts: AnimatedCursor (eased curved paths, click press), AISimulation,
+   the screen builders that render each product surface, reset helpers so every
+   scene starts from a clean state, and TimelineEngine, which runs a sequence
+   and pauses whenever the host is off-screen or the tab is hidden.
+
+   Scenes receive all of this as a context object and declare what happens —
+   they never reach into the engine's internals.
+
+   prefers-reduced-motion is honoured throughout: screens still render, the
+   cursor never moves, and the timeline never starts.
+   ============================================================================ */
+
+export function createTheatre(mount, sceneFactory, options) {
+  "use strict";
+  if (!mount) return null;
+  var opts = options || {};
   var REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var el = function (tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   var rand = function (a, b) { return a + Math.random() * (b - a); };
@@ -458,180 +470,27 @@
     });
   }
 
-  /* ========================================================================
-     THE FIVE SEQUENCES
-     ======================================================================== */
+  /* ── the context handed to scenes ─────────────────────────────────────────
+     Everything a scene is allowed to touch, and nothing else. Scenes destructure
+     what they need, so adding a binding here never breaks an existing scene. */
+  var ctx = {
+    mount: mount, host: host, REDUCE: REDUCE,
+    el: el, wait: wait, rand: rand, ICON: ICON, CO: CO, tint: tint, deepen: deepen,
+    rail: rail, aeven: aeven, cursor: cursor, ai: ai,
+    today: today, calendar: calendar, catalog: catalog,
+    checkin: checkin, assignments: assignments, courses: courses,
+    show: show, showToast: showToast, goToPage: goToPage, scrollTo: scrollTo,
+    resetAll: resetAll, resetToday: resetToday, resetCheckin: resetCheckin,
+    resetCalendar: resetCalendar, resetCatalog: resetCatalog,
+    resetAssignments: resetAssignments, resetCourses: resetCourses
+  };
 
-  // 1 — Morning Planning: check off task 1, it completes, list lifts, Aeven
-  //     notices the freed time, calendar/day-spine updates.
-  async function seqMorning() {
-    await goToPage("today"); resetToday(); await wait(280);
-    var rows = today.querySelectorAll(".hs-prio");
-    var first = rows[0], check = first.querySelector(".hs-check");
-    await cursor.toEl(first, { oy: 0 }); await wait(rand(420, 620)); // hover + read
-    await cursor.toEl(check); await cursor.press();
-    check.classList.add("checked"); await wait(220);
-    first.classList.add("done");
-    ai.type("Nice — that clears your morning.");
-    await wait(340);
-    // remaining tasks lift upward as #1 leaves
-    first.classList.add("leaving"); await wait(320);
-    rows[1].classList.add("now"); rows[1].querySelector(".hs-prio-n").textContent = "1";
-    rows[2].querySelector(".hs-prio-n").textContent = "2";
-    await ai.type("That frees your 11 o'clock block.");
-    today.querySelector(".hs-aeven-slot").classList.add("show");
-    await ai.insight("You're ahead of where you were yesterday.");
-    await wait(1300);
+  /* ── boot ───────────────────────────────────────────────────────────────── */
+  show(opts.initialScreen || "today");
+  if (opts.greeting !== false) {
+    ai.type(opts.greeting || "I read your week last night. Thursday is heavy, so I pulled the write-up forward.");
   }
 
-  // 2 — Aeven AI Planning: open the AI panel, it types about Thursday, moves a
-  //     write-up, calendar + upcoming reorder.
-  async function seqAeven() {
-    await goToPage("today"); resetToday(); await wait(240);
-    // The panel is header-only now, so the cursor targets the header itself
-    // (the ask-box it used to click no longer exists).
-    var target = aeven.querySelector(".hs-aeven-head");
-    await cursor.toEl(target); await wait(rand(160, 300)); await cursor.press();
-    await wait(200);
-    await ai.type("I noticed Thursday is overloaded — three things land at once.");
-    await wait(280);
-    await ai.type("I moved your write-up to after Chemistry today.");
-    today.querySelector(".hs-aeven-slot").classList.add("show");
-    var coming = today.querySelector(".hs-coming");
-    var r0 = coming.querySelectorAll(".hs-coming-row")[0];
-    r0.style.opacity = "0"; r0.style.transform = "translateY(6px)";
-    await wait(300); r0.style.opacity = ""; r0.style.transform = "";
-    await ai.insight("This gives you a free study block before practice.");
-    await wait(1300);
-  }
-
-  // 3 — Course Catalog: open catalog, search "AP Biology", results filter,
-  //     click the Khan lesson, embedded lesson loads, return to dashboard.
-  async function seqCatalog() {
-    await goToPage("catalog"); resetCatalog(); await wait(240);
-    var input = catalog.querySelector(".hs-cat-search input");
-    await cursor.toEl(input); await cursor.press();
-    input.classList.add("focus");
-    var q = "AP Biology";
-    for (var i = 1; i <= q.length; i++) { input.value = q.slice(0, i); await wait(rand(34, 72)); filterCatalog(q.slice(0, i)); }
-    await wait(340);
-    // browse: scroll the grid with inertia, hovering a couple of cards on the way
-    var grid = catalog.querySelector(".hs-cat-grid");
-    if (grid && grid.scrollHeight > grid.clientHeight) {
-      await scrollTo(grid, Math.min(160, grid.scrollHeight - grid.clientHeight), 700);
-      await wait(420);
-      await scrollTo(grid, 0, 560);
-      await wait(300);
-    }
-    var target = catalog.querySelector('.hs-cat-card:not(.filtered)');
-    var khan = target && target.querySelector(".hs-cat-khan");
-    await cursor.toEl(target); target.classList.add("hover"); await wait(rand(420, 620));
-    await cursor.toEl(khan); await cursor.press();
-    var lesson = catalog.querySelector(".hs-lesson");
-    lesson.classList.add("show");
-    await wait(180);
-    lesson.querySelector(".hs-lesson-bar i").style.width = "100%"; // loading bar
-    await wait(1200);
-    lesson.querySelector(".hs-lesson-meta").textContent = "Khan Academy · Unit 1 — Chemistry of life · ready to play";
-    await wait(900);
-  }
-  function filterCatalog(q) {
-    q = q.toLowerCase();
-    catalog.querySelectorAll(".hs-cat-card").forEach(function (c) {
-      c.classList.toggle("filtered", !!q && c.dataset.name.indexOf(q) === -1);
-    });
-  }
-
-  // 4 — Calendar Management: drag an assignment into a better free period.
-  async function seqCalendar() {
-    await goToPage("calendar"); resetCalendar(); await wait(280);
-    var chip = calendar.querySelector('[data-chip="drag"]');
-    if (!chip.__home) chip.__home = chip.parentNode;
-    var destCell = calendar.querySelector('[data-day="27"]');
-    await cursor.toEl(chip); await wait(rand(180, 320));
-    await cursor.press();
-    chip.classList.add("dragging");
-    var h = mount.getBoundingClientRect();
-    var dr = destCell.getBoundingClientRect();
-    var tx = dr.left - h.left + 10, ty = dr.top - h.top + 34;
-    await cursor.moveTo(tx, ty, { dur: 620, overshoot: false });
-    chip.classList.remove("dragging");
-    destCell.appendChild(chip); chip.classList.add("drop-in");
-    await wait(300);
-    await ai.type("Now you'll have 45 minutes before practice.");
-    await ai.insight("Thursday looks lighter already.");
-    await wait(1200);
-  }
-
-
-  // Check-in — the daily pulse. Cursor reads the scale, picks a mood, and the
-  // plan visibly reshapes itself in response. This is the point of the feature:
-  // the answer changes the day rather than being logged and forgotten.
-  async function seqCheckin() {
-    await goToPage("checkin"); resetCheckin(); await wait(320);
-    var moods = checkin.querySelectorAll(".hs-ci-mood");
-    // considers a couple before settling — reads as a real decision
-    await cursor.toEl(moods[4], { oy: -6 }); moods[4].classList.add("hover"); await wait(rand(300, 460));
-    moods[4].classList.remove("hover");
-    await cursor.toEl(moods[3], { oy: -6 }); moods[3].classList.add("hover"); await wait(rand(240, 380));
-    moods[3].classList.remove("hover");
-    await cursor.toEl(moods[2], { oy: -6 }); moods[2].classList.add("hover"); await wait(rand(420, 600));
-    await cursor.press();
-    moods[2].classList.remove("hover"); moods[2].classList.add("on");
-    await wait(420);
-    checkin.querySelector(".hs-ci-resp").classList.add("show");
-    await ai.type("Okay is enough. I've trimmed today to what actually matters.");
-    await wait(1600);
-  }
-
-  // 5 — Assignments: skim the list, tick one off, it completes and clears.
-  async function seqAssignments() {
-    await goToPage("assignments"); resetAssignments(); await wait(280);
-    var rows = assignments.querySelectorAll(".hs-asg-row");
-    await cursor.toEl(rows[1], { oy: 0 }); await wait(rand(420, 600));
-    var check = rows[1].querySelector(".hs-check");
-    await cursor.toEl(check); await cursor.press();
-    check.classList.add("checked"); rows[1].classList.add("done");
-    await showToast("Titration lab write-up — done");
-    await wait(200); rows[1].classList.add("leaving"); await wait(320);
-    ai.type("You're ahead of schedule today.");
-    await ai.insight("Four left — all fit before dinner.");
-    await wait(1200);
-  }
-
-  // 6 — Courses: glance across the course cards + GPA, hover one.
-  async function seqCourses() {
-    await goToPage("courses"); resetCourses(); await wait(300);
-    var cards = courses.querySelectorAll(".hs-crs-card");
-    await cursor.toEl(cards[0], { oy: -40 }); cards[0].classList.add("hover"); await wait(rand(300, 500));
-    cards[0].classList.remove("hover");
-    await cursor.toEl(cards[2], { oy: -40 }); cards[2].classList.add("hover"); await wait(rand(300, 500));
-    ai.type("Chemistry's your steadiest course — nothing needs attention there.");
-    await ai.insight("Weighted GPA is up 0.1 since the last unit.");
-    await wait(1100);
-  }
-
-  // 7 — Grand tour: walk the cursor down the rail, visiting every page briefly.
-  async function seqTour() {
-    var pages = ["today", "checkin", "assignments", "courses", "catalog", "calendar"];
-    resetAll();
-    ai.type("Everything school throws at you — one quiet page.");
-    for (var i = 0; i < pages.length; i++) {
-      await goToPage(pages[i]);
-      await wait(rand(760, 1050)); // let each page read for a beat
-    }
-    // Land back on Today and park the cursor where the first scene expects to
-    // find it, so the hand-off into the next cycle has nothing to snap back.
-    await goToPage("today");
-    var firstRow = today.querySelector(".hs-prio");
-    if (firstRow) await cursor.toEl(firstRow, { oy: 0, dur: 420 });
-    await wait(900);
-  }
-
-  /* ── boot ────────────────────────────────────────────────────────────── */
-  // seed initial state so it looks alive before the first sequence runs
-  show("today");
-  ai.type("I read your week last night. Thursday is heavy, so I pulled the write-up forward.");
   // the header clock ticks
   (function () {
     var mins = 7 * 60 + 42;
@@ -646,11 +505,11 @@
   // subtle cursor tilt of the whole frame toward the pointer (desktop only)
   if (window.matchMedia("(hover:hover) and (pointer:fine)").matches && !REDUCE) {
     var tx2 = 0, ty2 = 0, cxA = 0, cyA = 0, rafA = 0;
-    function tiltFrame() {
+    var tiltFrame = function () {
       cxA += (tx2 - cxA) * 0.08; cyA += (ty2 - cyA) * 0.08;
       mount.style.transform = "perspective(1800px) rotateX(" + (-cyA * 2).toFixed(2) + "deg) rotateY(" + (cxA * 2.4).toFixed(2) + "deg)";
       if (Math.abs(tx2 - cxA) > 0.001 || Math.abs(ty2 - cyA) > 0.001) rafA = requestAnimationFrame(tiltFrame); else rafA = 0;
-    }
+    };
     mount.addEventListener("mousemove", function (e) {
       var r = mount.getBoundingClientRect();
       tx2 = ((e.clientX - r.left) / r.width - 0.5) * 2; ty2 = ((e.clientY - r.top) / r.height - 0.5) * 2;
@@ -659,17 +518,11 @@
     mount.addEventListener("mouseleave", function () { tx2 = 0; ty2 = 0; if (!rafA) rafA = requestAnimationFrame(tiltFrame); });
   }
 
-  // The running order: one student's session, start to finish. Fixed, not
-  // random — every visitor sees the same coherent walkthrough, and the last
-  // scene hands back to the first from an identical reset state.
-  var engine = TimelineEngine([
-    seqMorning,      // Today — hover the day, tick a task, list settles
-    seqCheckin,      // Check-in — pick a mood, the day reshapes around it
-    seqAssignments,  // Assignments — skim, complete one, toast confirms
-    seqCourses,      // Courses — compare cards, GPA reads
-    seqCatalog,      // Catalog — browse with inertia, open a lesson
-    seqCalendar,     // Calendar — drag work to a better slot
-    seqTour          // Rail tour — ends back on Today, ready to loop
-  ]);
-  setTimeout(function () { engine.start(); }, REDUCE ? 999999 : 1400);
-})();
+  // Under reduced motion the timeline never starts: the screens render, and
+  // that static frame is what the visitor sees.
+  var scenes = sceneFactory(ctx);
+  var engine = TimelineEngine(scenes);
+  if (!REDUCE) setTimeout(function () { engine.start(); }, opts.startDelay || 1400);
+
+  return ctx;
+}

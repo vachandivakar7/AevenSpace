@@ -1,41 +1,19 @@
-/* View transitions between pages.
-   Must sit outside @layer — the at-rule is not a style rule and the browser
-   reads it at the top level. Same-origin navigations cross-fade instead of
-   flashing white, which is most of what makes a multi-page site feel like an
-   application rather than a set of documents. Browsers without support simply
-   navigate as before. */
-@view-transition { navigation: auto; }
-
 @layer utilities {
 
 /* ===========================================================================
    Motion
    ===========================================================================
    The brand is "calm", "quiet", "no noise", and the motion has to agree with
-   that or it undercuts the copy. So: no cursor tilt on cards, no magnetic
-   buttons, nothing that asks to be noticed. What is here is entrances that
-   settle, surfaces that acknowledge a pointer, and pages that hand over rather
-   than cut.
+   that or it undercuts the copy. No cursor tilt on cards, no magnetic buttons,
+   nothing that asks to be noticed.
 
-   Everything is suppressed under prefers-reduced-motion at the bottom of this
-   file — including the page transition. */
+   No fades either: content is present when the page is, and navigating between
+   pages is a cut rather than a dissolve. Entrances that animate opacity were
+   removed deliberately — they delay the thing a visitor came to read.
 
-/* ── Entrances ───────────────────────────────────────────────────────────────
-   .reveal fades up once on first sight. Inside a [data-stagger] container the
-   children arrive in sequence rather than together, which reads as considered
-   rather than mechanical. The delay is set by motion.js as a custom property so
-   the timing lives in CSS. */
-.js .reveal {
-  opacity: 0;
-  transform: translateY(var(--reveal-shift, 20px));
-  transition:
-    opacity var(--dur-slower) var(--ease-out) var(--reveal-delay, 0ms),
-    transform var(--dur-slower) var(--ease-out) var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
-}
-.js .reveal.in-view { opacity: 1; transform: none; }
-/* release the compositor hint once the entrance has played */
-.js .reveal.in-view.settled { will-change: auto; }
+   What remains is response to input: surfaces that acknowledge a pointer, and
+   buttons that acknowledge a press. Both are suppressed under
+   prefers-reduced-motion at the bottom of this file. */
 
 /* ── Pointer response ────────────────────────────────────────────────────────
    Only for devices that actually have a pointer; on touch these would either
@@ -59,24 +37,12 @@
    element only ever moves on the compositor. */
 .parallax { will-change: transform; }
 
-/* ── Page transition ─────────────────────────────────────────────────────────
-   A short cross-fade. Long enough to register, short enough that a visitor
-   clicking through three pages never waits on it. */
-::view-transition-old(root) { animation: vt-out var(--dur-fast) var(--ease-out) both; }
-::view-transition-new(root) { animation: vt-in var(--dur-base) var(--ease-out) both; }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
-
-/* ── Reduced motion ──────────────────────────────────────────────────────────
-   Content still arrives; it just arrives immediately. */
+/* ── Reduced motion ───────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .js .reveal { opacity: 1; transform: none; transition: none; }
   .lift, .btn { transition: none; }
   .lift:hover { transform: none; }
   .btn:active { transform: none; }
   .parallax { transform: none !important; }
-  ::view-transition-old(root),
-  ::view-transition-new(root) { animation: none; }
 }
 
 }

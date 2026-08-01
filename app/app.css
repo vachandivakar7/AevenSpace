@@ -576,7 +576,7 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
     background-attachment: fixed;
 }
 .view-inner { max-width: 1180px; margin: 0 auto; }
-.view-enter { animation: viewIn 0.4s var(--ease-out) both; }
+.view-enter { animation: none; }
 @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* ── Page head inside views ── */
@@ -608,7 +608,7 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
 .section-tab:hover svg { opacity: 1; }
 .section-tab.on { color: var(--acc-deep); border-bottom-color: var(--acc-deep); }
 .section-tab.on svg { opacity: 1; color: var(--acc-deep); }
-.section-body { animation: viewIn 0.32s var(--ease-out) both; }
+.section-body { animation: none; }
 /* the sub-view's own page-head loses its big bottom rule inside a section
    (the tab bar already provides separation) — keeps the surface calm */
 .section-body .page-head { border-bottom: none; padding-bottom: 0.4rem; margin-bottom: 1.1rem; }
@@ -1907,7 +1907,7 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
     position: absolute; inset: 0; background: rgba(16,20,36,0.45);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     display: flex; align-items: center; justify-content: center; padding: 1.2rem;
-    pointer-events: auto; animation: fadeIn 0.22s ease both; overflow-y: auto;
+    pointer-events: auto; overflow-y: auto;
 }
 .modal-overlay.closing { animation: fadeOut 0.18s ease both; }
 @keyframes fadeIn { from{opacity:0} } @keyframes fadeOut { to{opacity:0} }
@@ -2108,7 +2108,7 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
     position: absolute; inset: 0; background: rgba(16,20,36,0.4);
     backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
     display: flex; align-items: flex-start; justify-content: center; padding-top: 14vh;
-    pointer-events: auto; animation: fadeIn 0.18s ease both;
+    pointer-events: auto;
 }
 .palette {
     width: min(560px, calc(100vw - 2rem));
