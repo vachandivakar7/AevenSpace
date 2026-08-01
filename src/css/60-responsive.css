@@ -37,9 +37,9 @@
 
   /* "nine tabs" scattered sticky-note collage: flatten to a simple stack */
   section div[style*="height:440px"] { height: auto !important; display: flex !important; flex-direction: column !important; gap: 10px !important; padding-bottom: 4px !important; }
-  /* Flattened to a plain stack on phones — kill the jiggle too, or the
-     animation keeps re-applying a rotation over the static layout. */
-  section div[style*="height:440px"] span[style*="position:absolute"] { position: static !important; transform: none !important; animation: none !important; display: inline-block; }
+  /* Flattened to a plain stack on phones — drop the resting rotation too, or
+     each note sits skewed inside the stack. */
+  section div[style*="height:440px"] span[style*="position:absolute"] { position: static !important; transform: none !important; display: inline-block; }
   section div[style*="height:440px"] > div[style*="position:absolute"] { position: static !important; margin-top: 14px; }
 
   /* product tabs showcase: stack the tab list above the preview, drop fixed height */

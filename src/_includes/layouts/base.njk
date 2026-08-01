@@ -14,11 +14,6 @@
 {% include "partials/footer.njk" %}
 </div>
 <script src="/assets/js/nav.js?v={{ site.assetVersion }}" defer></script>
-<script src="/assets/js/motion.js?v={{ site.assetVersion }}" defer></script>
-{%- if heroWord %}
-<script src="/assets/hero-word.js?v={{ site.assetVersion }}" defer></script>
-<script src="/assets/js/hero-word-init.js?v={{ site.assetVersion }}" defer></script>
-{%- endif %}
 {%- if theatre %}
 <script type="module" src="/assets/js/theatre/mount.js?v={{ site.assetVersion }}"></script>
 {%- endif %}

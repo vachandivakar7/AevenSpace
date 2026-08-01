@@ -27,9 +27,9 @@
 .fsec-head h2 {font-size: 44px; line-height: 1.04; margin: 16px 0 14px;}
 .fsec-head p {font: 400 18px/1.6 var(--font-body); color: var(--text-secondary); margin: 0;}
 .fgrid {display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;}
-.fcard {background: var(--color-bg); border: 1px solid var(--rule-soft); border-radius: 22px; padding: 26px 24px; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);}
+.fcard {background: var(--color-bg); border: 1px solid var(--rule-soft); border-radius: 22px; padding: 26px 24px;}
 .fsec.alt .fcard {background: var(--color-neutral-100);}
-.fcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+.fcard:hover { box-shadow: var(--shadow-lg); }
 .fcard .ico {width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 16px;}
 .fcard h3 {font: 600 18px/1.25 var(--font-body); margin: 0 0 8px; font-family: var(--font-body); letter-spacing: 0;}
 .fcard p {font: 400 14px/1.55 var(--font-body); color: rgba(32,30,29,.66); margin: 0;}
@@ -60,8 +60,8 @@
 .frelated {padding: 60px 0 20px;}
 .frelated h3 {font-size: 26px; margin: 0 0 22px;}
 .frel-grid {display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;}
-.frel {display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--color-surface); border-radius: 16px; color: var(--color-text); transition: transform .18s, box-shadow .18s;}
-.frel:hover {transform: translateY(-2px); box-shadow: var(--shadow-sm);}
+.frel {display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--color-surface); border-radius: 16px; color: var(--color-text);}
+.frel:hover {box-shadow: var(--shadow-sm);}
 .frel .ico {width: 34px; height: 34px; border-radius: 11px; flex: none; display: grid; place-items: center;}
 .frel b {font: 600 14px/1.2 var(--font-body);}
 @media (max-width: 820px) {
@@ -78,8 +78,4 @@
 @media (max-width: 520px) {
 .fgrid, .frel-grid {grid-template-columns: 1fr;}
 }
-@media (prefers-reduced-motion: reduce) {
-.fcard, .frel {transition: none;}
-}
-
 }

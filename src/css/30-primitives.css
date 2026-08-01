@@ -97,6 +97,5 @@ textarea.input { min-height: 90px; resize: vertical; }
 body{margin:0;background:#f5ead8}
 a{color:var(--color-accent-700);text-decoration:none}
 a:hover{color:var(--color-accent-600)}
-@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
 
 }
