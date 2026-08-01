@@ -125,7 +125,7 @@
       '<ul><li>Semantic HTML structure, with headings, landmarks, and labelled form controls.</li>' +
         '<li>Keyboard operability for interactive components, including dialogs, menus, and the daily check-in.</li>' +
         '<li>Colour combinations chosen to meet AA contrast ratios for body text and interface text.</li>' +
-        '<li>Support for the operating system\'s reduced-motion preference; decorative animation is suppressed when it is set.</li>' +
+        '<li>No decorative animation anywhere on this site. Nothing fades, slides, drifts or scrolls on its own, so there is nothing for a reduced-motion preference to suppress. The one moving element is the product demonstration on the home page, which is illustrative only and carries no information not also stated in the surrounding text.</li>' +
         '<li>Layouts that reflow to small viewports and tolerate browser text resizing up to 200%.</li></ul>',
       '<h3>3. Known limitations</h3>',
       '<ul><li>The interactive product demonstration on the home page is pointer-driven and is hidden on narrow viewports; the equivalent information is available in the surrounding text.</li>' +

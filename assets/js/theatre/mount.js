@@ -16,19 +16,28 @@
    ============================================================================ */
 
 /* Absolute specifiers, not relative: the build content-hashes these filenames
-   and rewrites references by path, which a "./scenes/x.js" would slip past. */
+   and rewrites references by path, which a "./scenes/x.js" would slip past.
+
+   Only scenes that exist are listed. An unregistered name is a no-op rather
+   than a failed request, so adding a scene means adding its file and its line
+   here together. */
 const SCENES = {
   workspace: () => import("/assets/js/theatre/scenes/workspace.js"),
   aeven: () => import("/assets/js/theatre/scenes/aeven.js"),
-  checkin: () => import("/assets/js/theatre/scenes/checkin.js"),
-  courses: () => import("/assets/js/theatre/scenes/courses.js"),
-  lms: () => import("/assets/js/theatre/scenes/lms.js"),
 };
 
 async function build(host) {
   const name = host.dataset.scene || "workspace";
   const load = SCENES[name];
   if (!load) return;
+
+  /* A theatre renders a mock product screen: invented names, invented
+     assignments, a search box that does not search. Read aloud it sounds like
+     real content, and its fake controls land in the tab order. It is an
+     illustration of the copy beside it, so it is hidden from assistive
+     technology and taken out of the tab order entirely. */
+  host.setAttribute("aria-hidden", "true");
+  host.inert = true;
 
   host.dataset.theatreState = "loading";
   try {
