@@ -9,9 +9,16 @@
  *                       PowerSchool, Google Calendar export…)
  *
  *  Tokens are stored locally with the rest of your data and sent only to the
- *  provider itself. Nothing is ever posted back to any platform. */
+ *  provider itself. Nothing is posted back to any platform unless a source is
+ *  explicitly set to Two-way — today only Todoist can do that, closing the
+ *  task there when you complete it here.
+ *
+ *  The page follows the Organic design: a sage status banner over stacked
+ *  source cards (logo · state · blurb · action, then account/sync/volume and
+ *  the direction control once connected), with the .ics importer in its own
+ *  Calendar feed section. */
 import { S, Assignments, Courses, save } from "../store.js";
-import { h, icon, iconEl, pageHead, toast, fmt, openModal, closeModal } from "../ui.js";
+import { h, icon, iconEl, toast, fmt, openModal, closeModal } from "../ui.js";
 import { parseICS } from "../ics.js";
 
 /* ── connection state (persists in the store) ── */
@@ -56,6 +63,7 @@ function importItems(items, sourceLabel) {
       type: /exam|midterm|final|quiz|test/i.test(it.title) ? "exam" : "assignment",
       notes: it.points ? `Worth ${it.points} points · imported from ${sourceLabel}` : `Imported from ${sourceLabel}`,
       source: sourceLabel, // provenance badge in the Organic assignments rows
+      extId: it.extId || null, // the id back at the source — two-way sync needs it
     });
     seen.add(key);
     added++;
@@ -269,8 +277,30 @@ async function todoistSync() {
   const projName = new Map(projects.map((p) => [p.id, p.name]));
   return tasks
     .filter((t) => t.due?.date)
-    .map((t) => ({ title: t.content, course: projName.get(t.project_id) || "Todoist", due: t.due.date.slice(0, 10) }));
+    .map((t) => ({ title: t.content, course: projName.get(t.project_id) || "Todoist", due: t.due.date.slice(0, 10), extId: t.id }));
 }
+
+/* Two-way: closing an imported task here closes it in Todoist too. Only fires
+ * when the card's direction is set to Two-way — Import only never writes back.
+ * Failures stay silent in the UI (the local completion already stands) but are
+ * logged, since a stale token shouldn't interrupt finishing your work. */
+async function todoistClose(extId, token) {
+  const r = await fetch(`https://api.todoist.com/api/v1/tasks/${extId}/close`, {
+    method: "POST", headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!r.ok) throw new Error(`Todoist error ${r.status}`);
+}
+window.addEventListener("aeven:assignment-status", (e) => {
+  const { id, status } = e.detail || {};
+  if (status !== "done") return; // re-opening here doesn't re-open there
+  const c = conns().todoist;
+  if (!c?.connected || c.dir !== "two-way" || !c.token) return;
+  const a = Assignments.get(id);
+  if (!a?.extId || a.source !== "Todoist") return;
+  todoistClose(a.extId, c.token)
+    .then(() => toast("Closed in Todoist too"))
+    .catch((err) => console.warn("[Integrations] Todoist write-back failed:", err));
+});
 function todoistConnect(rerender) {
   const tokInp = h("input", { class: "input", type: "password", placeholder: "Paste your API token" });
   const btn = h("button", { class: "btn primary" }, iconEl("plus", 13), "Connect");
@@ -424,73 +454,179 @@ function icsConnect(rerender) {
   });
 }
 
-/* ── provider definitions ── */
+/* ── provider definitions ──
+ * `account`  — what to show under "Account" on a connected card
+ * `unit`     — the noun the provider's imports are counted in
+ * `labels`   — every source tag its imports have been written under, so the
+ *              "Items brought in" count stays honest across connect paths
+ * `dirs`     — sync directions this provider can genuinely perform. Only
+ *              Todoist can write back (closing a task), so it's the only one
+ *              offered Two-way; the rest read and never post. */
 const PROVIDERS = [
   {
-    id: "canvas", name: "Canvas", tint: "#E2373B", iconName: "book",
-    blurb: "Live-sync assignments, due dates and points from your active Canvas courses — with an access token, or just paste your Canvas Calendar Feed link (no token needed).",
+    id: "canvas", name: "Canvas", tint: "#E2373B", iconName: "book", group: "sources",
+    blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course.",
     connect: canvasConnect, sync: canvasSync,
-    detail: (c) => c.account ? `Connected as ${c.account}` : (c.feedUrl ? "Connected via Calendar Feed" : (c.token ? "Connected via access token" : null)),
+    account: (c) => c.account || (c.feedUrl ? "Calendar feed" : (c.baseUrl || "").replace(/^https?:\/\//, "")),
+    unit: "assignment", labels: ["Canvas"], dirs: ["import"],
   },
   {
-    id: "classroom", name: "Google Classroom", tint: "#1A73E8", iconName: "grid",
-    blurb: "Imports coursework and due dates from your classes via each class's Google Calendar link — a 30-second copy-paste, no sign-in needed.",
+    id: "classroom", name: "Google Classroom", tint: "#1A73E8", iconName: "grid", group: "sources",
+    blurb: "Coursework and announcements from classes your school runs through Classroom.",
     connect: classroomConnect, sync: classroomSync,
-    detail: (c) => c.feeds?.length ? `${c.feeds.length} class calendar${c.feeds.length === 1 ? "" : "s"}` : null,
+    account: (c) => c.feeds?.length ? `${c.feeds.length} class calendar${c.feeds.length === 1 ? "" : "s"}` : "",
+    unit: "assignment", labels: ["Google Classroom"], dirs: ["import"],
   },
   {
-    id: "todoist", name: "Todoist", tint: "#E44332", iconName: "checkSquare",
-    blurb: "Pull every dated task from your Todoist projects — projects come in as courses.",
+    id: "todoist", name: "Todoist", tint: "#E44332", iconName: "checkSquare", group: "sources",
+    blurb: "Personal tasks and projects flow into your plan as flexible blocks. Completing either side keeps both in step.",
     connect: todoistConnect, sync: todoistSync,
+    account: () => "Connected with API token",
+    unit: "task", labels: ["Todoist"], dirs: ["two-way", "import"],
   },
   {
-    id: "ics", name: "Calendar feed (.ics)", tint: "#1E9E7A", iconName: "calendar",
-    blurb: "Universal importer — works with Canvas's Calendar Feed (no token needed), Schoology, Moodle, Blackboard, PowerSchool, Google Calendar. Paste the feed URL or upload the file.",
+    id: "ics", name: "Calendar feed (.ics)", tint: "#1E9E7A", iconName: "calendar", group: "calendar",
+    blurb: "Universal importer — Canvas's Calendar Feed, Schoology, Moodle, Blackboard, PowerSchool or a Google Calendar's secret address. Paste the URL or upload the file.",
     connect: icsConnect, sync: icsSync,
-    detail: (c) => c.name ? `Imported from ${c.name}` : null,
+    account: (c) => c.name || (c.url || "").replace(/^https?:\/\//, "").slice(0, 44) || "",
+    unit: "event", labels: ["Calendar feed (.ics)", "calendar feed"], dirs: ["import"],
   },
 ];
 
-function providerCard(p, rerender) {
+const DIR_LABEL = { "two-way": "Two-way", import: "Import only" };
+const dirOf = (id) => conns()[id]?.dir || "import";
+const plural = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
+/* How many assignments on the plan came from this provider. */
+function importedCount(p) {
+  const labels = new Set(p.labels.map((s) => s.toLowerCase()));
+  return Assignments.list().filter((a) => a.source && labels.has(String(a.source).toLowerCase())).length;
+}
+
+/* Run one provider's sync and merge the result. Returns the counts so both
+ * the per-card button and "Sync all now" can report the same way. */
+async function runSync(p) {
+  const items = await p.sync();
+  const { added, skipped } = importItems(items, p.name);
+  conns()[p.id].at = Date.now(); save();
+  return { added, skipped };
+}
+
+/* ── one source card ── */
+function sourceCard(p, rerender) {
   const connected = isConnected(p.id);
   const c = conns()[p.id] || {};
-  const sub = connected ? (p.detail?.(c) || "Connected") + (c.at ? " · " + fmt.ago(c.at) : "") : "Not connected";
-  const head = h("div", { style: "display:flex;align-items:center;gap:0.8rem;margin-bottom:0.7rem" },
-    h("span", { style: `width:42px;height:42px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, ${p.tint} 14%, transparent);color:${p.tint};box-shadow:inset 0 0 0 1px color-mix(in srgb, ${p.tint} 30%, transparent)`, html: icon(p.iconName, 20) }),
-    h("div", { style: "flex:1;min-width:0" },
-      h("div", { style: "font-weight:700;color:var(--ink);font-size:0.95rem" }, p.name),
-      h("div", { style: "font-size:0.72rem;color:var(--slate)" }, sub)),
-    connected ? h("span", { style: `font-size:0.66rem;font-family:var(--font-mono);color:${p.tint};background:color-mix(in srgb, ${p.tint} 12%, transparent);padding:0.15rem 0.5rem;border-radius:999px`, html: `${icon("check", 10)} LINKED` }) : null);
 
-  const body = h("p", { style: "font-family:var(--font-serif);font-size:0.85rem;color:var(--slate);line-height:1.6;margin-bottom:0.9rem" }, p.blurb);
+  const logo = h("span", {
+    class: "oic-logo",
+    style: `color:${p.tint};background:color-mix(in srgb, ${p.tint} 10%, var(--surface-2))`,
+    html: icon(p.iconName, 24),
+  });
 
-  const actions = h("div", { style: "display:flex;gap:0.5rem;flex-wrap:wrap" });
-  if (!connected) {
-    actions.append(h("button", { class: "btn primary sm", onClick: () => p.connect(rerender) }, iconEl("plus", 13), `Connect ${p.name.split(" (")[0]}`));
-  } else {
-    const syncBtn = h("button", { class: "btn primary sm" }, iconEl("reset", 13), "Sync now");
-    syncBtn.addEventListener("click", async () => {
-      syncBtn.disabled = true; syncBtn.innerHTML = ""; syncBtn.append(iconEl("reset", 13), "Syncing…");
-      try {
-        const items = await p.sync();
-        const { added, skipped } = importItems(items, p.name);
-        conns()[p.id].at = Date.now(); save();
-        toast(added ? `${p.name}: ${added} added${skipped ? `, ${skipped} already had` : ""}` : `${p.name}: everything already up to date`);
-        rerender();
-      } catch (err) {
-        if (err.message !== "No file chosen") { // picker cancel isn't an error
-          toast(err.message, "error");
-          console.warn("[Integrations] sync failed:", err);
-        }
-        syncBtn.disabled = false; syncBtn.innerHTML = ""; syncBtn.append(iconEl("reset", 13), "Sync now");
+  const state = connected
+    ? h("span", { class: "o-tag t-sage" }, "Connected")
+    : h("span", { class: "o-tag t-neutral" }, "Not connected");
+
+  const action = connected
+    ? h("button", {
+        class: "o-btn s", onClick: () => { disconnect(p.id); toast(`${p.name} disconnected`); rerender(); },
+      }, "Disconnect")
+    : h("button", { class: "o-btn p", onClick: () => p.connect(rerender) }, "Connect");
+
+  const card = h("div", { class: "o-int-card" + (connected ? "" : " off") },
+    h("div", { class: "oic-head" },
+      logo,
+      h("div", { class: "oic-body" },
+        h("div", { class: "oic-titleline" }, h("h3", { class: "oic-name" }, p.name), state),
+        h("p", { class: "oic-desc" }, p.blurb)),
+      h("div", { class: "oic-action" }, action)));
+
+  if (!connected) return card;
+
+  /* ── connected: the account/sync/volume strip ── */
+  const count = importedCount(p);
+  card.append(
+    h("div", { class: "oic-rule" }),
+    h("dl", { class: "oic-meta" },
+      h("div", null, h("dt", null, "Account"), h("dd", null, p.account?.(c) || "This device")),
+      h("div", null, h("dt", null, "Last synced"), h("dd", null, c.at ? fmt.ago(c.at) : "Not yet")),
+      h("div", null, h("dt", null, "Items brought in"), h("dd", null, plural(count, p.unit)))));
+
+  /* ── foot: per-source actions on the left, direction on the right ── */
+  const syncBtn = h("button", { class: "o-btn g" }, "Sync now");
+  syncBtn.addEventListener("click", async () => {
+    syncBtn.disabled = true; syncBtn.textContent = "Syncing…";
+    try {
+      const { added, skipped } = await runSync(p);
+      toast(added ? `${p.name}: ${added} added${skipped ? `, ${skipped} already had` : ""}` : `${p.name}: everything already up to date`);
+      rerender();
+    } catch (err) {
+      if (err.message !== "No file chosen") { // picker cancel isn't an error
+        toast(err.message, "error");
+        console.warn("[Integrations] sync failed:", err);
       }
-    });
-    actions.append(syncBtn,
-      h("button", { class: "btn sm", onClick: () => p.connect(rerender) }, iconEl("settings", 13), "Reconfigure"),
-      h("button", { class: "btn sm", style: "color:var(--red)", onClick: () => { disconnect(p.id); toast(`${p.name} disconnected`); rerender(); } }, iconEl("x", 13), "Disconnect"));
+      syncBtn.disabled = false; syncBtn.textContent = "Sync now";
+    }
+  });
+
+  const acts = h("div", { class: "oic-foot-acts" },
+    syncBtn,
+    h("button", { class: "o-btn g", onClick: () => p.connect(rerender) }, "Reconfigure"));
+
+  /* Direction: a real control only where the provider can do more than read.
+     Import-only sources say so plainly rather than offering a dead toggle. */
+  let dirEl;
+  if (p.dirs.length > 1) {
+    const cur = dirOf(p.id);
+    dirEl = h("div", { class: "o-dirseg", role: "group", "aria-label": `${p.name} sync direction` },
+      ...p.dirs.map((d) => h("button", {
+        class: d === cur ? "on" : "", "aria-pressed": String(d === cur),
+        onClick: () => {
+          conns()[p.id].dir = d; save();
+          toast(d === "two-way"
+            ? `${p.name}: completing here now closes it there too`
+            : `${p.name}: import only — nothing is sent back`);
+          rerender();
+        },
+      }, DIR_LABEL[d])));
+  } else {
+    dirEl = h("span", { class: "oic-dirnote" }, "Import only");
   }
 
-  return h("div", { class: "card pad" }, head, body, actions);
+  card.append(h("div", { class: "oic-foot" }, acts, dirEl));
+  return card;
+}
+
+/* ── the sage status banner ── */
+function statusBanner(rerender) {
+  const linked = PROVIDERS.filter((p) => isConnected(p.id));
+  const lastAt = Math.max(0, ...linked.map((p) => conns()[p.id].at || 0));
+  const onPlan = Assignments.list().filter((a) => a.source).length;
+
+  const text = linked.length
+    ? `${linked.length} of ${PROVIDERS.length} sources connected · ${lastAt ? `last full sync ${fmt.ago(lastAt)}` : "not synced yet"} · ${plural(onPlan, "item")} on your plan`
+    : "No sources connected yet · connect one below and your coursework lands on your plan automatically";
+
+  const btn = h("button", { class: "o-btn s" }, "Sync all now");
+  btn.disabled = !linked.length;
+  btn.addEventListener("click", async () => {
+    btn.disabled = true; btn.textContent = "Syncing…";
+    // A file-based .ics connection re-syncs by re-picking the file — that
+    // would pop a file dialog mid-bulk-sync, so it stays a per-card action.
+    const bulk = linked.filter((p) => !(p.id === "ics" && !conns().ics?.url));
+    let added = 0, skipped = 0, failed = 0;
+    for (const p of bulk) {
+      try { const r = await runSync(p); added += r.added; skipped += r.skipped; }
+      catch (err) { failed++; console.warn(`[Integrations] ${p.name} sync failed:`, err); }
+    }
+    const note = failed ? ` · ${failed} source${failed === 1 ? "" : "s"} couldn't be reached` : "";
+    toast(added ? `${added} added${skipped ? `, ${skipped} already had` : ""}${note}` : `Everything already up to date${note}`,
+      failed && !added ? "error" : "ok");
+    rerender();
+  });
+
+  return h("div", { class: "o-sync-banner" },
+    h("span", { class: "osb-dot" }), h("p", { class: "osb-text" }, text), btn);
 }
 
 export const integrationsView = {
@@ -498,15 +634,24 @@ export const integrationsView = {
   render(el) {
     const rerender = () => this.render(el);
     el.innerHTML = "";
+
+    // connected sources rise to the top — what's live matters more than what's on offer
+    const bySection = (group) => PROVIDERS.filter((p) => p.group === group)
+      .sort((a, b) => Number(isConnected(b.id)) - Number(isConnected(a.id)));
+
     el.append(
-      pageHead("Account", "Integrations", "Connect your school's platforms to pull assignments and deadlines straight into AevenSpace."),
-      h("div", { class: "grid g2", style: window.innerWidth < 760 ? "grid-template-columns:1fr" : "" },
-        ...PROVIDERS.map((p) => providerCard(p, rerender))),
-      h("div", { class: "card pad", style: "margin-top:1rem;background:linear-gradient(135deg, var(--acc-glow), transparent 65%), var(--surface)" },
-        h("div", { style: "display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem" },
-          h("span", { style: "color:var(--acc-deep)", html: icon("lock", 15) }),
-          h("b", { style: "color:var(--ink);font-size:0.9rem" }, "How syncing works")),
-        h("p", { style: "font-family:var(--font-serif);font-size:0.84rem;color:var(--slate);line-height:1.7" },
-          "Connections talk directly from your browser to the platform — AevenSpace has no server in the middle, and nothing is ever posted back. Tokens are saved locally on this device alongside your data, so only connect on a device you trust. Imported assignments become normal AevenSpace tasks you can edit, break down, and plan around; re-syncing skips anything you already have.")));
+      h("h1", { class: "o-display" }, "Integrations"),
+      h("p", { class: "o-lede" }, "Pull coursework and tasks in from the tools you already use. Aeven schedules them into your day around your energy and stress check-ins."),
+      statusBanner(rerender),
+      h("p", { class: "o-eyebrow" }, "Connected sources"),
+      h("div", { class: "o-int-cards" }, ...bySection("sources").map((p) => sourceCard(p, rerender))),
+      h("p", { class: "o-eyebrow" }, "Calendar feed"),
+      h("div", { class: "o-int-cards" }, ...bySection("calendar").map((p) => sourceCard(p, rerender))),
+      h("div", { class: "o-int-card" },
+        h("div", { class: "oic-titleline" },
+          h("span", { style: "color:var(--acc-700);display:inline-flex", html: icon("lock", 15) }),
+          h("h3", { class: "oic-name" }, "How syncing works")),
+        h("p", { class: "oic-desc", style: "max-width:64ch" },
+          "Connections talk directly from your browser to the platform — AevenSpace has no server in the middle. Tokens are saved locally on this device alongside your data, so only connect on a device you trust. Imported work becomes normal AevenSpace tasks you can edit, break down and plan around; re-syncing skips anything you already have. Nothing is ever posted back unless you set a source to Two-way.")));
   },
 };

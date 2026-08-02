@@ -441,6 +441,9 @@ export const Assignments = {
     a.status = status; a.completedAt = status === "done" ? Date.now() : null;
     if (status === "done") logActivity("done", `Completed “${a.title}”`);
     save();
+    // The single completion chokepoint — two-way integrations listen here to
+    // mirror the change back to the source (see views/integrations.js).
+    window.dispatchEvent(new CustomEvent("aeven:assignment-status", { detail: { id, status } }));
   },
   toggle(id) { const a = this.get(id); if (a) this.setStatus(id, a.status === "done" ? "todo" : "done"); },
   open: () => S.assignments.filter((a) => a.status !== "done"),
