@@ -68,27 +68,6 @@ html{scroll-behavior:smooth}
 .nav-mobile-sheet .nm-sep{height:1px;background:var(--rule-soft);margin:6px 8px}
 .nav-mobile-sheet .nm-cta{background:var(--color-accent-cta);color:var(--color-bg);text-align:center;margin-top:4px}
 
-/* ── scattered note cards: idle jiggle ──────────────────────────────────
-   Each card keeps its own resting angle (--rot) and drifts around it. The
-   staggered --dur/--delay per card stop them moving as one block. Negative
-   delays mean they're already mid-drift on load rather than all starting
-   from the same pose. transform only — no layout work. */
-@keyframes noteJiggle {
-  0%   { transform: rotate(var(--rot)) translate3d(0, 0, 0); }
-  25%  { transform: rotate(calc(var(--rot) + 0.9deg)) translate3d(1px, -2px, 0); }
-  50%  { transform: rotate(calc(var(--rot) - 0.7deg)) translate3d(-1px, 1px, 0); }
-  75%  { transform: rotate(calc(var(--rot) + 0.5deg)) translate3d(2px, 1px, 0); }
-  100% { transform: rotate(var(--rot)) translate3d(0, 0, 0); }
-}
-.jiggle {
-  transform: rotate(var(--rot));
-  animation: noteJiggle var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
-  will-change: transform;
-}
-@media (prefers-reduced-motion: reduce) {
-  .jiggle { animation: none; }
-}
-
 /* ── hero rotating word: underline-sweep reveal ─────────────────────────
    Two word layers stacked in a fixed-width box (sized in JS to the longest
    word, so the sentence never reflows). A thin accent underline grows under

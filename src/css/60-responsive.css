@@ -18,14 +18,6 @@
   #top p { font-size: 17px !important; }
   #hero-sim { display: none; } /* desktop cursor-driven demo — not touch-friendly at this width */
 
-  /* stat strip: 4-up to 2x2 */
-  section > div[style*="border-top:1px solid var(--rule)"][style*="border-bottom:1px solid var(--rule)"] {
-    flex-wrap: wrap !important;
-  }
-  section > div[style*="border-top:1px solid var(--rule)"][style*="border-bottom:1px solid var(--rule)"] > div {
-    flex: 1 1 50% !important; border-left: none !important; padding: 20px 14px !important;
-  }
-
   /* every two-column / three-column grid section becomes one column */
   section [style*="grid-template-columns:1fr 1fr"],
   section [style*="grid-template-columns:340px 1fr"],
@@ -34,13 +26,6 @@
     grid-template-columns: 1fr !important; gap: 32px !important;
   }
   section [style*="grid-template-columns:repeat(3,1fr)"] > div[style*="border-left:1px solid"] { border-left: none !important; border-top: 1px solid var(--rule-soft) !important; padding-left: 0 !important; padding-right: 0 !important; }
-
-  /* "nine tabs" scattered sticky-note collage: flatten to a simple stack */
-  section div[style*="height:440px"] { height: auto !important; display: flex !important; flex-direction: column !important; gap: 10px !important; padding-bottom: 4px !important; }
-  /* Flattened to a plain stack on phones — kill the jiggle too, or the
-     animation keeps re-applying a rotation over the static layout. */
-  section div[style*="height:440px"] span[style*="position:absolute"] { position: static !important; transform: none !important; animation: none !important; display: inline-block; }
-  section div[style*="height:440px"] > div[style*="position:absolute"] { position: static !important; margin-top: 14px; }
 
   /* product tabs showcase: stack the tab list above the preview, drop fixed height */
   #product > div[style*="align-items:flex-end"] { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
