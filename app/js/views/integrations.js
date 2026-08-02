@@ -465,6 +465,7 @@ function icsConnect(rerender) {
 const PROVIDERS = [
   {
     id: "canvas", name: "Canvas", tint: "#E2373B", iconName: "book", group: "sources",
+    logo: "/assets/integrations/canvas.svg",
     blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course.",
     connect: canvasConnect, sync: canvasSync,
     account: (c) => c.account || (c.feedUrl ? "Calendar feed" : (c.baseUrl || "").replace(/^https?:\/\//, "")),
@@ -472,6 +473,7 @@ const PROVIDERS = [
   },
   {
     id: "classroom", name: "Google Classroom", tint: "#1A73E8", iconName: "grid", group: "sources",
+    logo: "/assets/integrations/google-classroom.svg",
     blurb: "Coursework and announcements from classes your school runs through Classroom.",
     connect: classroomConnect, sync: classroomSync,
     account: (c) => c.feeds?.length ? `${c.feeds.length} class calendar${c.feeds.length === 1 ? "" : "s"}` : "",
@@ -479,6 +481,7 @@ const PROVIDERS = [
   },
   {
     id: "todoist", name: "Todoist", tint: "#E44332", iconName: "checkSquare", group: "sources",
+    logo: "/assets/integrations/todoist.svg",
     blurb: "Personal tasks and projects flow into your plan as flexible blocks. Completing either side keeps both in step.",
     connect: todoistConnect, sync: todoistSync,
     account: () => "Connected with API token",
@@ -517,11 +520,15 @@ function sourceCard(p, rerender) {
   const connected = isConnected(p.id);
   const c = conns()[p.id] || {};
 
-  const logo = h("span", {
-    class: "oic-logo",
-    style: `color:${p.tint};background:color-mix(in srgb, ${p.tint} 10%, var(--surface-2))`,
-    html: icon(p.iconName, 24),
-  });
+  // Brand marks where the provider has one; the generic .ics importer keeps
+  // an icon, since a calendar feed isn't any one company's product.
+  const logo = p.logo
+    ? h("span", { class: "oic-logo" }, h("img", { src: p.logo, alt: "", width: 34, height: 34 }))
+    : h("span", {
+        class: "oic-logo",
+        style: `color:${p.tint};background:color-mix(in srgb, ${p.tint} 10%, var(--surface-2))`,
+        html: icon(p.iconName, 24),
+      });
 
   const state = connected
     ? h("span", { class: "o-tag t-sage" }, "Connected")
