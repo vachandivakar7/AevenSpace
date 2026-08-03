@@ -10,6 +10,15 @@
    ============================================================ */
 
 :root {
+    /* The light half of the pair, said out loud. The dark theme declares its
+       own scheme further down; this is the state with no [data-theme] on the
+       root, which would otherwise go undeclared — and an undeclared cream page
+       is what Chrome on Android treats as fair game for Auto Dark Theme,
+       inverting the ground and dragging the terracotta down with it. Saying
+       `light` here opts out, and keeps the scrollbars, caret, autofill and
+       native dropdowns matching the paper rather than the OS. */
+    color-scheme: light;
+
     /* ── ground & ink ── */
     --paper: #f5ead8;
     --paper-2: #ebddc5;

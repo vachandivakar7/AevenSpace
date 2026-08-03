@@ -2,6 +2,13 @@
    Light + dark via [data-theme], defaulting to the OS preference. */
 
 :root {
+    /* This console is the one surface with a real light *and* dark palette, so
+       it declares both and lets the rules below pick. Without this the tokens
+       went dark while everything the browser paints itself — scrollbars, the
+       overscroll canvas, select popups, date pickers, autofill, the caret —
+       stayed light, which is the seam you notice on a dark admin screen. */
+    color-scheme: light dark;
+
     --bg: #fafafa; --panel: #ffffff; --panel-2: #f4f4f5;
     --ink: #18181b; --ink-2: #3f3f46; --mut: #71717a; --mut-2: #a1a1aa;
     --line: #e4e4e7; --line-2: #d4d4d8;
@@ -15,8 +22,12 @@
     --mono: 'JetBrains Mono', ui-monospace, monospace;
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#09090b; --panel:#101012; --panel-2:#18181b; --ink:#fafafa; --ink-2:#d4d4d8; --mut:#a1a1aa; --mut-2:#71717a; --line:#232326; --line-2:#2e2e33; --acc:#fafafa; --acc-ink:#101012; --blue-bg:#12203f; --green-bg:#0d2818; --amber-bg:#2b1d05; --red-bg:#2b0f0e; --violet-bg:#1e1436; --sh-sm:0 1px 2px rgba(0,0,0,0.4); --sh-md:0 4px 12px rgba(0,0,0,0.5); --sh-lg:0 12px 32px rgba(0,0,0,0.6); } }
-:root[data-theme="dark"] { --bg:#09090b; --panel:#101012; --panel-2:#18181b; --ink:#fafafa; --ink-2:#d4d4d8; --mut:#a1a1aa; --mut-2:#71717a; --line:#232326; --line-2:#2e2e33; --acc:#fafafa; --acc-ink:#101012; --blue-bg:#12203f; --green-bg:#0d2818; --amber-bg:#2b1d05; --red-bg:#2b0f0e; --violet-bg:#1e1436; --sh-sm:0 1px 2px rgba(0,0,0,0.4); --sh-md:0 4px 12px rgba(0,0,0,0.5); --sh-lg:0 12px 32px rgba(0,0,0,0.6); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg:#09090b; --panel:#101012; --panel-2:#18181b; --ink:#fafafa; --ink-2:#d4d4d8; --mut:#a1a1aa; --mut-2:#71717a; --line:#232326; --line-2:#2e2e33; --acc:#fafafa; --acc-ink:#101012; --blue-bg:#12203f; --green-bg:#0d2818; --amber-bg:#2b1d05; --red-bg:#2b0f0e; --violet-bg:#1e1436; --sh-sm:0 1px 2px rgba(0,0,0,0.4); --sh-md:0 4px 12px rgba(0,0,0,0.5); --sh-lg:0 12px 32px rgba(0,0,0,0.6); } }
+/* Forcing light from the toggle while the OS is dark has to say so too —
+   otherwise `light dark` above resolves to the OS's answer and the console
+   paints a light panel with dark scrollbars. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; --bg:#09090b; --panel:#101012; --panel-2:#18181b; --ink:#fafafa; --ink-2:#d4d4d8; --mut:#a1a1aa; --mut-2:#71717a; --line:#232326; --line-2:#2e2e33; --acc:#fafafa; --acc-ink:#101012; --blue-bg:#12203f; --green-bg:#0d2818; --amber-bg:#2b1d05; --red-bg:#2b0f0e; --violet-bg:#1e1436; --sh-sm:0 1px 2px rgba(0,0,0,0.4); --sh-md:0 4px 12px rgba(0,0,0,0.5); --sh-lg:0 12px 32px rgba(0,0,0,0.6); }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { font-size: 15px; }

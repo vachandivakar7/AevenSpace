@@ -8,6 +8,11 @@
    ============================================================ */
 
 :root {
+    /* Single fixed light palette, same as the marketing site — declared so a
+       dark-mode browser leaves it alone rather than auto-darkening it, and so
+       the email/password fields get light native chrome to match the cream. */
+    color-scheme: light;
+
     --color-bg: #f5ead8;
     --color-panel: #ece0c9;   /* slightly deeper ground behind the card */
     --color-surface: #ebddc5;

@@ -1,6 +1,17 @@
 @layer tokens {
 
 :root {
+  /* The palette below is a single fixed light one — cream ground, ink text —
+     and there is no dark counterpart. Saying so is what keeps it intact: a
+     browser told nothing assumes the page can be darkened for it, and Chrome
+     on Android does exactly that (Auto Dark Theme), inverting the cream to a
+     muddy grey and taking the terracotta with it. Declaring the scheme opts
+     out of that, and lines up the scrollbars, caret, autofill and native
+     dropdowns with the page instead of with the OS.
+
+     If a real dark palette is ever added, this becomes `light dark`. */
+  color-scheme: light;
+
   --color-bg: #f5ead8;
   --color-surface: #ebddc5;
   --color-text: #201e1d;
