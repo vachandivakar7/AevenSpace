@@ -1,64 +1,26 @@
-/* View transitions between pages.
-   Must sit outside @layer — the at-rule is not a style rule and the browser
-   reads it at the top level. Same-origin navigations cross-fade instead of
-   flashing white, which is most of what makes a multi-page site feel like an
-   application rather than a set of documents. Browsers without support simply
-   navigate as before. */
-@view-transition { navigation: auto; }
-
 @layer utilities {
 
 /* ===========================================================================
    Motion
    ===========================================================================
-   The brand is "calm", "quiet", "no noise", and the motion has to agree with
-   that or it undercuts the copy. So: no cursor tilt on cards, no magnetic
-   buttons, nothing that asks to be noticed. What is here is entrances that
-   settle, surfaces that acknowledge a pointer, and pages that hand over rather
-   than cut.
+   The landing pages are static: no entrances, no transitions, no hover
+   animation, no page transitions. Content is simply there when the page is.
 
-   Everything is suppressed under prefers-reduced-motion at the bottom of this
-   file — including the page transition. */
+   The single exception is the hero simulation (#hero-sim), which is the
+   product demo — a cursor driving the real UI. Its motion is the content, so
+   it is exempted from the site-wide suppression at the bottom of this file
+   and keeps its own timing in assets/hero-sim.css.
 
-/* ── Entrances ───────────────────────────────────────────────────────────────
-   .reveal fades up once on first sight. Inside a [data-stagger] container the
-   children arrive in sequence rather than together, which reads as considered
-   rather than mechanical. The delay is set by motion.js as a custom property so
-   the timing lives in CSS. */
-.js .reveal {
-  opacity: 0;
-  transform: translateY(var(--reveal-shift, 20px));
-  transition:
-    opacity var(--dur-slower) var(--ease-out) var(--reveal-delay, 0ms),
-    transform var(--dur-slower) var(--ease-out) var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
-}
-.js .reveal.in-view { opacity: 1; transform: none; }
-/* release the compositor hint once the entrance has played */
-.js .reveal.in-view.settled { will-change: auto; }
-
-/* ── The fail-safe ───────────────────────────────────────────────────────────
-   The rule above hides most of the page the instant `js` lands in <head>, and
-   only motion.js can hand it back. On a slow phone that script may be seconds
-   away; if it 404s, is blocked, or throws, it never comes at all — and the
-   whole showcase stays at opacity 0 with no way for a visitor to know there was
-   anything there. So the hiding is time-limited: after two seconds without
-   motion.js the content shows itself, animation or no animation.
-
-   motion.js sets `motion-ready` as its first act, which removes this timer
-   before it can fire. It is a dead branch on any load that works. */
-.js:not(.motion-ready) .reveal { animation: reveal-failsafe 1ms linear 2s forwards; }
-@keyframes reveal-failsafe { to { opacity: 1; transform: none; } }
-
-/* Static tier: entrances are the one thing a struggling device gains nothing
-   from. Everything is simply present. */
-.js.perf-static .reveal {
-  opacity: 1; transform: none; transition: none; animation: none; will-change: auto;
-}
+   NOTE on .reveal: upstream hid every .reveal at opacity 0 and let motion.js
+   fade it back in. With entrances removed there is nothing to fade, so the
+   hiding rule is gone entirely — content is simply present. The fail-safe and
+   the perf-static override that existed to rescue that rule go with it; there
+   is no longer a state in which the page can be stuck invisible. */
 
 /* ── Pointer response ────────────────────────────────────────────────────────
    Only for devices that actually have a pointer; on touch these would either
-   never fire or stick after a tap. */
+   never fire or stick after a tap. Kept: a hover lift is feedback, not motion
+   the page performs at you. */
 @media (hover: hover) and (pointer: fine) {
   .lift {
     transition:
@@ -74,29 +36,31 @@
 }
 
 /* ── Depth ───────────────────────────────────────────────────────────────────
-   Decorative shapes drift against the scroll. motion.js writes the offset; the
-   element only ever moves on the compositor. */
-.parallax { will-change: transform; }
+   Kept as a compositor hint only; motion.js no longer writes an offset. */
+.parallax { will-change: auto; }
 .perf-static .parallax { transform: none !important; will-change: auto; }
 
-/* ── Page transition ─────────────────────────────────────────────────────────
-   A short cross-fade. Long enough to register, short enough that a visitor
-   clicking through three pages never waits on it. */
-::view-transition-old(root) { animation: vt-out var(--dur-fast) var(--ease-out) both; }
-::view-transition-new(root) { animation: vt-in var(--dur-base) var(--ease-out) both; }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
-
 /* ── Reduced motion ──────────────────────────────────────────────────────────
-   Content still arrives; it just arrives immediately. */
+   Only the pointer feedback above is left to suppress. */
 @media (prefers-reduced-motion: reduce) {
-  .js .reveal { opacity: 1; transform: none; transition: none; }
   .lift, .btn { transition: none; }
   .lift:hover { transform: none; }
   .btn:active { transform: none; }
-  .parallax { transform: none !important; }
-  ::view-transition-old(root),
-  ::view-transition-new(root) { animation: none; }
 }
 
+}
+
+/* ── No motion ───────────────────────────────────────────────────────────────
+   Outside @layer on purpose: layered !important loses to unlayered !important,
+   so this has to sit here to actually win.
+
+   :not(#hero-sim *) — and the matching :not(#hero-sim) — carve the demo and
+   everything inside it out of the rule. The demo animates a cursor across the
+   real product UI; suppressing that would remove the thing the page exists to
+   show. Everything else on the site holds still. */
+*:not(#hero-sim):not(#hero-sim *),
+*:not(#hero-sim):not(#hero-sim *)::before,
+*:not(#hero-sim):not(#hero-sim *)::after {
+  animation: none !important;
+  transition: none !important;
 }

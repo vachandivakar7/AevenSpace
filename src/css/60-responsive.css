@@ -14,7 +14,9 @@
 
   /* hero */
   #top { padding: 28px 18px 0 !important; }
-  #top h1 { font-size: 40px !important; line-height: 1.05 !important; max-width: none !important; }
+  /* Size comes from the clamp() on .hero-h1, which already bottoms out at a
+     phone-appropriate size — only the width cap needs lifting here. */
+  #top h1 { max-width: none !important; }
   #top p { font-size: 17px !important; }
   /* The hero demo used to be hidden below this width for being cursor-driven.
      It is the first thing the page has to prove, so it stays: hero-sim.css

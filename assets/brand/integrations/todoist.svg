@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Todoist">
+  <rect width="48" height="48" rx="11" fill="#E44332"/>
+  <g fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round">
+    <path d="M12.6 17.8l7.7 4.45 15.1-8.72"/>
+    <path d="M12.6 25.2l7.7 4.45 15.1-8.72"/>
+    <path d="M12.6 32.6l7.7 4.45 15.1-8.72"/>
+  </g>
+</svg>

@@ -65,7 +65,7 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .who { font-size: 0.78rem; color: var(--mut); font-family: var(--mono); }
 .muted { font-size: 0.72rem; color: var(--mut-2); }
 #page { padding: 1.6rem; max-width: 1280px; animation: pageIn 0.28s var(--ease); }
-@keyframes pageIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; } }
+@keyframes pageIn { from { transform: translateY(5px); } to { transform: none; } }
 
 /* ── primitives ── */
 .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.9rem; border-radius: var(--r-sm); font-size: 0.82rem; font-weight: 500; border: 1px solid var(--line-2); background: var(--panel); transition: all 0.15s; }
@@ -155,7 +155,7 @@ tbody tr:last-child td { border-bottom: none; }
 .mini-val { font-size: 0.74rem; color: var(--mut); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
 
 /* drawer (user detail) */
-.drawer-veil { position: fixed; inset: 0; background: rgba(0,0,0,0.32); z-index: 60; opacity: 0; transition: opacity 0.25s; }
+.drawer-veil { position: fixed; inset: 0; background: rgba(0,0,0,0.32); z-index: 60; opacity: 0;  }
 .drawer-veil.on { opacity: 1; }
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 92vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--sh-lg); z-index: 61; transform: translateX(102%); transition: transform 0.3s var(--ease); display: flex; flex-direction: column; }
 .drawer.on { transform: none; }
@@ -192,7 +192,7 @@ tbody tr:last-child td { border-bottom: none; }
 .audit-what .t-mut { display: block; margin-top: 1px; }
 
 /* toast + skeleton + empty */
-#toast { position: fixed; bottom: 1.4rem; left: 50%; transform: translate(-50%, 12px); background: var(--acc); color: var(--acc-ink); font-size: 0.8rem; font-weight: 500; padding: 0.55rem 1rem; border-radius: 8px; box-shadow: var(--sh-lg); opacity: 0; transition: opacity 0.25s, transform 0.3s var(--ease); z-index: 200; pointer-events: none; }
+#toast { position: fixed; bottom: 1.4rem; left: 50%; transform: translate(-50%, 12px); background: var(--acc); color: var(--acc-ink); font-size: 0.8rem; font-weight: 500; padding: 0.55rem 1rem; border-radius: 8px; box-shadow: var(--sh-lg); opacity: 0; transition: transform 0.3s var(--ease); z-index: 200; pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 .skel { border-radius: var(--r-sm); background: linear-gradient(100deg, var(--panel-2) 40%, var(--line) 50%, var(--panel-2) 60%); background-size: 220% 100%; animation: skel 1.2s linear infinite; }
 @keyframes skel { to { background-position: -120% 0; } }

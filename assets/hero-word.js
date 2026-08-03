@@ -3,11 +3,10 @@
 
    The outgoing word erases letter-by-letter (right to left), then the incoming
    word writes itself in letter-by-letter (left to right), with a thin accent
-   caret tracking the write position. Each letter eases in with a short
-   overlapping fade so the sequence reads as handwriting appearing rather than
-   a mechanical terminal typer.
+   caret tracking the write position. Letters appear instantly, one after the
+   other, so the sequence reads as writing rather than fading in.
 
-   Usage: HeroWord.mount(el, { words, holdMs, letterMs, eraseMs, caretFadeMs })
+   Usage: HeroWord.mount(el, { words, holdMs, letterMs, eraseMs })
    `el` must contain: .hw-word.hw-a, .hw-word.hw-b, .hw-underline (see index.html).
    Reusable/deterministic: swap the `words` array to add or remove rotations.
    ============================================================================ */
@@ -23,8 +22,6 @@
     const holdMs = o.holdMs || 2000;        // pause on a finished word
     const letterMs = o.letterMs || 46;      // per-letter cadence while writing
     const eraseMs = o.eraseMs || 26;        // per-letter cadence while erasing (faster)
-    const letterFadeMs = o.letterFadeMs || 190; // each letter's own ease-in
-    const caretFadeMs = o.caretFadeMs || 420;   // caret fade once the word lands
     // Each word writes itself in the next colour. Cycled independently of the
     // word list length so the pairing stays even if words are added/removed.
     const colors = o.colors || null;
@@ -45,21 +42,34 @@
     // rebuilt in place. Keep it in the DOM (markup is shared) but inert.
     wordB.style.display = "none";
 
-    // Reserve the box to the longest word so the sentence never reflows.
-    function sizeToLongestWord() {
+    // Width of one word in the headline's own face, measured off-screen.
+    function measure(word) {
       const probe = document.createElement("span");
       probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;top:0;left:0;pointer-events:none;";
+      probe.textContent = word;
       el.appendChild(probe);
-      let max = 0;
-      words.forEach((w) => { probe.textContent = w; max = Math.max(max, probe.getBoundingClientRect().width); });
+      const w = probe.getBoundingClientRect().width;
       el.removeChild(probe);
-      el.style.width = Math.ceil(max) + "px";
+      return Math.ceil(w);
     }
-    sizeToLongestWord();
-    // The display webfont resolves after first paint; measuring in the fallback
-    // face under-reserves the box and the line would reflow on swap.
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeToLongestWord);
-    global.addEventListener("resize", sizeToLongestWord);
+
+    // The box tracks the word currently on screen rather than reserving room
+    // for the longest one. In a centred headline a fixed box would leave a
+    // visible gap after every word shorter than "Confident"; sizing per word
+    // keeps the line optically centred throughout. The sentence still never
+    // reflows mid-write, because the width is set before the word is drawn.
+    let sizedFor = null;
+    function sizeTo(word) {
+      sizedFor = word;
+      el.style.width = measure(word) + "px";
+    }
+    sizeTo(words[0]);
+    // The webfont resolves after first paint; measuring in the fallback face
+    // under-reserves the box, so re-measure once the real face is in.
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { if (sizedFor) sizeTo(sizedFor); });
+    }
+    global.addEventListener("resize", () => { if (sizedFor) sizeTo(sizedFor); });
 
     // Build a word as individual letter spans so each can ease in on its own.
     // Letters keep their layout slot at all times (visibility via opacity only),
@@ -116,7 +126,7 @@
         const next = words[(index + 1) % words.length];
 
         // caret appears at the end of the current word
-        caret.style.transition = "opacity 160ms ease, transform 90ms cubic-bezier(0.22, 1, 0.36, 1)";
+        caret.style.transition = "transform 90ms cubic-bezier(0.22, 1, 0.36, 1)";
         moveCaret(current.length);
         caret.style.opacity = "1";
         await wait(160);
@@ -136,6 +146,10 @@
         // never seen as a flash on already-drawn letters.
         const nextColor = colorAt((index + 1) % words.length);
         render(next, 0, nextColor);
+        // Resize the box to the incoming word while every letter is still
+        // hidden, so the sentence settles to its new width before anything is
+        // drawn into it and the change is never seen as a jump mid-word.
+        sizeTo(next);
         if (nextColor) caret.style.background = nextColor;
         moveCaret(0);
         await wait(70);
@@ -144,16 +158,14 @@
         const ls = letters();
         for (let i = 0; i < ls.length; i++) {
           if (stopped) return;
-          ls[i].style.transition = "opacity " + letterFadeMs + "ms cubic-bezier(0.22, 1, 0.36, 1)";
           ls[i].style.opacity = "1";
           moveCaret(i + 1);
           await wait(letterMs);
         }
 
-        // caret lingers a beat, then fades
+        // caret lingers a beat, then disappears
         await wait(240);
         if (stopped) return;
-        caret.style.transition = "opacity " + caretFadeMs + "ms cubic-bezier(0.22, 1, 0.36, 1)";
         caret.style.opacity = "0";
 
         index = (index + 1) % words.length;

@@ -424,73 +424,280 @@ function icsConnect(rerender) {
   });
 }
 
+/* ═══════════════ Sync preferences (Organic "Sync behaviour" card) ═══════════
+ * Persisted alongside the connections so they survive reloads and ride the
+ * existing Firestore sync. Two of these do real work today:
+ *   • autoSchedule — imported deadlines are handed to the planner
+ *   • skipLowEnergy — placement is deferred on a high-stress check-in
+ * `interval` is honoured by syncIfDue() below; `writeBack` is recorded but
+ * inert, because every provider here is import-only (see the file header). */
+const PREF_DEFAULTS = {
+  interval: "manual",   // "15" | "60" | "720" | "manual"
+  writeBack: false,
+  autoSchedule: true,
+  skipLowEnergy: false,
+  feed: { blocks: true, deadlines: true, breaks: false },
+};
+function prefs() {
+  const c = conns();
+  if (!c.__prefs) c.__prefs = { ...PREF_DEFAULTS, feed: { ...PREF_DEFAULTS.feed } };
+  // merge forward so a preference added later doesn't read as undefined
+  return Object.assign({}, PREF_DEFAULTS, c.__prefs, { feed: Object.assign({}, PREF_DEFAULTS.feed, c.__prefs.feed) });
+}
+function setPref(patch) {
+  const c = conns();
+  c.__prefs = Object.assign({}, prefs(), patch);
+  save();
+}
+
+const INTERVALS = [
+  { v: "15", label: "Every 15 minutes", ms: 15 * 60 * 1000 },
+  { v: "60", label: "Hourly", ms: 60 * 60 * 1000 },
+  { v: "720", label: "Twice a day", ms: 12 * 60 * 60 * 1000 },
+  { v: "manual", label: "Manually only", ms: 0 },
+];
+
 /* ── provider definitions ── */
 const PROVIDERS = [
   {
     id: "canvas", name: "Canvas", tint: "#E2373B", iconName: "book",
-    blurb: "Live-sync assignments, due dates and points from your active Canvas courses — with an access token, or just paste your Canvas Calendar Feed link (no token needed).",
+    logo: "/assets/brand/integrations/canvas.png",
+    blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course.",
     connect: canvasConnect, sync: canvasSync,
     detail: (c) => c.account ? `Connected as ${c.account}` : (c.feedUrl ? "Connected via Calendar Feed" : (c.token ? "Connected via access token" : null)),
   },
   {
     id: "classroom", name: "Google Classroom", tint: "#1A73E8", iconName: "grid",
-    blurb: "Imports coursework and due dates from your classes via each class's Google Calendar link — a 30-second copy-paste, no sign-in needed.",
+    logo: "/assets/brand/integrations/classroom.svg",
+    blurb: "Coursework and announcements from classes your school runs through Classroom.",
     connect: classroomConnect, sync: classroomSync,
     detail: (c) => c.feeds?.length ? `${c.feeds.length} class calendar${c.feeds.length === 1 ? "" : "s"}` : null,
   },
   {
     id: "todoist", name: "Todoist", tint: "#E44332", iconName: "checkSquare",
-    blurb: "Pull every dated task from your Todoist projects — projects come in as courses.",
+    logo: "/assets/brand/integrations/todoist.svg",
+    blurb: "Personal tasks and projects flow into your plan as flexible blocks — projects come in as courses.",
     connect: todoistConnect, sync: todoistSync,
   },
   {
     id: "ics", name: "Calendar feed (.ics)", tint: "#1E9E7A", iconName: "calendar",
-    blurb: "Universal importer — works with Canvas's Calendar Feed (no token needed), Schoology, Moodle, Blackboard, PowerSchool, Google Calendar. Paste the feed URL or upload the file.",
+    blurb: "Universal importer — Schoology, Moodle, Blackboard, PowerSchool or any Google Calendar. Paste the feed URL or upload the file.",
     connect: icsConnect, sync: icsSync,
     detail: (c) => c.name ? `Imported from ${c.name}` : null,
   },
 ];
 
+/* How many assignments each source has contributed — the design's "Items
+ * brought in" figure, counted from real provenance rather than invented. */
+function itemsFrom(name) {
+  return Assignments.list().filter((a) => a.source === name).length;
+}
+
+/* ── one integration card ── */
 function providerCard(p, rerender) {
   const connected = isConnected(p.id);
   const c = conns()[p.id] || {};
-  const sub = connected ? (p.detail?.(c) || "Connected") + (c.at ? " · " + fmt.ago(c.at) : "") : "Not connected";
-  const head = h("div", { style: "display:flex;align-items:center;gap:0.8rem;margin-bottom:0.7rem" },
-    h("span", { style: `width:42px;height:42px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, ${p.tint} 14%, transparent);color:${p.tint};box-shadow:inset 0 0 0 1px color-mix(in srgb, ${p.tint} 30%, transparent)`, html: icon(p.iconName, 20) }),
-    h("div", { style: "flex:1;min-width:0" },
-      h("div", { style: "font-weight:700;color:var(--ink);font-size:0.95rem" }, p.name),
-      h("div", { style: "font-size:0.72rem;color:var(--slate)" }, sub)),
-    connected ? h("span", { style: `font-size:0.66rem;font-family:var(--font-mono);color:${p.tint};background:color-mix(in srgb, ${p.tint} 12%, transparent);padding:0.15rem 0.5rem;border-radius:999px`, html: `${icon("check", 10)} LINKED` }) : null);
 
-  const body = h("p", { style: "font-family:var(--font-serif);font-size:0.85rem;color:var(--slate);line-height:1.6;margin-bottom:0.9rem" }, p.blurb);
+  // Mark: the real brand logo where we have one, else the app's own icon
+  // tinted to the brand colour — never a bare grey square.
+  const mark = h("span", { class: "int-mark" });
+  if (p.logo) mark.append(h("img", { src: p.logo, alt: "", loading: "lazy" }));
+  else { mark.style.color = p.tint; mark.innerHTML = icon(p.iconName, 22); }
 
-  const actions = h("div", { style: "display:flex;gap:0.5rem;flex-wrap:wrap" });
+  const pill = h("span", { class: `int-pill${connected ? " on" : ""}` }, connected ? "Connected" : "Not connected");
+
+  const actions = h("div", { class: "int-acts" });
   if (!connected) {
-    actions.append(h("button", { class: "btn primary sm", onClick: () => p.connect(rerender) }, iconEl("plus", 13), `Connect ${p.name.split(" (")[0]}`));
+    actions.append(h("button", { class: "int-btn primary", onClick: () => p.connect(rerender) }, "Connect"));
   } else {
-    const syncBtn = h("button", { class: "btn primary sm" }, iconEl("reset", 13), "Sync now");
-    syncBtn.addEventListener("click", async () => {
-      syncBtn.disabled = true; syncBtn.innerHTML = ""; syncBtn.append(iconEl("reset", 13), "Syncing…");
-      try {
-        const items = await p.sync();
-        const { added, skipped } = importItems(items, p.name);
-        conns()[p.id].at = Date.now(); save();
-        toast(added ? `${p.name}: ${added} added${skipped ? `, ${skipped} already had` : ""}` : `${p.name}: everything already up to date`);
-        rerender();
-      } catch (err) {
-        if (err.message !== "No file chosen") { // picker cancel isn't an error
-          toast(err.message, "error");
-          console.warn("[Integrations] sync failed:", err);
-        }
-        syncBtn.disabled = false; syncBtn.innerHTML = ""; syncBtn.append(iconEl("reset", 13), "Sync now");
-      }
-    });
-    actions.append(syncBtn,
-      h("button", { class: "btn sm", onClick: () => p.connect(rerender) }, iconEl("settings", 13), "Reconfigure"),
-      h("button", { class: "btn sm", style: "color:var(--red)", onClick: () => { disconnect(p.id); toast(`${p.name} disconnected`); rerender(); } }, iconEl("x", 13), "Disconnect"));
+    const syncBtn = h("button", { class: "int-btn primary" }, "Sync now");
+    syncBtn.addEventListener("click", () => runSync(p, syncBtn, rerender));
+    actions.append(
+      syncBtn,
+      h("button", { class: "int-btn", onClick: () => p.connect(rerender) }, "Reconfigure"),
+      h("button", { class: "int-btn", onClick: () => { disconnect(p.id); toast(`${p.name} disconnected`); rerender(); } }, "Disconnect"));
   }
 
-  return h("div", { class: "card pad" }, head, body, actions);
+  const card = h("div", { class: "int-card" },
+    h("div", { class: "int-top" },
+      mark,
+      h("div", { class: "int-id" },
+        h("div", { class: "int-name-row" }, h("b", null, p.name), pill),
+        h("p", { class: "int-blurb" }, p.blurb)),
+      actions));
+
+  // The meta strip only exists once a source is live — an empty
+  // Account/Last synced/Items row on a disconnected card reads as broken.
+  if (connected) {
+    const meta = (label, value) => h("div", { class: "int-meta-cell" },
+      h("p", { class: "int-meta-k" }, label), h("p", { class: "int-meta-v" }, value));
+    card.append(h("div", { class: "int-meta" },
+      meta("Account", p.detail?.(c) || "Connected"),
+      meta("Last synced", c.at ? fmt.ago(c.at) : "Not yet"),
+      meta("Items brought in", String(itemsFrom(p.name)))));
+  }
+  return card;
+}
+
+/* Shared by the per-card button and "Sync all now". */
+async function runSync(p, btn, rerender, quiet) {
+  if (btn) { btn.disabled = true; btn.textContent = "Syncing…"; }
+  try {
+    const items = await p.sync();
+    const { added, skipped } = importItems(items, p.name);
+    conns()[p.id].at = Date.now();
+    save();
+    if (!quiet) toast(added ? `${p.name}: ${added} added${skipped ? `, ${skipped} already had` : ""}` : `${p.name}: everything already up to date`);
+    if (rerender) rerender();
+    return { added, skipped };
+  } catch (err) {
+    if (err.message !== "No file chosen") { // picker cancel isn't an error
+      if (!quiet) toast(err.message, "error");
+      console.warn("[Integrations] sync failed:", err);
+    }
+    if (btn) { btn.disabled = false; btn.textContent = "Sync now"; }
+    throw err;
+  }
+}
+
+/* ── status banner ── */
+function statusBanner(rerender) {
+  const live = PROVIDERS.filter((p) => isConnected(p.id));
+  const times = live.map((p) => conns()[p.id]?.at).filter(Boolean);
+  const last = times.length ? Math.max(...times) : 0;
+  const onPlan = Assignments.list().filter((a) => PROVIDERS.some((p) => a.source === p.name)).length;
+
+  const bits = [`${live.length} of ${PROVIDERS.length} sources connected`];
+  if (last) bits.push(`last sync ${fmt.ago(last)}`);
+  if (onPlan) bits.push(`${onPlan} item${onPlan === 1 ? "" : "s"} on your plan`);
+
+  const btn = h("button", { class: "int-btn" }, "Sync all now");
+  btn.addEventListener("click", async () => {
+    if (!live.length) { toast("Connect a source first", "error"); return; }
+    btn.disabled = true; btn.textContent = "Syncing…";
+    let added = 0, failed = 0;
+    for (const p of live) {
+      try { added += (await runSync(p, null, null, true)).added; }
+      catch { failed++; }
+    }
+    toast(failed
+      ? `Synced ${live.length - failed} of ${live.length} — ${added} new item${added === 1 ? "" : "s"}`
+      : (added ? `${added} new item${added === 1 ? "" : "s"} imported` : "Everything already up to date"),
+      failed ? "error" : "ok");
+    rerender();
+  });
+
+  return h("div", { class: "int-status" },
+    h("span", { class: "int-dot" }),
+    h("p", null, bits.join(" · ")),
+    h("div", { class: "int-acts" }, btn));
+}
+
+/* ── calendar feed card (publish AevenSpace → your calendar app) ──
+ * The reverse direction from the importers above: a read-only .ics of the
+ * student's own plan. The token lives in the store so the link is stable
+ * across reloads and can be revoked with "Reset link". */
+function feedToken() {
+  const c = conns();
+  if (!c.__feedToken) { c.__feedToken = Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 6); save(); }
+  return c.__feedToken;
+}
+function feedUrl() { return `${location.origin}/api/feed/${feedToken()}.ics`; }
+
+function feedCard(rerender) {
+  const p = prefs();
+  const url = feedUrl();
+
+  const code = h("code", { class: "int-feed-url" }, url);
+  const copyBtn = h("button", { class: "int-btn primary" }, "Copy link");
+  copyBtn.addEventListener("click", async () => {
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(url);
+      else { const t = h("textarea", { style: "position:fixed;opacity:0" }); t.value = url; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+      copyBtn.textContent = "Copied";
+      setTimeout(() => { copyBtn.textContent = "Copy link"; }, 1800);
+    } catch { toast("Couldn't copy — select the link and copy it manually", "error"); }
+  });
+
+  const resetBtn = h("button", { class: "int-btn" }, "Reset link");
+  resetBtn.addEventListener("click", () => {
+    delete conns().__feedToken; save();
+    toast("Feed link reset — the old link no longer works");
+    rerender();
+  });
+
+  const opts = [
+    ["blocks", "Study blocks"],
+    ["deadlines", "Deadlines"],
+    ["breaks", "Breaks & wellness time"],
+  ].map(([k, label]) => checkRow(label, p.feed[k], (on) => setPref({ feed: { ...prefs().feed, [k]: on } })));
+
+  return h("div", { class: "int-card" },
+    h("div", { class: "int-top" },
+      h("span", { class: "int-mark ics" }, "ICS"),
+      h("div", { class: "int-id" },
+        h("div", { class: "int-name-row" }, h("b", null, "Subscribe from any calendar")),
+        h("p", { class: "int-blurb" }, "A read-only feed of your scheduled blocks, deadlines and breaks. Paste this into Apple Calendar, Google Calendar or Outlook — it refreshes on their schedule."))),
+    h("div", { class: "int-feed-row" }, code, copyBtn, resetBtn),
+    h("div", { class: "int-feed-opts" }, ...opts));
+}
+
+/* ── small controls, styled to the Organic spec ── */
+function checkRow(label, checked, onChange) {
+  const box = h("input", { type: "checkbox" });
+  box.checked = !!checked;
+  box.addEventListener("change", () => onChange(box.checked));
+  return h("label", { class: "int-chk" }, box, h("span", null, label));
+}
+
+function behaviourRow(title, sub, control) {
+  return h("div", { class: "int-row" },
+    h("div", { class: "int-row-copy" }, h("b", null, title), h("span", null, sub)),
+    h("div", { class: "int-acts" }, control));
+}
+
+function behaviourCard() {
+  const p = prefs();
+
+  const sel = h("select", { class: "int-select" },
+    ...INTERVALS.map((i) => h("option", { value: i.v, selected: i.v === p.interval }, i.label)));
+  sel.addEventListener("change", () => {
+    setPref({ interval: sel.value });
+    const chosen = INTERVALS.find((i) => i.v === sel.value);
+    toast(chosen.ms ? `Checking for updates ${chosen.label.toLowerCase()}` : "Automatic checks turned off");
+  });
+
+  return h("div", { class: "int-behaviour" },
+    behaviourRow("Check for updates",
+      "How often Aeven pulls new assignments and tasks from connected sources.", sel),
+    behaviourRow("Write completions back",
+      "When you finish a block in Aeven, tick the matching task off in Todoist and Canvas.",
+      checkRow("Enabled", p.writeBack, (on) => {
+        setPref({ writeBack: on });
+        // Honest about the state of things: every provider here reads only.
+        if (on) toast("Saved — write-back starts once two-way sync ships", "ok");
+      })),
+    behaviourRow("Auto-schedule imported deadlines",
+      "New coursework gets placed into study blocks that fit your focus pattern. You can always move them.",
+      checkRow("Enabled", p.autoSchedule, (on) => setPref({ autoSchedule: on }))),
+    behaviourRow("Skip low-energy days",
+      "If your check-in reports stress above your threshold, imported work shifts to the next open day.",
+      checkRow("Enabled", p.skipLowEnergy, (on) => setPref({ skipLowEnergy: on }))));
+}
+
+/* Automatic refresh — runs at most once per view mount, and only when the
+ * chosen interval has actually elapsed since a source last synced. */
+function syncIfDue(rerender) {
+  const p = prefs();
+  const iv = INTERVALS.find((i) => i.v === p.interval);
+  if (!iv?.ms) return;
+  const due = PROVIDERS.filter((x) => isConnected(x.id) && Date.now() - (conns()[x.id]?.at || 0) > iv.ms);
+  if (!due.length) return;
+  (async () => {
+    let added = 0;
+    for (const x of due) { try { added += (await runSync(x, null, null, true)).added; } catch { /* stay quiet on a background pass */ } }
+    if (added) { toast(`${added} new item${added === 1 ? "" : "s"} imported`); rerender(); }
+  })();
 }
 
 export const integrationsView = {
@@ -498,15 +705,21 @@ export const integrationsView = {
   render(el) {
     const rerender = () => this.render(el);
     el.innerHTML = "";
+
+    const group = (label, ...kids) => h("div", { class: "int-group" },
+      h("p", { class: "int-gtitle" }, label), ...kids);
+
     el.append(
-      pageHead("Account", "Integrations", "Connect your school's platforms to pull assignments and deadlines straight into AevenSpace."),
-      h("div", { class: "grid g2", style: window.innerWidth < 760 ? "grid-template-columns:1fr" : "" },
-        ...PROVIDERS.map((p) => providerCard(p, rerender))),
-      h("div", { class: "card pad", style: "margin-top:1rem;background:linear-gradient(135deg, var(--acc-glow), transparent 65%), var(--surface)" },
-        h("div", { style: "display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem" },
-          h("span", { style: "color:var(--acc-deep)", html: icon("lock", 15) }),
-          h("b", { style: "color:var(--ink);font-size:0.9rem" }, "How syncing works")),
-        h("p", { style: "font-family:var(--font-serif);font-size:0.84rem;color:var(--slate);line-height:1.7" },
-          "Connections talk directly from your browser to the platform — AevenSpace has no server in the middle, and nothing is ever posted back. Tokens are saved locally on this device alongside your data, so only connect on a device you trust. Imported assignments become normal AevenSpace tasks you can edit, break down, and plan around; re-syncing skips anything you already have.")));
+      pageHead("Account", "Integrations",
+        "Pull coursework and tasks in from the tools you already use. Aeven schedules them into your day around your energy and stress check-ins."),
+      statusBanner(rerender),
+      group("Connected sources",
+        h("div", { class: "int-list" }, ...PROVIDERS.map((p) => providerCard(p, rerender)))),
+      group("Calendar feed", feedCard(rerender)),
+      group("Sync behaviour", behaviourCard()),
+      h("p", { class: "int-note" },
+        "Connections talk directly from your browser to the platform — AevenSpace has no server in the middle, and nothing is ever posted back. Tokens are saved on this device alongside your data, so only connect on a device you trust. Imported assignments become normal AevenSpace tasks you can edit, break down and plan around; re-syncing skips anything you already have."));
+
+    syncIfDue(rerender);
   },
 };

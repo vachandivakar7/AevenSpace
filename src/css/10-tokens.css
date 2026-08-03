@@ -69,6 +69,11 @@
   --font-heading: "Caprasimo", system-ui, sans-serif;
   --font-heading-weight: 400;
   --font-body: "Figtree", system-ui, sans-serif;
+  /* The landing hero is deliberately set in a serif, apart from the Caprasimo
+     display face used by every other heading. Times New Roman first, then the
+     equivalents that ship on machines without it, so the shape holds up off
+     Windows/macOS. No webfont: these are all local. */
+  --font-hero: "Times New Roman", Times, "Liberation Serif", "Nimbus Roman", serif;
 
   /* ── Spacing — 4px base ───────────────────────────────────────────────────
      Was an inherited 4.4px base, which produced fractional values that never
