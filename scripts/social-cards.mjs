@@ -50,8 +50,15 @@ const pages = walk(SITE)
   .filter(Boolean);
 
 const FONT = (f) => readFileSync(`assets/fonts/${f}`).toString("base64");
-const capra = FONT("caprasimo-400-latin.woff2");
 const fig = FONT("figtree-400-latin.woff2");
+
+/* Headings match the site's Times New Roman. Nothing to embed — but this
+   renders in headless Chromium, so whether the card gets true Times depends on
+   what the rendering box has installed. On a bare Linux CI image none of these
+   exist and the cards fall back to Chromium's default serif (DejaVu/Liberation
+   metrics), which is close but not identical to a browser on Windows/macOS.
+   Install a msttcorefonts or liberation-fonts package there to match exactly. */
+const SERIF = `"Times New Roman", Times, "Liberation Serif", "Nimbus Roman", serif`;
 
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 const page = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
@@ -60,14 +67,13 @@ for (const p of pages) {
   // Long headlines get a smaller size rather than overflowing the card.
   const size = p.title.length > 46 ? 62 : p.title.length > 30 ? 72 : 86;
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>
-    @font-face{font-family:Caprasimo;src:url(data:font/woff2;base64,${capra}) format('woff2')}
     @font-face{font-family:Figtree;src:url(data:font/woff2;base64,${fig}) format('woff2');font-weight:400 700}
     *{margin:0;box-sizing:border-box}
     body{width:1200px;height:630px;background:#f5ead8;color:#201e1d;font-family:Figtree,sans-serif;
          padding:72px 80px;display:flex;flex-direction:column}
-    .brand{display:flex;align-items:center;gap:15px;font-family:Caprasimo,serif;font-size:34px;letter-spacing:-.01em}
+    .brand{display:flex;align-items:center;gap:15px;font-family:${SERIF};font-size:34px;letter-spacing:-.01em}
     .eyebrow{margin-top:auto;font-weight:600;font-size:19px;letter-spacing:.14em;text-transform:uppercase;color:#8c491a}
-    h1{font-family:Caprasimo,serif;font-size:${size}px;line-height:1.03;letter-spacing:-.035em;margin:20px 0 0;max-width:17ch}
+    h1{font-family:${SERIF};font-size:${size}px;line-height:1.03;letter-spacing:-.035em;margin:20px 0 0;max-width:17ch}
     p{font-size:25px;line-height:1.45;color:rgba(32,30,29,.72);margin:24px 0 0;max-width:46ch;
       display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .foot{margin-top:auto;padding-top:30px;font-weight:600;font-size:20px;color:rgba(32,30,29,.65);

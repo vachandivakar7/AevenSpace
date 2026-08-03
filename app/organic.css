@@ -6,7 +6,7 @@
 
    Language: cream ground (#f5ead8) · surface wells (#ebddc5) ·
    terracotta = the ONLY action colour · sage = Aeven's voice ·
-   Caprasimo display over Figtree body · pill controls.
+   Times New Roman display over Figtree body · pill controls.
    ============================================================ */
 
 :root {
@@ -60,7 +60,7 @@
     --radius-xs: 10px;
 
     --font-ui: 'Figtree', system-ui, sans-serif;
-    --font-hero: 'Caprasimo', system-ui, serif;
+    --font-hero: "Times New Roman", Times, "Liberation Serif", "Nimbus Roman", serif;
     --font-serif: 'Figtree', system-ui, sans-serif;
     --font-mono: ui-monospace, Menlo, monospace;
 }
@@ -68,7 +68,7 @@
    dark/space/etc. themes fall back to the same tokens. */
 :root[data-theme] { --paper:#f5ead8; --surface:#ebddc5; --ink:#201e1d; }
 
-/* Caprasimo carries its weight at 400 — undo the legacy 700 on headings */
+/* the display face carries these at 400 — undo the legacy 700 on headings */
 :where(.ph-title, .sec-title, .tb-title, .cc-name, .cd-name,
   .cd-section-title, .ce-title, .cat-section-title, .aeven-greet-title,
   #boot .boot-word, .sb-word) { font-weight: 400; }
@@ -654,7 +654,7 @@ textarea.input { border-radius: var(--radius-sm); }
 /* ── settings board (Organic "Aevenspace Settings Board" template) ──────────
    Overrides the legacy settings-modal shell in app.css: a wide paper board
    with a surface rail (user card · jump list · footer note), a Settings hero
-   with an inline search pill, and stacked sections — sticky Caprasimo title
+   with an inline search pill, and stacked sections — sticky Times New Roman title
    left, hairline rows right. */
 .sm-overlay { background: rgba(46,43,37,0.5); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .sm-card {

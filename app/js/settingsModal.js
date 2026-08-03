@@ -303,7 +303,7 @@ export function openSettings(catId) {
   root.addEventListener("mousedown", (e) => { if (e.target === root) close(); });
 
   /* The Organic settings board: every category renders as one stacked
-     section (sticky Caprasimo title on the left, rows on the right); the
+     section (sticky Times New Roman title on the left, rows on the right); the
      rail is a jump list that scroll-spies as you move through the board. */
   const render = () => {
     card.innerHTML = "";

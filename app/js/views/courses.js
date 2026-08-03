@@ -1,7 +1,7 @@
 /** Courses — the Organic "Aevenspace Courses" list: a header carrying the
  *  weighted / unweighted GPA, a "next seven days" stacked-bar load chart
  *  (hours of work per day, colored by course), and one generous card per
- *  course — colour band, big Caprasimo name, a circular grade disc, a
+ *  course — colour band, big Times New Roman name, a circular grade disc, a
  *  progress bar and an overdue-aware "Next up" footer. Detail and edit live
  *  on their own routes (courseDetail.js / courseEdit.js). */
 import { S, Courses, Assignments, gpa, weightedGpa, effectiveLetter, COURSE_LEVELS, todayStr, addDaysStr } from "../store.js";

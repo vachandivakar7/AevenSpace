@@ -28,11 +28,11 @@
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#f5ead8">
-{#- One file per family — both are variable fonts, so these cover every weight
-    the site uses. Preloaded because @font-face lives in the stylesheet, so
-    without this the browser would not discover them until the CSS had parsed.
-    The latin-ext subsets load on demand via unicode-range. -#}
-<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/caprasimo-400-latin.woff2" crossorigin>
+{#- Figtree is the only webfont — headings are Times New Roman, which is local.
+    It is a variable font, so this one file covers every weight the site uses.
+    Preloaded because @font-face lives in the stylesheet, so without this the
+    browser would not discover it until the CSS had parsed. The latin-ext
+    subset loads on demand via unicode-range. -#}
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/figtree-400-latin.woff2" crossorigin>
 <link rel="preload" as="image" type="image/svg+xml" href="/assets/sprite.svg?v={{ site.assetVersion }}">
 <link rel="stylesheet" href="/assets/css/aeven.css?v={{ site.assetVersion }}">

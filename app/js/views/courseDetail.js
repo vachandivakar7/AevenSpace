@@ -1,5 +1,5 @@
 /** Course detail — the Organic "Aevenspace Courses" detail view: a dark,
- *  course-tinted hero (code · level kicker, giant Caprasimo name, teacher
+ *  course-tinted hero (code · level kicker, giant Times New Roman name, teacher
  *  meta, three big stat readouts), then a two-column body — "Work" grouped
  *  into This week / Later / Done on the left, and a stack of cards on the
  *  right (Grade-so-far sparkline, Lessons for this course, Particulars with
