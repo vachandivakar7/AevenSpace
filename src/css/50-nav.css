@@ -22,6 +22,12 @@
   display:grid;grid-template-columns:1fr;gap:2px;
 }
 .nav-dd:hover .nav-dd-menu,.nav-dd.open .nav-dd-menu{opacity:1;visibility:visible;transform:translateY(0)}
+/* The panel sits 12px below the trigger. Without this the pointer crosses a
+   dead gap on the way down, :hover drops and the menu closes before it can be
+   clicked. This invisible strip bridges the gap so the hover never breaks. */
+.nav-dd-menu::after{
+  content:"";position:absolute;left:0;right:0;top:-14px;height:14px;
+}
 /* little arrow tying the panel to the trigger */
 .nav-dd-menu::before{
   content:"";position:absolute;left:34px;top:-7px;width:12px;height:12px;
