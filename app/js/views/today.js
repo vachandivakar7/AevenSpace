@@ -64,15 +64,15 @@ function prioRow(a, i) {
       : h("span", { class: `o-tag ${tagClass} op-tag` }, r.label));
 }
 
-/* The day spine: when today's work is scheduled, as a plain timetable.
+/* The day spine: when today's work is scheduled.
  *
- * This used to repeat each assignment as a large card with its own Keep it /
- * Move / Not today buttons — the same three titles already listed above as
- * priorities, restated at three times the size. Now it answers only the
- * question the priorities cannot: *when*. One line per slot, no duplicate
- * titles, no per-row decisions. Keeping or moving a block belongs to the
- * planner, not to the screen that tells you what to do next. */
-function daySpine() {
+ * Aeven's proposed study blocks are provisional — dashed sage border on a
+ * sage tint — until you keep one. "Keep it" settles the block in place: the
+ * border goes solid, the provisional green drops away, and the buttons are
+ * replaced by a quiet "On your day" note. Kept blocks survive a re-render
+ * (they are recorded in `kept`), so the state does not spring back the next
+ * time the view refreshes. */
+function daySpine(kept, dismissed) {
   const t = todayStr();
   const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
   const toMins = (hhmm) => { const [H, M] = (hhmm || "0:0").split(":").map(Number); return H * 60 + (M || 0); };
@@ -83,10 +83,10 @@ function daySpine() {
   let planned = [];
   try {
     planned = (todayPlan() || [])
-      .filter((s) => s.time)
+      .filter((s) => s.time && !dismissed.has(s.label))
       .map((s) => s.kind === "break"
         ? { kind: "break", time: s.time, title: s.label, sub: fmt.mins(s.mins) }
-        : { kind: "work", time: s.time, title: s.label, sub: fmt.mins(s.mins) });
+        : { kind: "aeven", time: s.time, title: s.label, sub: fmt.mins(s.mins), label: s.label });
   } catch { /* planner unavailable — spine still shows banners */ }
 
   const slots = [...planned].sort((a, b) => toMins(a.time) - toMins(b.time));
@@ -102,11 +102,32 @@ function daySpine() {
     return spine;
   }
   slots.forEach((s) => {
-    spine.append(h("div", { class: "o-slot" + (toMins(s.time) < nowMins - 45 ? " past" : "") },
-      h("span", { class: "os-time" }, fmt.time12(s.time)),
-      h("span", { class: "os-dot", style: s.kind === "break" ? "background:rgba(32,30,29,.2)" : "" }),
-      h("p", { class: "os-title" + (s.kind === "break" ? " quiet" : "") }, s.title),
-      h("p", { class: "os-sub" }, s.sub)));
+    if (s.kind === "aeven") {
+      const isKept = kept.has(s.label);
+      const block = h("div", { class: "o-aeven-slot" + (isKept ? " is-kept" : "") },
+        h("span", { class: "os-time" }, fmt.time12(s.time)),
+        h("p", { class: "oa-title" }, s.title),
+        h("p", { class: "oa-why" }, s.sub));
+      const settle = () => {
+        block.classList.add("is-kept");
+        const acts = block.querySelector(".oa-actions");
+        if (acts) acts.replaceWith(h("p", { class: "oa-kept-note" }, "On your day"));
+      };
+      if (isKept) {
+        block.append(h("p", { class: "oa-kept-note" }, "On your day"));
+      } else {
+        block.append(h("div", { class: "oa-actions" },
+          h("button", { class: "o-btn p", onClick: () => { kept.add(s.label); settle(); } }, "Keep it"),
+          h("button", { class: "o-btn g", onClick: () => { dismissed.add(s.label); block.remove(); } }, "Not today")));
+      }
+      spine.append(block);
+    } else {
+      spine.append(h("div", { class: "o-slot" + (toMins(s.time) < nowMins - 45 ? " past" : "") },
+        h("span", { class: "os-time" }, fmt.time12(s.time)),
+        h("span", { class: "os-dot", style: "background:rgba(32,30,29,.2)" }),
+        h("p", { class: "os-title quiet" }, s.title),
+        h("p", { class: "os-sub" }, s.sub)));
+    }
   });
   return spine;
 }
@@ -201,10 +222,20 @@ function aevenRail() {
       h("button", { class: "ar-send", type: "submit", "aria-label": "Ask Aeven" }, "→")));
 }
 
+/* Which of today's proposed blocks have been kept or waved off. Module scope,
+   not render scope: the view re-renders on every aeven:refresh, and a kept
+   block that reverted to dashed-and-green on the next refresh would read as
+   the app forgetting the decision. Keyed by plan label and reset when the
+   date rolls over, since tomorrow's plan is a fresh set of proposals. */
+let planDay = todayStr();
+let kept = new Set();
+let dismissed = new Set();
+
 export default {
   id: "today", title: "Today", icon: "oHome",
   render(el) {
     el.innerHTML = "";
+    if (planDay !== todayStr()) { planDay = todayStr(); kept = new Set(); dismissed = new Set(); }
     const now = new Date();
     const open = Assignments.open().length;
     const dueToday = Assignments.dueOn(todayStr()).filter((a) => a.status !== "done").length;
@@ -239,7 +270,7 @@ export default {
             h("div", { style: "display:flex;align-items:baseline;justify-content:space-between;margin-bottom:22px" },
               h("h3", { class: "o-h3" }, "When to do it"),
               h("span", { class: "o-subcount" }, evToday ? `${evToday} on the calendar` : "no classes imported")),
-            daySpine()),
+            daySpine(kept, dismissed)),
           h("div", { style: "display:flex;flex-direction:column;gap:38px" },
             h("div", null, h("h3", { class: "o-h3-sm" }, "Later this week"), comingUp(shown)),
             promises()))),
