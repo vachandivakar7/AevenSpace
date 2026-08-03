@@ -2931,10 +2931,22 @@ body.focus-mode #view { padding-top: 3rem; }
 /* dashboard slide */
 .tour-topline { display: flex; align-items: center; justify-content: space-between; }
 .tour-topline b { font-family: var(--font-hero); font-size: 0.92rem; color: var(--ink); }
-.tour-stats { display: flex; gap: 0.5rem; }
-.tour-stat { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 0.5rem; text-align: center; }
-.tour-stat span { display: block; font-size: 1.15rem; font-weight: 800; color: var(--ink); font-family: var(--font-hero); }
-.tour-stat small { font-size: 0.6rem; color: var(--slate); }
+/* Priority rows on the Today slide — the numbered shortlist, matching the real
+   screen: first row tinted and tagged, the rest plain. Replaces the stat tiles
+   the dashboard used to show. */
+.tour-row.prio {
+    /* align-self is the one that matters: .tour-mock is a flex column, and
+       without it these rows shrink to their content instead of spanning the
+       mock, which crushes the titles into one word per line. */
+    align-self: stretch; width: 100%; box-sizing: border-box;
+    background: transparent; border: 0; border-bottom: 1px solid var(--border);
+    border-radius: 0; padding: 0.45rem 0.25rem; gap: 0.45rem;
+}
+.tour-row.prio > span { flex: 1; min-width: 0; }
+.tour-row.prio.now { background: var(--acc-100); border-radius: 8px; border-bottom-color: transparent; padding: 0.45rem 0.5rem; }
+.tour-n { font-size: 0.66rem; color: var(--slate-light); flex: none; width: 0.75rem; font-style: normal; }
+.tour-row.prio.now .tour-n { color: var(--acc-deep); }
+.tour-row.prio em { flex: none; }
 
 /* calendar slide */
 .tour-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 0.2rem; }

@@ -50,17 +50,21 @@ function moveCursorTo(cursor, stage, target, register) {
 const mock = (cls, ...kids) => h("div", { class: `tour-mock ${cls}` }, ...kids);
 const btn = (cls, ...kids) => h("div", { class: `tour-btn ${cls}` }, ...kids);
 
+/* Mirrors the real Today screen: a numbered, ordered shortlist with the first
+   one tagged "Start here". It used to show a stat-tile dashboard — due today /
+   done this week / day streak — which the screen no longer has, so the tour was
+   teaching a layout that does not exist. */
 function slideDashboard() {
-  const newBtn = btn("primary", iconEl("plus", 12), "New assignment");
+  const addBtn = btn("primary", iconEl("plus", 12), "Add work");
   const el = mock("tour-dash",
-    h("div", { class: "tour-topline" }, h("b", null, "Good morning, Alex"), newBtn),
-    h("div", { class: "tour-stats" },
-      h("div", { class: "tour-stat" }, h("span", null, "2"), h("small", null, "Due today")),
-      h("div", { class: "tour-stat" }, h("span", null, "5"), h("small", null, "Done this week")),
-      h("div", { class: "tour-stat" }, h("span", null, "3"), h("small", null, "Day streak"))),
-    h("div", { class: "tour-row" }, h("i", { class: "tour-dot amber" }), "Essay draft", h("em", null, "Today")),
-    h("div", { class: "tour-row" }, h("i", { class: "tour-dot blue" }), "Problem set 6", h("em", null, "Tomorrow")));
-  return { el, targets: (stage) => [newBtn], };
+    h("div", { class: "tour-topline" }, h("b", null, "Evening, Alex"), addBtn),
+    h("div", { class: "tour-row prio now" },
+      h("i", { class: "tour-n" }, "1"), h("span", null, "Write thesis chapter 3"), h("em", { class: "urgent" }, "Start here")),
+    h("div", { class: "tour-row prio" },
+      h("i", { class: "tour-n" }, "2"), h("span", null, "Lab report: osmosis"), h("em", null, "In 2d")),
+    h("div", { class: "tour-row prio" },
+      h("i", { class: "tour-n" }, "3"), h("span", null, "Problem set 4"), h("em", null, "In 3d")));
+  return { el, targets: () => [addBtn] };
 }
 
 function slideAssignments() {
@@ -172,7 +176,7 @@ function slideWellness() {
 }
 
 const SLIDES = [
-  { title: "Your whole day, at a glance", sub: "The dashboard shows what's due, your streak, and one tap to add anything.", build: slideDashboard },
+  { title: "What to do, in order", sub: "Today puts your work in the order to do it — start at the top. Everything else waits.", build: slideDashboard },
   { title: "Never miss a deadline", sub: "Track assignments, exams and deadlines — check them off as you go.", build: slideAssignments },
   { title: "Build your courses in a tap", sub: "Browse the full catalog of standard and AP courses for your state — many include a whole course to learn from, right inside AevenSpace.", build: slideCatalog },
   { title: "See your month clearly", sub: "Your assignments and school calendar together. Click any day to plan.", build: slideCalendar },
