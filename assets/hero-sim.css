@@ -7,6 +7,9 @@
 
 #hero-sim {
   position: relative;
+  /* clears the hero buttons — without it the frame's top edge sits directly
+     against them, and the shadow reads as if the two are stuck together */
+  margin-top: 56px;
   border-radius: 26px 26px 0 0;
   overflow: hidden;
   box-shadow: var(--shadow-lg);
