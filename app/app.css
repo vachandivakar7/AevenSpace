@@ -1628,22 +1628,6 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent; color: transparent;
 }
-/* mono status line under the greeting — reads like a connected AI product */
-.aeven-greet-sub { display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin-top: 0.7rem;
-    font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--slate-light); }
-.aeven-greet-sub .gs-sep { opacity: 0.5; }
-/* capability chip grid — tappable starters that fill + send the composer */
-.aeven-starters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-top: 1.5rem; text-align: left; }
-.starter-chip { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0.85rem; border-radius: var(--radius-sm);
-    background: var(--surface-glass); border: 1px solid var(--border-glass); cursor: pointer;
-    transition: border-color var(--transition), transform 0.16s var(--ease-out), background var(--transition); }
-.starter-chip:hover { border-color: var(--acc-glow-strong); transform: translateY(-2px);
-    background: color-mix(in srgb, var(--acc) 6%, var(--surface-glass)); }
-.starter-ico { width: 30px; height: 30px; border-radius: 9px; flex: none; display: grid; place-items: center;
-    color: var(--acc-deep); background: var(--acc-glow); }
-.starter-label { font-size: 0.86rem; font-weight: 600; color: var(--ink); }
-@media (max-width: 560px) { .aeven-starters { grid-template-columns: 1fr; } }
-
 .aeven-main.is-empty { justify-content: center; }
 .aeven-main.is-empty .aeven-greeting { display: block; max-width: 560px; }
 .aeven-main.is-empty .chat-scroll { display: none; }

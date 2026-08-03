@@ -324,28 +324,9 @@ export default {
     input.addEventListener("input", () => { input.style.height = "44px"; input.style.height = Math.min(input.scrollHeight, 130) + "px"; });
 
     const lines = GREETING_LINES(firstName());
-    // Tappable capability chips — a modern AI-product suggestion grid. Each
-    // fills the composer and sends, so the empty state teaches what Aeven does
-    // with the student's real data instead of showing a blank box.
-    const STARTERS = [
-      ["calendar", "Plan my week", "Plan my week around what's due"],
-      ["spark", "Break down a task", "Break down my next assignment into steps"],
-      ["target", "Quiz me", "Quiz me on my hardest course"],
-      ["chart", "What should I do first?", "What should I prioritize today?"],
-    ];
-    const starterGrid = h("div", { class: "aeven-starters" }, STARTERS.map(([ic, label, prompt]) =>
-      h("button", { class: "starter-chip", type: "button", onClick: () => { input.value = prompt; send(); } },
-        h("span", { class: "starter-ico", html: icon(ic, 15) }),
-        h("span", { class: "starter-label" }, label))));
     const greeting = h("div", { class: "aeven-greeting" },
       h("div", { class: "aeven-orb" }, markEl("beating")),
-      h("h1", { class: "aeven-greet-title" }, lines[Math.floor(Math.random() * lines.length)]),
-      h("div", { class: "aeven-greet-sub" },
-        h("span", { class: "live-dot" }),
-        h("span", null, "AEVEN"),
-        h("span", { class: "gs-sep" }, "·"),
-        h("span", null, "connected to your courses, work & focus data")),
-      starterGrid);
+      h("h1", { class: "aeven-greet-title" }, lines[Math.floor(Math.random() * lines.length)]));
 
     // Voice mode — the full-screen orb conversation (only when speech works)
     const voiceModeBtn = (canListen() && canSpeak())
