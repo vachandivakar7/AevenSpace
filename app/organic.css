@@ -377,7 +377,9 @@ textarea.input { border-radius: var(--radius-sm); }
 .o-promise .opr-cells { display: flex; gap: 5px; }
 .o-promise .opr-cells span { flex: 1; height: 26px; border-radius: 8px; background: rgba(var(--ink-rgb), 0.1); }
 .o-promise .opr-cells span.full { background: var(--acc-400); }
-.o-promise .opr-cells span.half { background: linear-gradient(90deg, var(--acc-400) 50%, rgba(var(--ink-rgb), 0.1) 50%); }
+/* half-filled cell: a flat inset fill rather than a two-stop colour split */
+.o-promise .opr-cells span.half { position: relative; overflow: hidden; }
+.o-promise .opr-cells span.half::before { content: ""; position: absolute; inset: 0 50% 0 0; background: var(--acc-400); }
 .o-promise .opr-note { font: 400 12px/1.4 var(--font-ui); color: rgba(var(--ink-rgb), 0.55); margin: 0; }
 .o-quiet { font: 400 13px/1.5 var(--font-ui); color: rgba(var(--ink-rgb), 0.6); margin: 0 0 18px; }
 
@@ -1252,7 +1254,7 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 
 .ci-overlay {
   position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 40px 24px;
-  background: radial-gradient(120% 90% at 20% 0%, rgba(122,138,94,.22), transparent 60%), rgba(var(--ink-rgb), .46);
+  background: rgba(var(--ink-rgb), .46);
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   opacity: 0;
 }
@@ -1678,9 +1680,10 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     font: 600 13px/1 var(--font-ui); color: var(--ink);
     background: var(--paper); border: 1px solid var(--border-strong);
     border-radius: 999px; padding: 11px 34px 11px 16px; cursor: pointer; outline: none;
-    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-    background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
-    background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+    /* chevron as an inline SVG rather than two clipped colour stops */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23201e1d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: calc(100% - 14px) 50%;
+    background-size: 10px 6px; background-repeat: no-repeat;
 }
 .int-select:hover { border-color: var(--acc-300); }
 .int-select:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }

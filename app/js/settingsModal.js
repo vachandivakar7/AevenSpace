@@ -18,9 +18,9 @@ const WIDGET_NAMES = { stats: "Quick stats", today: "Next up", week: "Weekly pro
    Night) were tiles you could click that changed nothing — the Organic
    re-theme overrode every one of them back to cream. */
 const THEME_TILES = [
-  { v: "light",  label: "Light",  bg: "linear-gradient(160deg,#f5ead8 55%, #ebddc5)" },
-  { v: "dark",   label: "Dark",   bg: "linear-gradient(160deg,#211e16 0%, #17150f 100%)" },
-  { v: "system", label: "System", bg: "linear-gradient(110deg,#f5ead8 0 50%, #17150f 50% 100%)" },
+  { v: "light",  label: "Light",  bg: "#f5ead8" },
+  { v: "dark",   label: "Dark",   bg: "#17150f" },
+  { v: "system", label: "System", bg: "#f5ead8", split: "#17150f" },
 ];
 
 let activeCat = "appearance";
@@ -115,10 +115,12 @@ function paneAppearance(st, rerender) {
   const sw = (key, cb) => switchEl(st[key], (v) => { st[key] = v; save(); applyPrefs(); cb?.(v); });
 
   const current = (st.theme && st.theme !== "dusk") ? st.theme : "light";
-  const themeTiles = h("div", { class: "theme-tiles", role: "radiogroup", "aria-label": "Color theme" }, THEME_TILES.map(({ v, label, bg }) => {
+  const themeTiles = h("div", { class: "theme-tiles", role: "radiogroup", "aria-label": "Color theme" }, THEME_TILES.map(({ v, label, bg, split }) => {
+    const prev = h("div", { class: "tt-prev", style: `background:${bg}` });
+    // System shows both grounds as two flat halves rather than a blended swatch
+    if (split) prev.append(h("i", { class: "tt-prev-split", style: `background:${split}` }));
     const t = h("button", { class: "theme-tile" + (current === v ? " on" : ""), role: "radio", "aria-checked": String(current === v) },
-      h("div", { class: "tt-prev", style: `background:${bg}` }),
-      h("span", null, label));
+      prev, h("span", null, label));
     t.addEventListener("click", () => { st.theme = v; save(); applyPrefs(); rerender(); });
     return t;
   }));

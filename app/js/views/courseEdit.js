@@ -64,7 +64,7 @@ export default {
     const previewCard = h("div", { class: "card ce-preview" }, pvBand,
       h("div", { class: "ce-preview-body" }, h("div", { style: "flex:1;min-width:0" }, pvName, pvCode), pvLevel));
     const preview = () => {
-      pvBand.style.background = `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 55%, transparent))`;
+      pvBand.style.background = color;
       pvName.textContent = name.value.trim() || "Course name";
       pvCode.textContent = code.value.trim() || "CODE";
       pvLevel.textContent = COURSE_LEVELS.find((l) => l.v === level)?.label || "Standard";
