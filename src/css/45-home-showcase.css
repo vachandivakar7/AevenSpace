@@ -47,10 +47,14 @@
 /* Section number set against the top-right of the heading. The wrapper is
    sized to the heading rather than the column so the number tracks the text
    block, not the far edge of the page. */
-.fx-h2-num { display: flex; align-items: flex-start; gap: 16px; width: fit-content; max-width: 100%; }
-.fx-h2-num h2 { flex: 1 1 auto; }
+.fx-h2-num { display: flex; align-items: flex-start; gap: 0; width: fit-content; max-width: 100%; }
+/* The h2 box is as wide as its longest wrapped line, but the number aligns to
+   the first line — which is usually shorter, leaving dead space between them.
+   CSS cannot measure a rendered line, so pull the number back over that gap by
+   a fixed amount and let it overlap the box rather than the text. */
+.fx-h2-num h2 { flex: 0 1 auto; width: fit-content; }
 .fx-num {
-  flex: none; margin-top: 26px;
+  flex: none; margin: 26px 0 0 -1.2em;
   font: 600 15px/1 var(--font-body); letter-spacing: .1em;
   color: var(--color-text);
 }
