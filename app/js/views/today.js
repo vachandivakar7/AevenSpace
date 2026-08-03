@@ -7,7 +7,7 @@
  *  the sage Aeven rail on the right. All real data: assignments, imported
  *  school events (.ics / LMS), the planner, and focus history. */
 import { S, Assignments, Courses, SchoolCal, hoursByDay, streak, todayStr } from "../store.js";
-import { h, icon, iconEl, fmt, relDue, toast, toastUndo } from "../ui.js";
+import { h, icon, iconEl, fmt, relDue, toastUndo } from "../ui.js";
 import { todayPlan } from "../ai.js";
 import { openAssignmentModal } from "./assignments.js";
 import { openQuickAdd } from "../quickAdd.js";
@@ -47,7 +47,8 @@ function prioRow(a, i) {
   const metaBits = [];
   if (a.due) metaBits.push(a.time ? `Due ${fmt.time12(a.time)}` : `Due ${fmt.date(a.due)}`);
   if (c) metaBits.push(c.name);
-  if (a.type !== "deadline" && a.duration) metaBits.push(`about ${fmt.mins(a.duration)} of work`);
+  if (a.type !== "deadline" && a.duration) metaBits.push(`takes about ${fmt.mins(a.duration)}`);
+  if (pct) metaBits.push(`${pct}% done`);
   const tagClass = r.tone === "urgent" ? "t-acc" : r.tone === "warn" ? "t-sage" : "t-neutral";
   return h("div", { class: "o-prio" + (isNow ? " now" : "") },
     check,
@@ -55,14 +56,23 @@ function prioRow(a, i) {
     h("div", { class: "op-body" },
       h("p", { class: "op-title" }, a.title),
       h("p", { class: "op-meta" }, metaBits.join(" · "))),
-    h("span", { class: `o-tag ${tagClass} op-tag` }, r.label),
-    h("span", { class: "op-prog" },
-      h("span", { class: "op-bar" }, h("i", { style: `width:${pct}%` })),
-      h("span", { class: "op-pct" }, pct ? `${pct}%` : "—")));
+    /* "Start here" on the first row, otherwise how long until it is due.
+       The old bar-and-percentage column read as a progress tracker on work
+       that has not been started, so its share now lives in the meta line. */
+    isNow
+      ? h("span", { class: "o-tag t-acc op-tag" }, "Start here")
+      : h("span", { class: `o-tag ${tagClass} op-tag` }, r.label));
 }
 
-/* the day spine: today's imported school events + Aeven-placed focus blocks */
-function daySpine(dismissed) {
+/* The day spine: when today's work is scheduled, as a plain timetable.
+ *
+ * This used to repeat each assignment as a large card with its own Keep it /
+ * Move / Not today buttons — the same three titles already listed above as
+ * priorities, restated at three times the size. Now it answers only the
+ * question the priorities cannot: *when*. One line per slot, no duplicate
+ * titles, no per-row decisions. Keeping or moving a block belongs to the
+ * planner, not to the screen that tells you what to do next. */
+function daySpine() {
   const t = todayStr();
   const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
   const toMins = (hhmm) => { const [H, M] = (hhmm || "0:0").split(":").map(Number); return H * 60 + (M || 0); };
@@ -70,15 +80,13 @@ function daySpine(dismissed) {
   // School-calendar events are all-day (imported .ics): shown as day banners.
   const banners = SchoolCal.on(t).map((e) => ({ kind: "banner", title: e.title }));
 
-  // Aeven's plan for today → the timed spine. Focus blocks become provisional
-  // sage brackets; breaks become quiet untimed rows between them.
   let planned = [];
   try {
     planned = (todayPlan() || [])
-      .filter((s) => s.time && !dismissed.has(s.label))
+      .filter((s) => s.time)
       .map((s) => s.kind === "break"
         ? { kind: "break", time: s.time, title: s.label, sub: fmt.mins(s.mins) }
-        : { kind: "aeven", time: s.time, title: `${s.label} — ${fmt.mins(s.mins)}`, label: s.label });
+        : { kind: "work", time: s.time, title: s.label, sub: fmt.mins(s.mins) });
   } catch { /* planner unavailable — spine still shows banners */ }
 
   const slots = [...planned].sort((a, b) => toMins(a.time) - toMins(b.time));
@@ -87,44 +95,32 @@ function daySpine(dismissed) {
   banners.forEach((b) => spine.append(
     h("div", { class: "o-slot", style: "margin-left:-8px;padding:10px 14px;background:var(--surface);border-radius:14px" },
       h("p", { class: "os-title" }, b.title),
-      h("p", { class: "os-sub" }, "school calendar"))));
+      h("p", { class: "os-sub" }, "from your school calendar"))));
   if (!slots.length) {
     spine.append(h("p", { class: "o-quiet", style: "padding:8px 0" },
-      "Nothing on the clock today. Import your school calendar in Settings → Integrations, or add work and Aeven will shape the day."));
+      "Nothing scheduled yet. Add work and Aeven will find time for it, or import your school calendar in Settings → Integrations."));
     return spine;
   }
   slots.forEach((s) => {
-    if (s.kind === "aeven") {
-      const block = h("div", { class: "o-aeven-slot" },
-        h("span", { class: "os-time" }, fmt.time12(s.time)),
-        h("div", { class: "o-aeven-kicker" }, iconEl("oSpark", 14, 2.75), "Placed by Aeven · study block"),
-        h("p", { class: "oa-title" }, s.title),
-        h("p", { class: "oa-why" }, "Fits the open gap in your day — provisional until you keep it."),
-        h("div", { class: "oa-actions" },
-          h("button", { class: "o-btn p", onClick: () => { block.querySelector(".oa-actions").remove(); block.style.borderStyle = "solid"; toast("Kept — it's on your day"); } }, "Keep it"),
-          h("button", { class: "o-btn s", onClick: () => { toast("Rebuilding the plan"); refresh(); } }, "Move"),
-          h("button", { class: "o-btn g", onClick: () => { dismissed.add(s.label); block.remove(); } }, "Not today")));
-      spine.append(block);
-    } else {
-      spine.append(h("div", { class: "o-slot" + (toMins(s.time) < nowMins - 45 ? " past" : "") },
-        h("span", { class: "os-time" }, fmt.time12(s.time)),
-        h("span", { class: "os-dot", style: s.kind === "break" ? "background:rgba(32,30,29,.2)" : "" }),
-        h("p", { class: "os-title" + (s.kind === "break" ? " quiet" : "") }, s.title),
-        s.sub ? h("p", { class: "os-sub" }, s.sub) : null));
-    }
+    spine.append(h("div", { class: "o-slot" + (toMins(s.time) < nowMins - 45 ? " past" : "") },
+      h("span", { class: "os-time" }, fmt.time12(s.time)),
+      h("span", { class: "os-dot", style: s.kind === "break" ? "background:rgba(32,30,29,.2)" : "" }),
+      h("p", { class: "os-title" + (s.kind === "break" ? " quiet" : "") }, s.title),
+      h("p", { class: "os-sub" }, s.sub)));
   });
   return spine;
 }
 
-/* right column: coming up + this week's promises */
-function comingUp() {
+/* right column: what is NOT already listed above, plus this week's promises.
+ * `shown` carries the ids of the priorities so nothing appears twice. */
+function comingUp(shown) {
   const t = todayStr();
   const items = Assignments.list()
-    .filter((a) => a.status !== "done" && a.due && a.due > t)
+    .filter((a) => a.status !== "done" && a.due && a.due > t && !shown.has(a.id))
     .sort((a, b) => a.due.localeCompare(b.due))
     .slice(0, 4);
   const wrap = h("div", { class: "o-coming" });
-  if (!items.length) wrap.append(h("p", { class: "o-quiet" }, "Nothing else on the horizon."));
+  if (!items.length) wrap.append(h("p", { class: "o-quiet" }, "Nothing else this week — what's above is the whole list."));
   const DOT = ["var(--acc-500)", "var(--sage-400)", "var(--acc-700)", "var(--sage-600)"];
   items.forEach((a, i) => {
     const d = new Date(a.due + "T00:00:00");
@@ -209,15 +205,15 @@ export default {
   id: "today", title: "Today", icon: "oHome",
   render(el) {
     el.innerHTML = "";
-    const dismissed = new Set();
     const now = new Date();
     const open = Assignments.open().length;
     const dueToday = Assignments.dueOn(todayStr()).filter((a) => a.status !== "done").length;
     const prios = priorities();
+    const shown = new Set(prios.map((a) => a.id));
     const evToday = SchoolCal.on(todayStr()).length;
 
     const lede = prios.length
-      ? `${Math.min(prios.length, 3)} thing${prios.length === 1 ? "" : "s"} matter${prios.length === 1 ? "s" : ""} today. The rest can wait.`
+      ? `Start at the top and work down. Everything else can wait.`
       : "Nothing pressing. A rare, honest zero — spend it well.";
 
     el.append(h("div", { class: "o-with-rail" },
@@ -233,17 +229,19 @@ export default {
         h("p", { class: "o-lede" }, lede),
 
         prios.length
-          ? h("div", { class: "o-prios" }, prios.map((a, i) => prioRow(a, i)))
+          ? h("div", null,
+              h("h3", { class: "o-h3-sm", style: "margin-bottom:10px" }, "Work on these, in this order"),
+              h("div", { class: "o-prios" }, prios.map((a, i) => prioRow(a, i))))
           : null,
 
         h("div", { class: "o-daygrid" },
           h("div", null,
             h("div", { style: "display:flex;align-items:baseline;justify-content:space-between;margin-bottom:22px" },
-              h("h3", { class: "o-h3" }, "Your day"),
+              h("h3", { class: "o-h3" }, "When to do it"),
               h("span", { class: "o-subcount" }, evToday ? `${evToday} on the calendar` : "no classes imported")),
-            daySpine(dismissed)),
+            daySpine()),
           h("div", { style: "display:flex;flex-direction:column;gap:38px" },
-            h("div", null, h("h3", { class: "o-h3-sm" }, "Coming up"), comingUp()),
+            h("div", null, h("h3", { class: "o-h3-sm" }, "Later this week"), comingUp(shown)),
             promises()))),
       aevenRail()));
   },
