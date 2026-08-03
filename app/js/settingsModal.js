@@ -14,13 +14,13 @@ const initials = (name) => { const n = (name || "You").trim().split(/\s+/); retu
 
 const WIDGET_NAMES = { stats: "Quick stats", today: "Next up", week: "Weekly progress", wellbeing: "Well-being", deadlines: "Deadlines", insights: "Aeven's read", courses: "Courses", activity: "Recent activity" };
 
+/* Two real themes plus follow-the-OS. The old six (Sky, Space, Forest, Sunset,
+   Night) were tiles you could click that changed nothing — the Organic
+   re-theme overrode every one of them back to cream. */
 const THEME_TILES = [
-  { v: "light",  label: "Light",  bg: "linear-gradient(160deg,#FDFBF6 55%, #E8EFD8)", motif: "" },
-  { v: "sky",    label: "Sky",    bg: "linear-gradient(160deg,#8FC6F0 0%, #DDEEFB 70%)" },
-  { v: "space",  label: "Space",  bg: "linear-gradient(160deg,#0A0E24 0%, #1B2347 100%)" },
-  { v: "forest", label: "Forest", bg: "linear-gradient(160deg,#4A7A24 0%, #E4EAD9 75%)" },
-  { v: "sunset", label: "Sunset", bg: "linear-gradient(160deg,#F0794C 0%, #FCE4D6 75%)" },
-  { v: "night",  label: "Night",  bg: "linear-gradient(160deg,#16161C 0%, #282832 100%)" },
+  { v: "light",  label: "Light",  bg: "linear-gradient(160deg,#f5ead8 55%, #ebddc5)" },
+  { v: "dark",   label: "Dark",   bg: "linear-gradient(160deg,#211e16 0%, #17150f 100%)" },
+  { v: "system", label: "System", bg: "linear-gradient(110deg,#f5ead8 0 50%, #17150f 50% 100%)" },
 ];
 
 let activeCat = "appearance";

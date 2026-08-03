@@ -3485,3 +3485,44 @@ body, #view { overflow-x: hidden; }
     .quiz-bar { flex-direction: column; gap: 0.6rem; align-items: stretch; }
     .quiz-submit { width: 100%; justify-content: center; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Dark theme — component fixups.
+
+   The palette lives in organic.css; these are the places where a token swap
+   alone is not enough and the component needs a different treatment on dark
+   ground. They mirror the [data-theme="night"] rules above, which solved the
+   same problems for the legacy theme, rather than being invented fresh.
+   ══════════════════════════════════════════════════════════════════════════ */
+[data-theme="dark"] .card { background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent 42%), var(--surface); }
+[data-theme="dark"] .kbd { background: var(--surface-2); }
+[data-theme="dark"] .tb-quick { background: var(--acc-deep); color: #17150f; }
+[data-theme="dark"] .btn.primary { background: var(--acc-deep); color: #17150f; }
+[data-theme="dark"] .input,
+[data-theme="dark"] .select,
+[data-theme="dark"] textarea.input { background: var(--paper-2); }
+[data-theme="dark"] .seg { background: var(--paper-2); }
+[data-theme="dark"] .board-col { background: var(--paper-2); }
+[data-theme="dark"] .learn-hero {
+    background:
+        radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--tint) 22%, transparent), transparent 55%),
+        var(--surface);
+}
+[data-theme="dark"] .abub-msg.user .abub-bubble { background: color-mix(in srgb, #fff 10%, transparent); }
+[data-theme="dark"] .abub-input { background: var(--paper-2); }
+[data-theme="dark"] .msg.user .msg-bubble { background: var(--surface-2); border-color: var(--border-strong); color: var(--ink); }
+[data-theme="dark"] .ai-block-head { color: var(--acc); }
+[data-theme="dark"] .pomo-main-btn { background: var(--acc-deep); color: #17150f; }
+[data-theme="dark"] .heat i { background: var(--paper-2); }
+[data-theme="dark"] .pbar { background: var(--paper-2); }
+[data-theme="dark"] .toast { background: var(--surface-2); color: var(--ink); border: 1px solid var(--border-strong); }
+[data-theme="dark"] .toast .t-undo { color: var(--acc); background: var(--acc-glow-strong); }
+[data-theme="dark"] .toast .t-undo:hover { background: color-mix(in srgb, var(--acc) 30%, transparent); }
+[data-theme="dark"] #view:not([data-view="aeven"]) .card {
+    background: var(--surface-glass) !important;
+    border-color: var(--border-glass);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.34);
+}
+[data-theme="dark"] #view:not([data-view="aeven"]) .card.hover:hover {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.45), 0 16px 40px rgba(0,0,0,0.45);
+}

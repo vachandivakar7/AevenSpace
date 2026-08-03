@@ -8,7 +8,21 @@ import { setAevenVoice } from "../voice.js";
 
 // Valid theme ids. "light" is the default (no data-theme). "dusk" is retired —
 // migrate any lingering users to light.
-const THEMES = ["light", "sky", "space", "forest", "sunset", "night"];
+const THEMES = ["light", "dark", "system"];
+/* The retired themes all resolve to one of the two real ones. Space and Night
+   were dark, so an account that chose either lands on dark rather than being
+   yanked into a bright app on next load. */
+const LEGACY_THEME = { space: "dark", night: "dark", dusk: "dark", sky: "light", forest: "light", sunset: "light" };
+const prefersDark = () => window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+/* On "system", follow the OS live — someone on a sunset schedule should not
+   have to reload to stop being blinded. Bound once; applyPrefs re-resolves. */
+if (typeof window !== "undefined" && window.matchMedia) {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const onChange = () => { if ((S.settings.theme || "light") === "system") applyPrefs(); };
+  if (mq.addEventListener) mq.addEventListener("change", onChange);
+  else if (mq.addListener) mq.addListener(onChange); // Safari < 14
+}
 let lastTheme = null;
 
 /* ── automatic performance mode ──
@@ -57,8 +71,12 @@ export function applyPrefs() {
   applyPerfMode(); // auto-detect weak devices and enable lite mode
   if (st.aiVoice) setAevenVoice(st.aiVoice); // apply the chosen Aeven voice
   let theme = st.theme || "light";
-  if (theme === "dusk" || !THEMES.includes(theme)) { theme = "light"; st.theme = "light"; }
-  document.documentElement.dataset.theme = theme === "light" ? "" : theme;
+  if (LEGACY_THEME[theme]) { theme = LEGACY_THEME[theme]; st.theme = theme; }
+  if (!THEMES.includes(theme)) { theme = "light"; st.theme = "light"; }
+  // "system" is a preference, not a paint: resolve it to a real theme here so
+  // everything downstream only ever sees light or dark.
+  const resolved = theme === "system" ? (prefersDark() ? "dark" : "light") : theme;
+  document.documentElement.dataset.theme = resolved === "light" ? "" : resolved;
   document.documentElement.dataset.accent = st.accent === "meadow" ? "" : st.accent;
   document.documentElement.dataset.motion = st.reduceMotion ? "reduced" : "";
   document.documentElement.dataset.text = st.largeText ? "large" : "";
@@ -68,15 +86,15 @@ export function applyPrefs() {
   // "larger text" bump handled via [data-text=large].
   const scale = Math.max(85, Math.min(125, st.fontScale || 100));
   document.documentElement.style.setProperty("--font-scale", (scale / 100).toFixed(2));
-  mountThemeDecor(theme); // clouds for sky, stars/planets/rocket for space
+  mountThemeDecor(resolved); // Organic has no theme decor; kept for legacy scenes
   applyDaylight();
   // Re-render the current view ONLY when the theme actually changed, so
   // theme-conditional decor (Forest grass/vines) updates immediately without
   // wiping live view state (e.g. an open Aeven chat) on unrelated toggles.
-  if (typeof window !== "undefined" && lastTheme !== null && lastTheme !== theme) {
+  if (typeof window !== "undefined" && lastTheme !== null && lastTheme !== resolved) {
     window.dispatchEvent(new Event("aeven:refresh"));
   }
-  lastTheme = theme;
+  lastTheme = resolved;
 }
 
 /* Ambient corner light that shifts with the time of day:
