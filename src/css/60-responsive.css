@@ -8,7 +8,7 @@
   /* nav: hide the desktop link row + dropdown, show the burger */
   header > div { padding: 12px 18px !important; gap: 12px !important; }
   .site-nav, header .nav-dd { display: none !important; }
-  header > div > a[href="#top"] span:last-child { font-size: 17px !important; }
+  header > div > a[href="/"] span:last-child { font-size: 17px !important; }
   .nav-signin-link { display: none !important; }
   .nav-burger { display: flex !important; }
 
