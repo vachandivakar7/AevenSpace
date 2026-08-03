@@ -44,6 +44,16 @@
   font: 400 52px/1.03 var(--font-heading); letter-spacing: -.03em;
   margin: 20px 0 20px; max-width: 15ch; text-wrap: pretty;
 }
+/* Section number set against the top-right of the heading. The wrapper is
+   sized to the heading rather than the column so the number tracks the text
+   block, not the far edge of the page. */
+.fx-h2-num { display: flex; align-items: flex-start; gap: 16px; width: fit-content; max-width: 100%; }
+.fx-h2-num h2 { flex: 1 1 auto; }
+.fx-num {
+  flex: none; margin-top: 26px;
+  font: 600 15px/1 var(--font-body); letter-spacing: .1em;
+  color: var(--color-text);
+}
 .fx-lede { font: 400 18px/1.6 var(--font-body); color: var(--text-secondary); margin: 0 0 26px; max-width: 46ch; }
 .fx-points { list-style: none; padding: 0; margin: 0 0 26px; display: flex; flex-direction: column; gap: 13px; }
 .fx-points li { display: flex; gap: 11px; align-items: flex-start; font: 400 15px/1.5 var(--font-body); max-width: 44ch; }
