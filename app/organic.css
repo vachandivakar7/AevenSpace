@@ -1395,6 +1395,13 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 .tp-slot-kicker { display: block; font: 600 10px/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sage-700); margin-bottom: 8px; }
 .tp-slot.tp-aeven .tp-slot-title { margin-bottom: 4px; }
 .tp-slot.tp-aeven .tp-slot-sub { color: var(--sage-800); margin-bottom: 14px; }
+/* Kept: settled on the day. Solid border, and the provisional sage — the
+   background plus the kicker/time/sub tints — drops back to plain paper, so
+   the block reads as fact rather than proposal. Matches the Today view. */
+.tp-slot.tp-aeven.is-kept { background: var(--surface-2); border-style: solid; border-color: var(--border-strong); }
+.tp-slot.tp-aeven.is-kept .tp-slot-time { color: var(--slate); }
+.tp-slot.tp-aeven.is-kept .tp-slot-kicker { color: var(--slate-light); }
+.tp-slot.tp-aeven.is-kept .tp-slot-sub { color: var(--slate); margin-bottom: 0; }
 .tp-slot-acts { display: flex; gap: 8px; }
 .tp-keep { border-radius: 999px; }
 .tp-not { color: rgba(32,30,29,0.5); }

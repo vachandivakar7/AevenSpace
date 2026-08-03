@@ -42,12 +42,19 @@ function openTasks() {
 }
 
 let retune = 0; // -1 lighter · 0 as checked in · +1 more — per-session, not saved
+/* Blocks the student has kept. Module scope for the same reason as retune:
+   every retune and "Not today" re-renders the whole view, and a kept block
+   that reverted to dashed-and-green on the next render would read as the app
+   forgetting the decision. Keyed by title, reset when the day rolls over. */
+let keptDay = todayStr();
+let keptBlocks = new Set();
 
 export default {
   id: "plan", title: "Today's plan", icon: "sun",
   render(el) {
     const rerender = () => this.render(el);
     el.innerHTML = "";
+    if (keptDay !== todayStr()) { keptDay = todayStr(); keptBlocks = new Set(); }
 
     const ci = Wellness.todayCheckin();
     const st = {
@@ -166,17 +173,32 @@ export default {
     const spine = h("div", { class: "tp-spine" });
     items.forEach((i) => {
       const panel = i.kind === "aeven" || i.kind === "soft";
-      const row = h("div", { class: `tp-slot tp-${i.kind}` },
+      /* Key on the task title, not i.title: the rendered title embeds the
+         block length ("… — 35 min"), which a retune changes, so a kept block
+         would come back provisional the moment the day was retuned. */
+      const keyFor = (it) => (it.task && it.task.title) || it.title;
+      const isKept = i.kind === "aeven" && keptBlocks.has(keyFor(i));
+      const row = h("div", { class: `tp-slot tp-${i.kind}` + (isKept ? " is-kept" : "") },
         h("span", { class: "tp-slot-time" }, i.time),
         panel ? null : h("span", { class: "tp-slot-dot", style: i.kind === "end" ? "background:var(--sage-600)" : `background:${i.tone || "rgba(32,30,29,.2)"}` }),
-        panel ? h("span", { class: "tp-slot-kicker" }, i.kind === "aeven" ? "Placed by Aeven · study block" : "Placed by Aeven · protected") : null,
+        panel ? h("span", { class: "tp-slot-kicker" }, isKept ? "On your day" : i.kind === "aeven" ? "Placed by Aeven · study block" : "Placed by Aeven · protected") : null,
         h("p", { class: "tp-slot-title" }, i.title),
         i.sub ? h("p", { class: "tp-slot-sub" }, i.sub) : null);
-      if (i.kind === "aeven") {
-        row.append(h("div", { class: "tp-slot-acts" },
-          h("button", { class: "btn primary tp-keep", onClick: () => toast("Kept — it's on your day") }, "Keep it"),
+      if (i.kind === "aeven" && !isKept) {
+        const acts = h("div", { class: "tp-slot-acts" },
+          h("button", {
+            class: "btn primary tp-keep",
+            onClick: () => {
+              keptBlocks.add(keyFor(i));
+              row.classList.add("is-kept");
+              const k = row.querySelector(".tp-slot-kicker");
+              if (k) k.textContent = "On your day";
+              acts.remove();
+            },
+          }, "Keep it"),
           h("button", { class: "tp-ghost", onClick: () => (location.hash = "#/planner") }, "Move"),
-          h("button", { class: "tp-ghost tp-not", onClick: () => { retune = Math.max(-1, retune - 1); rerender(); } }, "Not today")));
+          h("button", { class: "tp-ghost tp-not", onClick: () => { retune = Math.max(-1, retune - 1); rerender(); } }, "Not today"));
+        row.append(acts);
       }
       spine.append(row);
     });
