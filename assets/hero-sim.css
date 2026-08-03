@@ -153,7 +153,11 @@
 .hs-cal-dows { display: grid; grid-template-columns: repeat(5,1fr); border-bottom: 1px solid rgba(32,30,29,.1); }
 .hs-cal-dows span { font: 600 10px/1 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color:rgba(32,30,29,.65); padding: 12px 10px; }
 .hs-cal-body { flex: 1; display: grid; grid-template-columns: repeat(5,1fr); }
-.hs-cal-cell { border-right: 1px solid rgba(32,30,29,.07); border-bottom: 1px solid rgba(32,30,29,.07); padding: 9px 8px; display: flex; flex-direction: column; gap: 5px; position: relative; }
+/* min-width:0 so the 1fr tracks are free to go under their content width. A grid
+   track refuses to shrink past min-content by default, which on a narrow phone
+   pushes the last column past the frame edge instead of letting the chips inside
+   truncate — which is exactly what they are already set up to do. */
+.hs-cal-cell { border-right: 1px solid rgba(32,30,29,.07); border-bottom: 1px solid rgba(32,30,29,.07); padding: 9px 8px; display: flex; flex-direction: column; gap: 5px; position: relative; min-width: 0; }
 .hs-cal-daynum { font: 600 12px/1 var(--font-body); color:rgba(32,30,29,.65); width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; }
 .hs-cal-daynum.today { background: var(--color-accent-cta); color: var(--color-bg); }
 .hs-cal-chip {
@@ -288,19 +292,118 @@
 @keyframes hsPress { 0% { transform: scale(1); } 50% { transform: scale(.86); } 100% { transform: scale(1); } }
 @keyframes hsDropIn { 0% { transform: translateY(-10px) scale(1.04); } 60% { transform: translateY(2px) scale(1); } 100% { transform: none; } }
 
-/* ── responsive ──────────────────────────────────────────────────────────── */
+/* ── responsive ──────────────────────────────────────────────────────────────
+   The frame is a window onto a wide application, so it narrows by dropping
+   columns rather than by scaling: a phone gets one screen at full size and
+   readable type, not the desktop layout shrunk to 40% and squinted at. */
 @media (max-width: 1080px) {
   .hs-aeven { display: none; }          /* tablet: drop the AI rail column */
 }
 @media (max-width: 820px) {
-  #hero-sim { min-height: 520px; }
+  #hero-sim, .hs-frame { min-height: 520px; }
   .hs-rail { display: none; }
   .hs-screen { padding: 22px 22px; }
   .hs-greet { font-size: 34px; }
-  .hs-split, .hs-cat-grid { display: none; }   /* mobile: focus on the priority list */
+  .hs-split { display: none; }   /* mobile: focus on the priority list */
   .hs-crs-grid { grid-template-columns: 1fr; }
-  .hs-cal-body, .hs-cal-dows { grid-template-columns: repeat(3,1fr); }
+  /* The catalog used to be dropped here along with the day spine. It is the
+     screen the walkthrough spends longest on — it types a search, filters to
+     one course and opens the lesson — so hiding it left a titled blank for a
+     fifth of the cycle. Two columns instead, and the filter leaves one. */
+  .hs-cat-grid { grid-template-columns: repeat(2,1fr); }
+  .hs-cat-title { font-size: 26px; }
+  .hs-cat-sub { margin-bottom: 14px; }
+  .hs-cat-search { max-width: none; margin-bottom: 16px; }
+  .hs-lesson { padding: 22px; }
 }
+/* The calendar's two grids have to keep the same column count or the day names
+   stop describing the columns under them. Below the width where five days fit,
+   it shows the three that carry the week's work — including the block the
+   cursor drags and the day it lands on. */
+@media (max-width: 640px) {
+  .hs-cal-dows, .hs-cal-body { grid-template-columns: repeat(3,1fr); }
+  .hs-cal-dows span:nth-child(-n+2) { display: none; }
+  .hs-cal-cell:nth-child(5n+1), .hs-cal-cell:nth-child(5n+2) { display: none; }
+}
+/* Phones. Every screen has to fit inside 320px of frame without a column of it
+   being clipped away by the overflow — a demo you can only see two thirds of
+   argues against the product rather than for it. */
+@media (max-width: 560px) {
+  #hero-sim { border-radius: 20px 20px 0 0; min-height: 452px; }
+  .hs-frame { min-height: 452px; }
+  .hs-screen { padding: 18px 16px; }
+  .hs-eyebrow { font-size: 10px; letter-spacing: .1em; margin-bottom: 8px; }
+  .hs-greet { font-size: 27px; }
+  .hs-lede { font-size: 15px; margin-bottom: 18px; }
+  .hs-prio { gap: 11px; padding: 13px 2px; }
+  .hs-prio-n { display: none; }               /* the order is the order it is in */
+  .hs-prio-body .t { font-size: 14px; }
+  .hs-prio-body .m { font-size: 11px; }
+  .hs-tag { font-size: 10px; padding: 3px 8px; }
+  .hs-check { width: 20px; height: 20px; }
+
+  .hs-ci-moods { gap: 5px; margin-bottom: 18px; }
+  .hs-ci-mood { padding: 11px 2px 9px; gap: 7px; border-radius: 15px; }
+  .hs-ci-dot { width: 20px; height: 20px; }
+  .hs-ci-lab { font-size: 10px; }
+  .hs-ci-line { font-size: 13px; }
+
+  .hs-asg-row { gap: 11px; padding: 12px 2px; }
+  .hs-asg-body .t { font-size: 14px; }
+  .hs-asg-body .m { font-size: 11.5px; }
+
+  .hs-crs-head { margin-bottom: 16px; gap: 16px; }
+  .hs-crs-name { font-size: 20px; }
+  .hs-crs-disc { width: 40px; height: 40px; font-size: 15px; }
+  .hs-crs-top { padding: 14px 15px 0; }
+  .hs-crs-prog { padding: 12px 15px 0; }
+  .hs-crs-foot { padding: 12px 15px 14px; margin-top: 10px; }
+
+  /* The calendar is the one screen with a genuinely fixed shape. Three days at
+     full width beats five clipped at the frame edge. */
+  .hs-cal-head { gap: 10px; margin-bottom: 14px; }
+  .hs-cal-title { font-size: 24px; }
+  .hs-cal-seg { display: none; }
+  .hs-cal-dows span { padding: 9px 7px; font-size: 9px; }
+  .hs-cal-cell { padding: 7px 6px; gap: 4px; }
+  .hs-cal-chip { font-size: 10px; padding: 4px 6px; }
+  .hs-cal-daynum { width: 20px; height: 20px; font-size: 11px; }
+
+  .hs-cat-title { font-size: 22px; margin-bottom: 2px; }
+  .hs-cat-sub { font-size: 12.5px; margin-bottom: 12px; }
+  .hs-cat-search { margin-bottom: 13px; }
+  .hs-cat-search input { font-size: 13px; padding: 10px 14px 10px 38px; }
+  .hs-cat-search svg { left: 13px; }
+  .hs-cat-grid { gap: 10px; }
+  .hs-cat-cover { height: 52px; padding: 0 12px 6px; }
+  .hs-cat-cover .glyph { font-size: 19px; }
+  .hs-cat-body { padding: 10px 12px 12px; gap: 8px; }
+  .hs-cat-name { font-size: 13px; }
+  .hs-cat-add { padding: 8px 8px; font-size: 11px; }
+  .hs-cat-khan { width: 28px; height: 28px; }
+  .hs-lesson { padding: 18px 16px; }
+  .hs-lesson-frame { padding: 10px; border-radius: 18px; }
+  .hs-lesson-play { width: 48px; height: 48px; }
+  .hs-lesson-title { font-size: 21px; margin: 15px 0 5px; }
+  .hs-lesson-meta { font-size: 12.5px; }
+
+  .hs-toast { right: 12px; top: 12px; font-size: 11px; padding: 8px 13px; }
+  .hs-fade { height: 60px; margin-top: -60px; }
+}
+
+/* ── static tier ─────────────────────────────────────────────────────────────
+   A device that cannot hold a frame budget never downloads hero-sim.js, so what
+   it renders is the first frame written into the page as HTML. Everything the
+   engine would have driven is switched off, and the pieces the engine would
+   have revealed are simply shown. */
+.perf-static #hero-sim { transform: none; transition: none; will-change: auto; }
+.perf-static .hs-screen, .perf-static .hs-prio, .perf-static .hs-cal-chip,
+.perf-static .hs-cat-card, .perf-static .hs-aeven-slot, .perf-static .hs-aeven-card,
+.perf-static .hs-toast, .perf-static .hs-lesson, .perf-static .hs-ci-mood,
+.perf-static .hs-ci-dot, .perf-static .hs-ci-resp, .perf-static .hs-crs-card,
+.perf-static .hs-asg-row { transition: none !important; animation: none !important; }
+.perf-static .hs-cursor, .perf-static .hs-cursor-blink,
+.perf-static .hs-aeven-orb.thinking { display: none !important; }
 
 /* ── reduced motion: freeze into a calm, complete state ──────────────────── */
 @media (prefers-reduced-motion: reduce) {

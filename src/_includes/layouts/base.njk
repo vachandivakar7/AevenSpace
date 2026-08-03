@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 {% include "partials/head.njk" %}
-<script>document.documentElement.className+=" js";</script>
+{% include "partials/perf-boot.njk" %}
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -16,9 +16,23 @@
 <script src="/assets/js/nav.js?v={{ site.assetVersion }}" defer></script>
 <script src="/assets/js/motion.js?v={{ site.assetVersion }}" defer></script>
 {%- if heroSim %}
-<script src="/assets/hero-word.js?v={{ site.assetVersion }}" defer></script>
-<script src="/assets/hero-sim.js?v={{ site.assetVersion }}" defer></script>
-<script src="/assets/js/hero-word-init.js?v={{ site.assetVersion }}" defer></script>
+{#- The hero's two moving parts are loaded by tier rather than by markup: the
+    rotating headline word needs a device that can animate at all, the 38 KB
+    simulation engine needs one that can hold a frame budget. Below those bars
+    the request is never made — the hero already contains the finished picture
+    as HTML, so there is nothing to wait for and nothing missing. -#}
+<script>
+(function () {
+  var perf = window.AevenPerf || { tier: "full", atLeast: function () { return true; }, is: function (t) { return t === "full"; } };
+  var v = "?v={{ site.assetVersion }}";
+  function load(src) { var s = document.createElement("script"); s.src = src + v; s.async = false; document.body.appendChild(s); }
+  if (perf.atLeast("lite")) {
+    load("/assets/hero-word.js");
+    load("/assets/js/hero-word-init.js");
+  }
+  if (perf.is("full")) load("/assets/hero-sim.js");
+})();
+</script>
 {%- endif %}
 {%- for js in pageScripts %}
 <script src="/assets/js/{{ js }}.js?v={{ site.assetVersion }}" defer></script>

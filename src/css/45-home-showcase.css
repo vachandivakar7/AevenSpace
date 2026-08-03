@@ -468,7 +468,10 @@ html:not(.js) .fx-panel:not(.is-on) { display: none; }
 @media (max-width: 780px) {
   .fx-sec { padding: 62px 0; }
   .fx-wrap { padding: 0 18px; }
-  .fx-lead { padding: 0 0 54px; }
+  /* The hero demo now runs at this width too, and its card ends flush with the
+     section — without a gap here the index rail's eyebrow starts inside the
+     fade at the bottom of it. */
+  .fx-lead { padding: 34px 0 54px; }
   .fx-lead-h { font-size: 26px !important; margin-bottom: 22px; }
   .fx-copy h2 { font-size: 32px !important; margin: 16px 0 16px; }
   .fx-lede { font-size: 16px; }
@@ -487,10 +490,41 @@ html:not(.js) .fx-panel:not(.is-on) { display: none; }
   .fx-day:nth-child(n+4) { display: none; }
   .fx-today-foot { gap: 18px; }
 }
+/* Small phones. Nothing is dropped here — the demos are the argument, so they
+   get tighter rather than shorter, and the two fixed-height stages come down to
+   match so a phone is not scrolling past dead space to reach the next section. */
+@media (max-width: 520px) {
+  .fx-head { padding: 11px 12px; gap: 8px; }
+  .fx-head-t { font-size: 15px; }
+  .fx-head-ctx { font-size: 10px; letter-spacing: 0; }
+  .fx-seg { padding: 3px; gap: 2px; }
+  .fx-seg b { padding: 6px 9px; font-size: 10px; white-space: nowrap; }
+  .fx-work-stage { min-height: 408px; }
+  .fx-cards { height: 336px; }
+  .fx-card { height: 48px; padding: 0 11px; }
+  .fx-today-row { padding: 11px; gap: 10px; }
+  .fx-today-foot { gap: 14px; padding-top: 14px; }
+  .fx-today-foot b { font-size: 20px; }
+  .fx-today-tag { padding: 7px 9px; font-size: 10px; }
+  .fx-plan-row { gap: 9px; }
+  .fx-when { width: 44px; }
+  .fx-mood b { font-size: 9px; }
+  .fx-well-q { font-size: 20px; }
+  .fx-refl, .fx-well-note { padding: 12px 13px; }
+  .fx-prov-row { padding: 10px; gap: 10px; }
+  .fx-prov-row .nm { font-size: 12.5px; }
+  .fx-state { padding: 6px 9px; font-size: 11px; }
+  .fx-lms-foot { padding: 11px 14px; }
+}
 
-/* ── Reduced motion ───────────────────────────────────────────────────────────
+/* ── Reduced motion, and the static tier ──────────────────────────────────────
    The demos still show their finished state — home-showcase.js settles each one
-   on sight and never loops. Everything that would move is switched off here. */
+   on sight and never loops. Everything that would move is switched off here.
+
+   Both selectors carry the same rules. `perf-static` is the tier a device is
+   put on when it asks for less motion, is on a metered or 2G-class connection,
+   or measurably cannot hold a frame budget; the media query stays for the case
+   where no JavaScript ran at all and no class was ever set. */
 @media (prefers-reduced-motion: reduce) {
   .js .fx-anim { opacity: 1; transform: none; transition: none; }
   .fx-demo *, .fx-card, .fx-panel, .fx-bar i, .fx-mood, .fx-btn, .fx-toast, .fx-prog i { transition: none !important; }
@@ -500,5 +534,24 @@ html:not(.js) .fx-panel:not(.is-on) { display: none; }
   .fx-link span { transition: none; }
   .fx-link:hover span { transform: none; }
 }
+.perf-static .fx-anim { opacity: 1; transform: none; transition: none; }
+.perf-static .fx-demo *,
+.perf-static .fx-card, .perf-static .fx-panel, .perf-static .fx-bar i,
+.perf-static .fx-mood, .perf-static .fx-btn, .perf-static .fx-prog i { transition: none !important; }
+.perf-static .fx-dots i, .perf-static .fx-caret, .perf-static .fx-spin,
+.perf-static .fx-msg--ai p::after { animation: none !important; }
+.perf-static .fx-dots { display: none; }
+.perf-static .fx-bar i { transform: none; }
+.perf-static .fx-link span { transition: none; }
+.perf-static .fx-link:hover span { transform: none; }
+/* Both resting states below are written for JS that will animate them. On the
+   static tier nothing will, so the markup's own finished state is restored. */
+.perf-static .fx-prog i { width: 100%; }
+.perf-static .fx-panel.is-raw .fx-card { transform: translateY(var(--sy)); box-shadow: none; }
+.perf-static .fx-panel.is-raw .fx-card-b .m,
+.perf-static .fx-panel.is-raw .fx-est,
+.perf-static .fx-panel.is-raw .fx-prio { opacity: 1; }
+.perf-static .fx-panel-k .lab-a { opacity: 0; }
+.perf-static .fx-panel-k .lab-b { opacity: 1; }
 
 }

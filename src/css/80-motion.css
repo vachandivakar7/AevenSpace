@@ -37,6 +37,25 @@
 /* release the compositor hint once the entrance has played */
 .js .reveal.in-view.settled { will-change: auto; }
 
+/* ── The fail-safe ───────────────────────────────────────────────────────────
+   The rule above hides most of the page the instant `js` lands in <head>, and
+   only motion.js can hand it back. On a slow phone that script may be seconds
+   away; if it 404s, is blocked, or throws, it never comes at all — and the
+   whole showcase stays at opacity 0 with no way for a visitor to know there was
+   anything there. So the hiding is time-limited: after two seconds without
+   motion.js the content shows itself, animation or no animation.
+
+   motion.js sets `motion-ready` as its first act, which removes this timer
+   before it can fire. It is a dead branch on any load that works. */
+.js:not(.motion-ready) .reveal { animation: reveal-failsafe 1ms linear 2s forwards; }
+@keyframes reveal-failsafe { to { opacity: 1; transform: none; } }
+
+/* Static tier: entrances are the one thing a struggling device gains nothing
+   from. Everything is simply present. */
+.js.perf-static .reveal {
+  opacity: 1; transform: none; transition: none; animation: none; will-change: auto;
+}
+
 /* ── Pointer response ────────────────────────────────────────────────────────
    Only for devices that actually have a pointer; on touch these would either
    never fire or stick after a tap. */
@@ -58,6 +77,7 @@
    Decorative shapes drift against the scroll. motion.js writes the offset; the
    element only ever moves on the compositor. */
 .parallax { will-change: transform; }
+.perf-static .parallax { transform: none !important; will-change: auto; }
 
 /* ── Page transition ─────────────────────────────────────────────────────────
    A short cross-fade. Long enough to register, short enough that a visitor

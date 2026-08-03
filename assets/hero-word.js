@@ -36,6 +36,11 @@
 
     const reduced = global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // Takes the slot off its no-JS layout: until this attribute is set the
+    // first word sits in the flow so the headline has a width (see 50-nav.css),
+    // and from here on both words are absolute and the box is measured below.
+    el.setAttribute("data-hw-live", "");
+
     // The second layer is unused in the per-letter approach: one live span is
     // rebuilt in place. Keep it in the DOM (markup is shared) but inert.
     wordB.style.display = "none";

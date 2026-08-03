@@ -97,6 +97,16 @@ html{scroll-behavior:smooth}
   background: var(--color-accent);
   opacity: 0; will-change: transform, opacity;
 }
+/* Until hero-word.js mounts — no JavaScript, a failed request, or the static
+   performance tier, which does not load it at all — both words are taken out of
+   the flow and the slot measures zero, so "Be" and "with AevenSpace." print on
+   top of the word between them. Before the mount the first word is simply text
+   in the line, which is what the markup already says. HeroWord.mount() sets
+   data-hw-live and hands the slot over. */
+.hw:not([data-hw-live]) { height: auto; }
+.hw:not([data-hw-live]) .hw-a { position: static; }
+.hw:not([data-hw-live]) .hw-b,
+.hw:not([data-hw-live]) .hw-underline { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .hw-l { opacity: 1 !important; transition: none !important; }
   .hw-word.hw-b { display: none; }

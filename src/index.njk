@@ -18,7 +18,69 @@ pageScripts:
     </div>
   </div>
 
-  <div id="hero-sim"></div>
+  {#- ───────────────────────────────────────────────────────────────────────
+      The hero demo's first frame, written as HTML.
+
+      hero-sim.js is 38 KB of cursor engine and it is only fetched on devices
+      that measure fast enough to run it (see partials/perf-boot.njk); when it
+      does arrive it replaces everything inside #hero-sim with the live version.
+      Everywhere else — a slow phone, a metered connection, reduced motion, a
+      script that failed to load, no JavaScript at all — this is what stays on
+      screen, and it is a complete picture rather than an empty 624px card.
+
+      It is deliberately the same markup and the same content the engine builds
+      for its Today screen, so the swap on a fast device is not a visible jump.
+      Decorative throughout: the copy above says everything this says.
+      ─────────────────────────────────────────────────────────────────────── -#}
+  <div id="hero-sim" aria-hidden="true">
+    <div class="hs-frame" data-hero-poster>
+      <div class="hs-rail">
+        <span class="hs-rail-logo"><svg width="30" height="30" viewBox="0 0 48 48"><defs><clipPath id="hspm"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs><circle cx="16.5" cy="24" r="15.5" fill="var(--color-accent)"/><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2)"/><g clip-path="url(#hspm)"><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2-800)"/></g></svg></span>
+        <div class="hs-rail-item on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+        <div class="hs-rail-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 1 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg></div>
+        <div class="hs-rail-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div>
+        <div class="hs-rail-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+        <div class="hs-rail-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.5"/></svg></div>
+        <div class="hs-rail-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg></div>
+        <div class="hs-rail-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2 5.6 5.6 2-5.6 2L12 18l-2-5.4-5.6-2 5.6-2z"/></svg></div>
+      </div>
+
+      <div class="hs-stage">
+        <div class="hs-screen hs-today on">
+          <p class="hs-eyebrow">Wednesday, 22 October · <span class="hs-clock">7:42 am</span></p>
+          <h2 class="hs-greet">Morning, Maya.</h2>
+          <p class="hs-lede">Three things matter today. The rest can wait — I've moved it.</p>
+          <div class="hs-prios">
+            <div class="hs-prio now"><span class="hs-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5ead8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span class="hs-prio-n">1</span><div class="hs-prio-body"><p class="t">Finish the APUSH DBQ outline</p><p class="m">Due 11:59 pm · 2 of 4 steps done · about 45 minutes</p></div><span class="hs-tag acc">Due today</span></div>
+            <div class="hs-prio"><span class="hs-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5ead8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span class="hs-prio-n">2</span><div class="hs-prio-body"><p class="t">Titration lab write-up</p><p class="m">Chemistry · Aeven blocked 4:00 pm for this</p></div><span class="hs-tag sage">Tomorrow</span></div>
+            <div class="hs-prio"><span class="hs-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5ead8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span class="hs-prio-n">3</span><div class="hs-prio-body"><p class="t">Read Ch. 12 — 20 pages, Spanish III</p><p class="m">Quiz Friday · fits your bus ride</p></div><span class="hs-tag neutral">Friday</span></div>
+          </div>
+          <div class="hs-split">
+            <div class="hs-spine">
+              <h3 class="hs-col-h">Your day</h3>
+              <div class="hs-slot past"><span class="time">8:15</span><span class="dot"></span><p class="st">Chemistry · Room 214</p></div>
+              <div class="hs-slot past"><span class="time">9:40</span><span class="dot"></span><p class="st">Algebra II · Room 108</p></div>
+              <div class="hs-aeven-slot show"><span class="time">11:00</span><span class="k">Placed by Aeven · free period</span><p class="st">Finish the DBQ outline — 45 min</p></div>
+            </div>
+            <div class="hs-coming">
+              <h3 class="hs-col-h">Coming up</h3>
+              <div class="hs-coming-row"><span class="d">Thu</span><span class="cd" style="background:#7a8a5e"></span><span class="ct">Titration lab write-up</span></div>
+              <div class="hs-coming-row"><span class="d">Fri</span><span class="cd" style="background:#a85f2c"></span><span class="ct">Spanish vocab quiz</span></div>
+              <div class="hs-coming-row"><span class="d">Oct 30</span><span class="cd" style="background:#d68f52"></span><span class="ct">APUSH unit 4 exam</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hs-aeven">
+        <div class="hs-aeven-head">
+          <span class="hs-aeven-orb"><svg viewBox="0 0 48 48"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg></span>
+          <span class="hs-aeven-name">Aeven</span><span class="hs-aeven-kbd">⌘J</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hs-fade" aria-hidden="true"></div>
 </section>
 
 {#- ─────────────────────────────────────────────────────────────────────────

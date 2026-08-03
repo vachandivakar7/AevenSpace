@@ -1,6 +1,14 @@
 /* Landing hero: mounts the rotating word in the headline.
-   Was inlined at the foot of index.html. */
-document.addEventListener("DOMContentLoaded", function () {
+   Was inlined at the foot of index.html.
+
+   Boots on whichever comes first — the DOM being ready, or now. base.njk loads
+   this file dynamically once the performance tier is known, which can land
+   after DOMContentLoaded has already fired; waiting on an event that has been
+   and gone would leave the headline on its first word forever. */
+(function (boot) {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})(function () {
   if (!window.HeroWord) return;
   HeroWord.mount(document.getElementById("hero-word"), {
     words: ["Productive", "Organized", "Curious", "Focused", "Prepared", "Confident"],

@@ -22,7 +22,15 @@
   var nodes = [].slice.call(document.querySelectorAll("[data-demo]"));
   if (!nodes.length) return;
 
-  var REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Three tiers, one contract: every one of them ends with all four demos
+     legible. `static` skips the replay entirely and shows the finished state —
+     which is what the markup already says, so it costs nothing. `lite` keeps
+     the choreography (class flips the compositor handles for free) but drops
+     per-character typing, which is a timer per character and the single most
+     expensive thing in this file. */
+  var perf = window.AevenPerf || { tier: "full", is: function (t) { return t === "full"; }, on: function () {} };
+  var REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches || perf.is("static");
+  var LITE = function () { return !perf.is("full"); };
   var qs = function (root, sel) { return root.querySelector(sel); };
   var qa = function (root, sel) { return [].slice.call(root.querySelectorAll(sel)); };
 
@@ -74,10 +82,16 @@
       },
 
       /* Per-character typing with a little cadence variance, so it reads as
-         somebody writing rather than a progress bar filling. */
+         somebody writing rather than a progress bar filling.
+
+         Below the full tier the sentence simply appears. One timer and one text
+         write instead of ninety of each — and a device that cannot land those
+         ninety frames was never showing the cadence anyway, only the stutter. */
       type: function (el, cps) {
         if (!el) return 0;
-        var text = fullText(el), step = 1000 / (cps || 34), i = 0, g = gen;
+        var text = fullText(el);
+        if (LITE()) { el.textContent = text; return stage.typeMs(el, cps); }
+        var step = 1000 / (cps || 34), i = 0, g = gen;
         el.textContent = "";
         (function tick() {
           if (g !== gen) return;
@@ -88,7 +102,11 @@
       },
 
       typeMs: function (el, cps) {
-        return el ? Math.round(fullText(el).length * (1000 / (cps || 34)) * 1.05) : 0;
+        if (!el) return 0;
+        /* Held short on lite so the beat after the line lands stays a beat and
+           not a wait for text that is already on screen. */
+        if (LITE()) return 420;
+        return Math.round(fullText(el).length * (1000 / (cps || 34)) * 1.05);
       },
 
       /* the resting state of every shared entrance */
@@ -337,7 +355,7 @@
 
     var stage = Stage(node);
     var demo = build(stage);
-    var playing = false;
+    var playing = false, halted = false;
 
     function cycle() {
       stage.bump();          // every timer from the last pass has fired; drop the ids
@@ -349,7 +367,7 @@
     return {
       node: node,
       start: function () {
-        if (playing || REDUCE) return;
+        if (playing || halted || REDUCE) return;
         playing = true;
         stage.bump();
         cycle();
@@ -359,7 +377,9 @@
         playing = false;
         stage.bump();
       },
-      settle: function () { stage.bump(); demo.settle(); }
+      /* Terminal: the demo rests on its finished state and no later scroll
+         starts it up again. */
+      settle: function () { halted = true; playing = false; stage.bump(); demo.settle(); }
     };
   }).filter(Boolean);
 
@@ -367,6 +387,13 @@
     players.forEach(function (p) { p.settle(); });
     return;
   }
+
+  /* If the frame probe demotes the device after these started, every demo stops
+     where it is and jumps to its finished state — the same picture the loop was
+     working towards, arrived at without the frames it could not afford. */
+  perf.on(function (tier) {
+    if (tier === "static") players.forEach(function (p) { p.stop(); p.settle(); });
+  });
 
   var visible = [];
   var io = new IntersectionObserver(function (entries) {

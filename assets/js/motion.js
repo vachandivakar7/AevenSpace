@@ -9,7 +9,21 @@
 (function () {
   "use strict";
 
-  var REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var root = document.documentElement;
+  var perf = window.AevenPerf;
+  var REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+               (perf && perf.is("static"));
+
+  /* Tells the stylesheet the entrances have an owner, which cancels the
+     fail-safe timer that would otherwise reveal everything at 2s. Set first, so
+     a throw further down leaves the page visible rather than blank. */
+  root.classList.add("motion-ready");
+
+  /* How late is late. If the fail-safe has already fired — a slow phone, a slow
+     network, a script that took the long way round — the honest thing is to
+     leave the page as the visitor already sees it rather than fade it back out
+     to replay an entrance they have watched arrive. */
+  var LATE = performance.now() > 1800;
 
   /* ── Staggered entrances ───────────────────────────────────────────────────
      Each .reveal fades up the first time it is seen. Inside a [data-stagger]
@@ -20,8 +34,8 @@
     var els = document.querySelectorAll(".reveal");
     if (!els.length) return;
 
-    if (REDUCE || !("IntersectionObserver" in window)) {
-      for (var i = 0; i < els.length; i++) els[i].classList.add("in-view");
+    if (REDUCE || LATE || !("IntersectionObserver" in window)) {
+      for (var i = 0; i < els.length; i++) els[i].classList.add("in-view", "settled");
       return;
     }
 
@@ -99,4 +113,14 @@
   entrances();
   parallax();
   pointerTracking();
+
+  /* The frame probe can drop the tier a second or two after boot. Anything
+     still waiting to be revealed is handed over immediately rather than left
+     to a scroll the device is already struggling with. */
+  if (perf) perf.on(function (tier) {
+    if (tier !== "static") return;
+    document.querySelectorAll(".reveal:not(.in-view)").forEach(function (el) {
+      el.classList.add("in-view", "settled");
+    });
+  });
 })();

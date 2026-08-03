@@ -1,0 +1,140 @@
+<script>
+/* ============================================================================
+   Performance tier — decided before the first paint, inline so nothing waits
+   on a request for it.
+
+   The landing page's whole argument is four live demos. They have to be *seen*
+   on a five-year-old Android on school wifi, which means the honest answer is
+   not "animate everything and hope" — it is to pick how much motion this
+   device can carry and give it the finished picture either way.
+
+     perf-full    live hero simulation, demos replay on a loop
+     perf-lite    hero shows its static first frame, demos still replay
+                  (they are class flips; the hero is a rAF cursor engine)
+     perf-static  everything renders as its finished state, nothing loops
+
+   Every tier shows the same content. The only thing that varies is whether it
+   arrives by animation or is simply already there.
+
+   Static hints (memory, cores, save-data) are guesses, so they only ever set
+   the starting tier; the frame probe below is the measurement, and it can drop
+   a tier a second or two in. The verdict is kept for the session, so the next
+   page starts where this one ended up — and never downloads the engine it has
+   already decided it cannot run. Append ?perf=lite (or full / static) to pin a
+   tier by hand.
+   ========================================================================= */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  root.className += " js";
+
+  var ORDER = ["static", "lite", "full"];   // ascending capability
+  var KEY = "aeven-perf";
+  var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
+
+  /* A pinned tier — this session's earlier verdict, or ?perf= for testing —
+     wins outright, and skips the probe. */
+  var pinned = null;
+  try {
+    var q = /[?&]perf=(full|lite|static)/.exec(location.search);
+    if (q) { pinned = q[1]; sessionStorage.setItem(KEY, pinned); }
+    else { var s = sessionStorage.getItem(KEY); if (ORDER.indexOf(s) >= 0) pinned = s; }
+  } catch (e) { /* private mode: just measure again */ }
+
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
+  var mem = navigator.deviceMemory || 0;      // GiB, Chromium only
+  var cpu = navigator.hardwareConcurrency || 0;
+
+  var tier = "full";
+  if ((mem && mem <= 2) || (cpu && cpu <= 2)) tier = "lite";
+  /* Asking for less motion, paying for every byte, or on a 2G-class link: the
+     answer to all three is the same finished, motionless page. */
+  if (mq("(prefers-reduced-motion: reduce)") ||
+      conn.saveData === true ||
+      /(slow-)?2g/.test(conn.effectiveType || "") ||
+      (mem && mem <= 1)) tier = "static";
+  if (pinned) tier = pinned;
+
+  root.classList.add("perf-" + tier);
+
+  var api = window.AevenPerf = {
+    tier: tier,
+    is: function (t) { return api.tier === t; },
+    /* "at least lite" == full or lite — the usual way to ask "may I animate?" */
+    atLeast: function (t) { return ORDER.indexOf(api.tier) >= ORDER.indexOf(t); },
+    on: function (fn) {
+      root.addEventListener("aeven:perf", function (e) { fn(e.detail.tier); });
+    }
+  };
+
+  /* Tiers only ever fall. A device that has shown it drops frames does not get
+     asked to prove it twice, and nothing on the page has to handle an upgrade. */
+  function drop(next) {
+    if (ORDER.indexOf(next) < 0 || ORDER.indexOf(next) >= ORDER.indexOf(api.tier)) return;
+    root.classList.remove("perf-" + api.tier);
+    root.classList.add("perf-" + next);
+    api.tier = next;
+    try { sessionStorage.setItem(KEY, next); } catch (e) {}
+    try {
+      root.dispatchEvent(new CustomEvent("aeven:perf", { detail: { tier: next } }));
+    } catch (e) { /* no CustomEvent: the class is still set, which is most of it */ }
+  }
+
+  /* ── Blocking time ────────────────────────────────────────────────────────
+     Everything over 50ms of a task that owns the main thread is time this page
+     spent unable to answer a scroll or a tap. It is the signal that separates a
+     device that renders the demos from one that fights them, and unlike frame
+     cadence it cannot be faked by a compositor still running at 60 while the
+     main thread is three seconds behind. Chromium-only; the frame probe below
+     covers everything else. */
+  var blocked = 0;
+  try {
+    new PerformanceObserver(function (list) {
+      list.getEntries().forEach(function (e) { blocked += Math.max(0, e.duration - 50); });
+    }).observe({ type: "longtask", buffered: true });
+  } catch (e) { /* not supported: frames it is */ }
+
+  /* ── The frame probe ──────────────────────────────────────────────────────
+     Samples real frames while the page is already animating, so it measures
+     the device under the load it is actually being asked to carry. Mean frame
+     time is the headline number; the share of frames over ~34ms catches the
+     device that averages fine and stutters badly. */
+  function probe(ms, done) {
+    var frames = 0, slow = 0, start = 0, last = 0;
+    requestAnimationFrame(function (t) { start = last = t; requestAnimationFrame(step); });
+    function step(t) {
+      var dt = t - last; last = t; frames++;
+      if (dt > 34) slow++;
+      if (t - start < ms) requestAnimationFrame(step);
+      else if (frames > 8) done((t - start) / frames, slow / frames);
+    }
+  }
+
+  function verdict(mean, slowShare) {
+    if (blocked > 1500 || mean > 42 || slowShare > 0.6) drop("static");
+    else if (blocked > 600 || mean > 26 || slowShare > 0.3) drop("lite");
+  }
+
+  function measure(again) {
+    if (pinned || api.tier === "static" || !window.requestAnimationFrame) return;
+    /* rAF does not run in a background tab — measuring there would time out or
+       read as a device with no frames at all. Wait until the page is looked at. */
+    if (document.hidden) {
+      document.addEventListener("visibilitychange", function later() {
+        if (document.hidden) return;
+        document.removeEventListener("visibilitychange", later);
+        setTimeout(function () { measure(again); }, 600);
+      });
+      return;
+    }
+    probe(900, function (mean, slowShare) {
+      verdict(mean, slowShare);
+      /* One more look once the page has settled. The first pass runs while the
+         hero is still being built, which is the worst moment to judge a device
+         that is merely busy rather than slow. */
+      if (again) setTimeout(function () { measure(false); }, 3500);
+    });
+  }
+  setTimeout(function () { measure(true); }, 1500);
+})();
+</script>

@@ -10,6 +10,14 @@
   var mount = document.getElementById("hero-sim");
   if (!mount) return;
 
+  /* base.njk only requests this file on the full tier, so reaching here already
+     means the device measured up. The guard is for the direct hit — a cached
+     page, a hand-typed URL — where nothing gated the request: the static first
+     frame in the markup is already correct, so the cheapest thing to do is
+     leave it exactly where it is. */
+  var perf = window.AevenPerf;
+  if (perf && !perf.is("full")) return;
+
   var REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var el = function (tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   var rand = function (a, b) { return a + Math.random() * (b - a); };
@@ -343,8 +351,14 @@
   // by putting the stream/card/note markup back.
 
   frame.appendChild(rail); frame.appendChild(stage); frame.appendChild(aeven);
+  /* Swap out the server-rendered first frame in one go. It carries the same
+     Today screen this engine builds, so the handover is a replacement rather
+     than a rebuild from blank. */
+  mount.textContent = "";
   mount.appendChild(frame);
-  var fade = el("div", "hs-fade"); mount.parentNode.insertBefore(fade, mount.nextSibling);
+  if (!mount.parentNode.querySelector(".hs-fade")) {
+    var fade = el("div", "hs-fade"); mount.parentNode.insertBefore(fade, mount.nextSibling);
+  }
 
   var cursor = AnimatedCursor(mount);
   var ai = AISimulation(aeven);
@@ -365,7 +379,7 @@
      offscreen or the tab is hidden; picks the next sequence at random.
      ======================================================================== */
   function TimelineEngine(scenes) {
-    var running = false, visible = true;
+    var running = false, visible = true, halted = false;
     // low threshold: keep running as long as any sliver of the hero is on screen
     var io = new IntersectionObserver(function (ents) {
       visible = ents[0].isIntersecting; host.__paused = !visible || document.hidden;
@@ -373,7 +387,7 @@
     io.observe(mount);
     document.addEventListener("visibilitychange", function () { host.__paused = document.hidden || !visible; });
 
-    function idle() { return new Promise(function (r) { (function c() { if (!host.__paused) return r(); setTimeout(c, 150); })(); }); }
+    function idle() { return new Promise(function (r) { (function c() { if (halted || !host.__paused) return r(); setTimeout(c, 150); })(); }); }
 
     // A fixed running order, not a random pick: the demo should read as one
     // student working through the product, so scene N always follows N-1 and
@@ -383,6 +397,7 @@
       while (running) {
         for (var i = 0; i < scenes.length && running; i++) {
           await idle();
+          if (!running) break;
           try { await scenes[i](); } catch (e) { /* keep the loop alive */ }
           await wait(340); // consistent beat between scenes — no dead air
         }
@@ -392,7 +407,15 @@
         await wait(260);
       }
     }
-    return { start: loop };
+    /* Ends the walkthrough for good, wherever it had got to. Used when the
+       frame probe decides mid-session that this device should not be running
+       it; the frame is left on Today, which is where every cycle starts. */
+    function stop() {
+      running = false; halted = true;
+      io.disconnect();
+      resetAll(); show("today");
+    }
+    return { start: loop, stop: stop };
   }
 
   /* ── reset helpers so each sequence starts from a clean, believable state ─ */
@@ -548,6 +571,16 @@
     var chip = calendar.querySelector('[data-chip="drag"]');
     if (!chip.__home) chip.__home = chip.parentNode;
     var destCell = calendar.querySelector('[data-day="27"]');
+    /* A narrow frame shows three days of the week rather than five, and the
+       Monday this normally moves to is one of the two it drops. Land on the
+       first free day that is actually on screen instead, so the block never
+       gets dragged into a cell the visitor cannot see. */
+    if (!destCell || !destCell.clientWidth) {
+      destCell = [].slice.call(calendar.querySelectorAll(".hs-cal-cell")).filter(function (c) {
+        return c.clientWidth && !c.querySelector(".hs-cal-chip");
+      })[0] || destCell;
+    }
+    if (!destCell) return;
     await cursor.toEl(chip); await wait(rand(180, 320));
     await cursor.press();
     chip.classList.add("dragging");
@@ -633,9 +666,9 @@
   show("today");
   ai.type("I read your week last night. Thursday is heavy, so I pulled the write-up forward.");
   // the header clock ticks
-  (function () {
+  var clock = (function () {
     var mins = 7 * 60 + 42;
-    setInterval(function () {
+    return setInterval(function () {
       if (host.__paused || REDUCE) return;
       mins = (mins + 1) % (24 * 60);
       var hh = Math.floor(mins / 60), mm = mins % 60, ap = hh >= 12 ? "pm" : "am", h12 = (hh % 12) || 12;
@@ -643,20 +676,25 @@
     }, 5000);
   })();
 
-  // subtle cursor tilt of the whole frame toward the pointer (desktop only)
+  // subtle cursor tilt of the whole frame toward the pointer (desktop only).
+  // It repaints the entire frame on every mousemove, so it is the first thing
+  // to go: full tier and a real pointer, or not at all.
   if (window.matchMedia("(hover:hover) and (pointer:fine)").matches && !REDUCE) {
-    var tx2 = 0, ty2 = 0, cxA = 0, cyA = 0, rafA = 0;
+    var tx2 = 0, ty2 = 0, cxA = 0, cyA = 0, rafA = 0, tilting = true;
     function tiltFrame() {
+      if (!tilting) { rafA = 0; return; }
       cxA += (tx2 - cxA) * 0.08; cyA += (ty2 - cyA) * 0.08;
       mount.style.transform = "perspective(1800px) rotateX(" + (-cyA * 2).toFixed(2) + "deg) rotateY(" + (cxA * 2.4).toFixed(2) + "deg)";
       if (Math.abs(tx2 - cxA) > 0.001 || Math.abs(ty2 - cyA) > 0.001) rafA = requestAnimationFrame(tiltFrame); else rafA = 0;
     }
     mount.addEventListener("mousemove", function (e) {
+      if (!tilting) return;
       var r = mount.getBoundingClientRect();
       tx2 = ((e.clientX - r.left) / r.width - 0.5) * 2; ty2 = ((e.clientY - r.top) / r.height - 0.5) * 2;
       if (!rafA) rafA = requestAnimationFrame(tiltFrame);
     });
     mount.addEventListener("mouseleave", function () { tx2 = 0; ty2 = 0; if (!rafA) rafA = requestAnimationFrame(tiltFrame); });
+    if (perf) perf.on(function () { tilting = false; mount.style.transform = ""; });
   }
 
   // The running order: one student's session, start to finish. Fixed, not
@@ -672,4 +710,14 @@
     seqTour          // Rail tour — ends back on Today, ready to loop
   ]);
   setTimeout(function () { engine.start(); }, REDUCE ? 999999 : 1400);
+
+  /* The probe in perf-boot.njk measures real frames a second or two after this
+     starts, and it can decide the device is not keeping up after all. Rather
+     than let it stutter through the rest of the walkthrough, the frame parks on
+     Today — the same screen the static tier serves — and stops costing anything. */
+  if (perf) perf.on(function () {
+    engine.stop();
+    clearInterval(clock);
+    cursor.node.remove();
+  });
 })();

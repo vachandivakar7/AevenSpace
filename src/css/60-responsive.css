@@ -16,7 +16,10 @@
   #top { padding: 28px 18px 0 !important; }
   #top h1 { font-size: 40px !important; line-height: 1.05 !important; max-width: none !important; }
   #top p { font-size: 17px !important; }
-  #hero-sim { display: none; } /* desktop cursor-driven demo — not touch-friendly at this width */
+  /* The hero demo used to be hidden below this width for being cursor-driven.
+     It is the first thing the page has to prove, so it stays: hero-sim.css
+     narrows the frame to one column, and on a device that cannot run the
+     simulation the same markup is served as a static first frame instead. */
 
   /* every two-column / three-column grid section becomes one column */
   section [style*="grid-template-columns:1fr 1fr"],
