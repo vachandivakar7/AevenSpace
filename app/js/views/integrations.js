@@ -2,17 +2,24 @@
  *  deadlines into AevenSpace, entirely from the browser (no backend needed):
  *
  *   • Canvas          — personal access token → Canvas REST API (CORS-enabled)
- *   • Google Classroom— real OAuth in the browser via Google Identity Services
- *                       (needs a free OAuth Client ID from Google Cloud)
- *   • Todoist         — API token → Todoist REST v2 (CORS-enabled)
+ *   • Google Calendar — real OAuth 2.0 with PKCE (no client secret anywhere),
+ *                       and the one TWO-WAY source: events come in, study
+ *                       blocks go back out. Covers Google Classroom coursework,
+ *                       which Classroom publishes to a calendar per class.
+ *   • Google Classroom— the no-OAuth route: each class calendar's secret iCal
+ *                       link. Redundant if Google Calendar is connected.
+ *   • Todoist         — API token → Todoist unified API v1 (CORS-enabled)
  *   • Calendar feed   — any .ics URL or file (Schoology, Moodle, Blackboard,
  *                       PowerSchool, Google Calendar export…)
  *
  *  Tokens are stored locally with the rest of your data and sent only to the
- *  provider itself. Nothing is ever posted back to any platform. */
+ *  provider itself. The only thing ever written back out is your own schedule,
+ *  to your own Google Calendar, and only when you turn that on. */
 import { S, Assignments, Courses, save } from "../store.js";
 import { h, icon, iconEl, pageHead, toast, fmt, openModal, closeModal } from "../ui.js";
 import { parseICS } from "../ics.js";
+import * as GAuth from "../googleAuth.js";
+import * as GCal from "../googleCalendar.js";
 
 /* ── connection state (persists in the store) ── */
 function conns() {
@@ -236,6 +243,103 @@ function classroomConnect(rerender) {
       h("div", { class: "field" }, h("label", null, "Secret iCal address(es)"), area)),
     footer: [h("button", { class: "btn", onClick: () => closeModal() }, "Cancel"), btn],
   });
+}
+
+/* ═══════════════ Google Calendar (real OAuth, two-way) ═══════════════
+ * The only two-way source here. OAuth 2.0 with PKCE — no client secret exists
+ * anywhere, so there's nothing to leak and no env var to set (see
+ * ../googleAuth.js). Imports events as assignments, and pushes AevenSpace study
+ * blocks onto a dedicated "AevenSpace" calendar so they show up on the phone. */
+async function gcalSync() {
+  const c = conns().gcal;
+  if (!GAuth.tokens()) throw new Error("Google Calendar isn't connected — connect again");
+  return GCal.listUpcoming(c?.calendars || []);
+}
+
+/* The calendar picker, shown after consent returns. */
+async function gcalPicker(rerender) {
+  const body = h("div", { class: "stack", style: "gap:0.8rem" },
+    h("p", { class: "int-help" }, "Loading your calendars…"));
+  openModal({ title: "Choose calendars", body, footer: [] });
+
+  let cals;
+  try { cals = await GCal.listCalendars(); }
+  catch (e) { closeModal(); toast(e.message, "error"); return; }
+
+  const chosen = new Set(conns().gcal?.calendars || cals.filter((c) => c.primary || c.classroom).map((c) => c.id));
+  const rows = cals.map((c) => {
+    const box = h("input", { type: "checkbox" });
+    box.checked = chosen.has(c.id);
+    box.addEventListener("change", () => { box.checked ? chosen.add(c.id) : chosen.delete(c.id); });
+    const tag = c.classroom ? " · Classroom" : (c.primary ? " · main" : "");
+    return h("label", { class: "int-chk", style: "display:flex;gap:0.5rem;align-items:center;padding:0.35rem 0" },
+      box, h("span", null, c.name, h("span", { style: "color:var(--slate-light);font-size:0.78rem" }, tag)));
+  });
+
+  const save_ = h("button", { class: "btn primary" }, "Save & sync");
+  save_.addEventListener("click", async () => {
+    if (!chosen.size) { toast("Pick at least one calendar", "error"); return; }
+    setConnected("gcal", { calendars: [...chosen], account: conns().gcal?.account || "" });
+    closeModal();
+    rerender();
+    const p = PROVIDERS.find((x) => x.id === "gcal");
+    try { const r = await runSync(p, null, rerender, true); toast(r.added ? `Google Calendar: ${r.added} item${r.added === 1 ? "" : "s"} imported` : "Google Calendar connected — nothing new to import"); }
+    catch { /* runSync already reported */ }
+  });
+
+  body.innerHTML = "";
+  body.append(
+    h("p", { class: "int-help" }, "Pick the calendars to pull deadlines from. Classroom classes publish their coursework here, so they're ticked by default."),
+    h("div", { style: "max-height:46vh;overflow:auto" }, ...rows));
+  openModal({
+    title: "Choose calendars",
+    body,
+    footer: [h("button", { class: "btn", onClick: () => closeModal() }, "Cancel"), save_],
+  });
+}
+
+function gcalConnect(rerender) {
+  // Already signed in — go straight to picking calendars.
+  if (GAuth.tokens()) { gcalPicker(rerender); return; }
+
+  if (!GAuth.isConfigured()) {
+    openModal({
+      title: "Google Calendar needs a Client ID",
+      body: h("div", { class: "stack", style: "gap:0.8rem" },
+        h("p", { class: "int-help" }, "This integration is built and ready — it just needs a free Google OAuth Client ID, which takes about ten minutes to create once."),
+        h("p", { class: "int-help" }, "Open ", h("b", null, "docs/google-calendar-setup.md"), " in the repo and follow the steps, then paste the Client ID into ", h("b", null, "app/js/googleAuth.js"), "."),
+        h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "There is no client secret to copy — AevenSpace uses PKCE, so the Client ID is the only credential and it's safe in the code.")),
+      footer: [h("button", { class: "btn primary", onClick: () => closeModal() }, "Got it")],
+    });
+    return;
+  }
+
+  const go = h("button", { class: "btn primary" }, iconEl("plus", 13), "Continue with Google");
+  go.addEventListener("click", async () => {
+    try { await GAuth.beginAuth(); } // navigates away
+    catch (e) { toast(e.message, "error"); }
+  });
+  openModal({
+    title: "Connect Google Calendar",
+    body: h("div", { class: "stack", style: "gap:0.8rem" },
+      h("p", { class: "int-help" }, "You'll sign in with Google and choose which calendars AevenSpace can see. Coursework from Google Classroom shows up here too."),
+      h("p", { class: "int-help" }, "This one works ", h("b", null, "both ways"), ": deadlines come in, and your study blocks can be pushed back out so they appear on your phone's calendar."),
+      h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "AevenSpace talks straight to Google from this browser — no server in between. You can disconnect any time, which also revokes the access at Google.")),
+    footer: [h("button", { class: "btn", onClick: () => closeModal() }, "Cancel"), go],
+  });
+}
+
+/* Called from main.js on boot: finishes the OAuth redirect if we came back
+ * from Google, then opens the calendar picker. */
+export async function handleGoogleRedirect() {
+  const res = await GAuth.completeAuthIfRedirected();
+  if (!res) return;
+  if (res.status === "error") { toast(res.message, "error"); return; }
+  conns().gcal = { ...(conns().gcal || {}), connected: true, at: Date.now(), account: res.email || "" };
+  save();
+  toast(res.email ? `Signed in as ${res.email}` : "Google connected");
+  // Let the view mount before stacking a modal on top of it.
+  setTimeout(() => gcalPicker(() => { const el = document.querySelector("[data-view=integrations]"); if (el) integrationsView.render(el); }), 300);
 }
 
 /* ═══════════════ Todoist (unified API v1, token auth) ═══════════════
@@ -467,9 +571,17 @@ const PROVIDERS = [
     detail: (c) => c.account ? `Connected as ${c.account}` : (c.feedUrl ? "Connected via Calendar Feed" : (c.token ? "Connected via access token" : null)),
   },
   {
+    id: "gcal", name: "Google Calendar", tint: "#4285F4", iconName: "calendar",
+    logo: "/assets/brand/integrations/gcal.svg",
+    blurb: "Two-way. Deadlines and Classroom coursework come in; your study blocks go out to your phone's calendar.",
+    connect: gcalConnect, sync: gcalSync,
+    disconnect: () => GAuth.revoke(),
+    detail: (c) => c.account || (c.calendars?.length ? `${c.calendars.length} calendar${c.calendars.length === 1 ? "" : "s"}` : null),
+  },
+  {
     id: "classroom", name: "Google Classroom", tint: "#1A73E8", iconName: "grid",
     logo: "/assets/brand/integrations/classroom.svg",
-    blurb: "Coursework and announcements from classes your school runs through Classroom.",
+    blurb: "Coursework from classes your school runs through Classroom, via each class calendar's secret iCal link. Connecting Google Calendar above covers this too, with no links to paste.",
     connect: classroomConnect, sync: classroomSync,
     detail: (c) => c.feeds?.length ? `${c.feeds.length} class calendar${c.feeds.length === 1 ? "" : "s"}` : null,
   },
@@ -515,7 +627,12 @@ function providerCard(p, rerender) {
     actions.append(
       syncBtn,
       h("button", { class: "int-btn", onClick: () => p.connect(rerender) }, "Reconfigure"),
-      h("button", { class: "int-btn", onClick: () => { disconnect(p.id); toast(`${p.name} disconnected`); rerender(); } }, "Disconnect"));
+      // OAuth sources revoke at the provider too, so "Disconnect" really means
+      // disconnected — not just forgotten on this device.
+      h("button", { class: "int-btn", onClick: async () => {
+        try { await p.disconnect?.(); } catch { /* local clear still happens */ }
+        disconnect(p.id); toast(`${p.name} disconnected`); rerender();
+      } }, "Disconnect"));
   }
 
   const card = h("div", { class: "int-card" },
@@ -547,6 +664,14 @@ async function runSync(p, btn, rerender, quiet) {
     const { added, skipped } = importItems(items, p.name);
     conns()[p.id].at = Date.now();
     save();
+    // Two-way: once new work is in, mirror today's blocks out to Google.
+    // Best-effort — a push failure must not make the import look failed.
+    if (prefs().writeBack && isConnected("gcal") && added) {
+      try {
+        const { blocks, dateStr } = collectTodaysBlocks();
+        if (blocks.length) await GCal.pushBlocks(blocks, dateStr);
+      } catch (e) { console.warn("[Integrations] push-back failed:", e); }
+    }
     if (!quiet) toast(added ? `${p.name}: ${added} added${skipped ? `, ${skipped} already had` : ""}` : `${p.name}: everything already up to date`);
     if (rerender) rerender();
     return { added, skipped };
@@ -642,6 +767,76 @@ function feedCard(rerender) {
     h("div", { class: "int-feed-opts" }, ...opts));
 }
 
+/* ── push-to-Google card (the outbound half of two-way sync) ──
+ * Only meaningful once Google Calendar is connected, so it hides otherwise
+ * rather than sitting there as a dead control. */
+function pushCard(rerender) {
+  if (!isConnected("gcal")) return null;
+  const c = conns().gcal || {};
+
+  const btn = h("button", { class: "int-btn primary" }, "Push today's blocks");
+  btn.addEventListener("click", async () => {
+    btn.disabled = true; btn.textContent = "Pushing…";
+    try {
+      const { blocks, dateStr } = collectTodaysBlocks();
+      if (!blocks.length) { toast("No timed blocks on today's plan yet", "error"); return; }
+      const { written, failed } = await GCal.pushBlocks(blocks, dateStr);
+      toast(failed
+        ? `Pushed ${written} block${written === 1 ? "" : "s"}, ${failed} couldn't be written`
+        : `${written} block${written === 1 ? "" : "s"} on your Google Calendar`, failed ? "error" : "ok");
+      rerender();
+    } catch (e) { toast(e.message, "error"); }
+    finally { btn.disabled = false; btn.textContent = "Push today's blocks"; }
+  });
+
+  const clearBtn = h("button", { class: "int-btn" }, "Clear today's");
+  clearBtn.addEventListener("click", async () => {
+    clearBtn.disabled = true;
+    try {
+      const n = await GCal.clearPushedFor(todayISO());
+      toast(n ? `Removed ${n} block${n === 1 ? "" : "s"} from Google` : "Nothing to remove for today");
+      rerender();
+    } catch (e) { toast(e.message, "error"); }
+    finally { clearBtn.disabled = false; }
+  });
+
+  return h("div", { class: "int-card" },
+    h("div", { class: "int-top" },
+      h("span", { class: "int-mark", style: "color:#4285F4" }),
+      h("div", { class: "int-id" },
+        h("div", { class: "int-name-row" }, h("b", null, "Push blocks to Google Calendar"),
+          h("span", { class: "int-pill on" }, "Two-way")),
+        h("p", { class: "int-blurb" }, "Writes your scheduled study blocks to a separate ", h("b", null, "AevenSpace"), " calendar in your Google account — so today's plan is on your phone without opening the app. Pushing again updates the same events instead of duplicating them.")),
+      h("div", { class: "int-acts" }, btn, clearBtn)),
+    c.lastPush
+      ? h("div", { class: "int-meta" },
+          h("div", { class: "int-meta-cell" },
+            h("p", { class: "int-meta-k" }, "Last pushed"), h("p", { class: "int-meta-v" }, fmt.ago(c.lastPush))))
+      : null);
+}
+
+/* Today's timed blocks, in the shape pushBlocks() wants. Reads the same
+ * assignments Today's Plan draws from, so what lands on the phone matches what
+ * the app shows rather than being a second, drifting schedule. */
+function collectTodaysBlocks() {
+  const dateStr = todayISO();
+  const due = Assignments.list().filter((a) => a.due === dateStr && !a.done);
+  // Space the day's work from 4pm at 45-minute intervals — the same after-school
+  // shape Today's Plan lays out.
+  let hh = 16, mm = 0;
+  const blocks = due.slice(0, 8).map((a) => {
+    const time = `${hh}:${String(mm).padStart(2, "0")}`;
+    mm += 45; while (mm >= 60) { mm -= 60; hh++; }
+    return {
+      time,
+      title: a.title,
+      sub: Courses.get(a.courseId)?.name || "",
+      minutes: 45,
+    };
+  });
+  return { blocks, dateStr };
+}
+
 /* ── small controls, styled to the Organic spec ── */
 function checkRow(label, checked, onChange) {
   const box = h("input", { type: "checkbox" });
@@ -670,12 +865,14 @@ function behaviourCard() {
   return h("div", { class: "int-behaviour" },
     behaviourRow("Check for updates",
       "How often Aeven pulls new assignments and tasks from connected sources.", sel),
-    behaviourRow("Write completions back",
-      "When you finish a block in Aeven, tick the matching task off in Todoist and Canvas.",
+    behaviourRow("Push blocks to Google Calendar",
+      "After each sync, today's study blocks are written to your Google Calendar automatically.",
       checkRow("Enabled", p.writeBack, (on) => {
         setPref({ writeBack: on });
-        // Honest about the state of things: every provider here reads only.
-        if (on) toast("Saved — write-back starts once two-way sync ships", "ok");
+        // Honest about scope: Google Calendar is the only two-way source today.
+        // Todoist and Canvas still read only.
+        if (on && !isConnected("gcal")) toast("Saved — connect Google Calendar to use this", "ok");
+        else if (on) toast("Today's blocks will be pushed after each sync", "ok");
       })),
     behaviourRow("Auto-schedule imported deadlines",
       "New coursework gets placed into study blocks that fit your focus pattern. You can always move them.",
@@ -716,9 +913,10 @@ export const integrationsView = {
       group("Connected sources",
         h("div", { class: "int-list" }, ...PROVIDERS.map((p) => providerCard(p, rerender)))),
       group("Calendar feed", feedCard(rerender)),
+      ...(isConnected("gcal") ? [group("Push to Google", pushCard(rerender))] : []),
       group("Sync behaviour", behaviourCard()),
       h("p", { class: "int-note" },
-        "Connections talk directly from your browser to the platform — AevenSpace has no server in the middle, and nothing is ever posted back. Tokens are saved on this device alongside your data, so only connect on a device you trust. Imported assignments become normal AevenSpace tasks you can edit, break down and plan around; re-syncing skips anything you already have."));
+        "Connections talk directly from your browser to the platform — AevenSpace has no server in the middle. Nothing is written back anywhere except your own Google Calendar, and only if you switch that on. Tokens are saved on this device alongside your data, so only connect on a device you trust. Imported assignments become normal AevenSpace tasks you can edit, break down and plan around; re-syncing skips anything you already have."));
 
     syncIfDue(rerender);
   },

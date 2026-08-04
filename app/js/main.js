@@ -12,7 +12,7 @@ import { showDailyCheckin } from "./dailyCheckin.js";
 import { onTick, toggle } from "./timer.js";
 import { applyPrefs } from "./views/account.js";
 import { openSettings } from "./settingsModal.js";
-import { integrationsView } from "./views/integrations.js";
+import { integrationsView, handleGoogleRedirect } from "./views/integrations.js";
 import { openAssignmentModal } from "./views/assignments.js";
 import { openQuickAdd } from "./quickAdd.js";
 import courseDetail from "./views/courseDetail.js";
@@ -315,6 +315,11 @@ async function boot() {
     window.addEventListener("hashchange", route);
     window.addEventListener("aeven:refresh", route);
     document.getElementById("scrim").addEventListener("click", () => { document.getElementById("shell").classList.remove("sb-open"); document.getElementById("scrim").classList.remove("on"); });
+    // Google OAuth: if we've just come back from Google's consent screen the
+    // URL carries ?code=…, which has to be exchanged before routing (routing
+    // reads the hash, and the exchange strips the query). Never fatal — a
+    // failed connect must not stop the app from booting.
+    try { await handleGoogleRedirect(); } catch (e) { console.warn("[aeven] google redirect:", e); }
     // Never let a view render error leave the app stuck on the boot splash.
     try { route(); } catch (e) { console.error("[aeven] initial route failed:", e); }
     const sk = streak();
