@@ -20,6 +20,9 @@
 
     const o = opts || {};
     const holdMs = o.holdMs || 2000;        // pause on a finished word
+    // How long the FIRST word sits before the rotation starts. Deliberately
+    // short so the effect is visible on load; `0` starts erasing immediately.
+    const firstHoldMs = o.firstHoldMs != null ? o.firstHoldMs : 300;
     const letterMs = o.letterMs || 46;      // per-letter cadence while writing
     const eraseMs = o.eraseMs || 26;        // per-letter cadence while erasing (faster)
     // Each word writes itself in the next colour. Cycled independently of the
@@ -63,14 +66,14 @@
       sizedFor = word;
       el.style.width = measure(word) + "px";
     }
+    // Named rather than inline so stop() can actually take it off again.
+    const onResize = () => { if (sizedFor) sizeTo(sizedFor); };
     sizeTo(words[0]);
     // The webfont resolves after first paint; measuring in the fallback face
     // under-reserves the box, so re-measure once the real face is in.
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => { if (sizedFor) sizeTo(sizedFor); });
     }
-    // Named rather than inline so stop() can actually take it off again.
-    const onResize = () => { if (sizedFor) sizeTo(sizedFor); };
     global.addEventListener("resize", onResize);
 
     // Build a word as individual letter spans so each can ease in on its own.
@@ -120,8 +123,14 @@
     const wait = (ms) => new Promise((res) => { timers.push(setTimeout(res, ms)); });
 
     async function cycle() {
+      // The first switch runs on load rather than after a full hold: the word
+      // is the headline's one moving part, and a 2s pause reads as a static
+      // page to anyone who scrolls in that window. A short beat still lets the
+      // first word land as words, not as motion mid-read.
+      let first = true;
       while (!stopped) {
-        await wait(holdMs);
+        await wait(first ? firstHoldMs : holdMs);
+        first = false;
         if (stopped) return;
 
         const current = words[index];
