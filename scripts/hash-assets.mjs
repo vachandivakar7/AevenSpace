@@ -24,7 +24,12 @@ import { join, dirname, basename, extname, relative } from "node:path";
 const OUT = "_site";
 const HASHABLE = new Set([".css", ".js", ".woff2", ".svg", ".png", ".jpg", ".jpeg", ".webp"]);
 const KEEP_STABLE = [
-  /^\/assets\/brand\//,      // linked externally, and by the manifest
+  // Brand assets are linked externally (social crawls, the manifest, other
+  // sites), so their paths have to stay put — EXCEPT the integration logos,
+  // which only ever appear inside our own pages. Those were getting the
+  // one-year immutable header with no hash to break it, so fixing a logo left
+  // every returning visitor on the old one for up to a year.
+  /^\/assets\/brand\/(?!integrations\/)/,
   /^\/site\.webmanifest$/,
   /^\/robots\.txt$/,
   /^\/sitemap\.xml$/,
