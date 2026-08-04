@@ -391,6 +391,27 @@ textarea.input { border-radius: var(--radius-sm); }
 .o-airail .ar-orb { width: 28px; height: 28px; border-radius: 999px; background: var(--sage-600); display: grid; place-items: center; color: var(--paper); }
 .o-airail .ar-name { font: 400 19px/1 var(--font-hero); color: var(--ink); }
 .o-airail .ar-kbd { margin-left: auto; font: 600 10px/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: rgba(var(--ink-rgb), 0.4); }
+/* Dismiss — quiet until the rail is hovered, so it never competes with Aeven's
+   own content, but always reachable by keyboard. */
+.ar-dismiss {
+    flex: none; width: 26px; height: 26px; border-radius: 999px; border: 0;
+    background: none; cursor: pointer; display: grid; place-items: center;
+    color: rgba(var(--ink-rgb), 0.45); opacity: 0; transition: opacity .15s, background .15s, color .15s;
+}
+.o-airail:hover .ar-dismiss, .ar-dismiss:focus-visible { opacity: 1; }
+.ar-dismiss:hover { background: rgba(var(--ink-rgb), 0.08); color: var(--ink); }
+/* Dismissed: the rail column goes away entirely rather than collapsing to a
+   sliver, so the main column gets the full width. */
+.o-with-rail.no-rail { grid-template-columns: 1fr; }
+/* Bring Aeven back — a pill in the top strip, matching the other controls
+   there rather than the 30px icon-only .o-mini. */
+.o-show-rail {
+    display: inline-flex; align-items: center; gap: 7px; flex: none;
+    border: 1px solid var(--border-strong); border-radius: 999px;
+    padding: 8px 14px; background: none; cursor: pointer;
+    font: 600 13px/1 var(--font-ui); color: var(--slate); white-space: nowrap;
+}
+.o-show-rail:hover { background: rgba(var(--ink-rgb), 0.06); color: var(--ink); }
 .o-airail .ar-note { font: 400 15px/1.55 var(--font-ui); color: rgba(var(--ink-rgb), 0.78); margin: 0; }
 .o-aicard { background: var(--paper); border-radius: 22px; padding: 18px 20px; }
 .o-aicard .ak { font: 600 10px/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sage-700); }

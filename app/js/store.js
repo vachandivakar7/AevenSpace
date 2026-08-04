@@ -41,6 +41,9 @@ function defaults() {
     settings: {
       // ── Appearance ──
       theme: "light", accent: "meadow", reduceMotion: false, largeText: false,
+      // Aeven's rail on Today. false = dismissed; the column collapses and a
+      // small button brings it back. Persisted so it stays gone across loads.
+      aevenRail: true,
       // perfLite: null = auto-detect (weak device / low fps → lite mode);
       // true/false = explicit user override from Settings → Performance mode.
       // MUST be null, not undefined — Firestore's setDoc() throws on any

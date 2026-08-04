@@ -6,7 +6,7 @@
  *  study blocks, provisional until kept) → coming up + weekly promises →
  *  the sage Aeven rail on the right. All real data: assignments, imported
  *  school events (.ics / LMS), the planner, and focus history. */
-import { S, Assignments, Courses, SchoolCal, hoursByDay, streak, todayStr } from "../store.js";
+import { S, save, Assignments, Courses, SchoolCal, hoursByDay, streak, todayStr } from "../store.js";
 import { h, icon, iconEl, fmt, relDue, toastUndo } from "../ui.js";
 import { todayPlan } from "../ai.js";
 import { openAssignmentModal } from "./assignments.js";
@@ -199,11 +199,16 @@ function aevenRail() {
     ["oCheck", "Quiz me on my hardest course", "Quiz me on my hardest course — 10 questions"],
     ["oCal", "Rebuild my week around what's due", "Rebuild my week around what's due"],
   ];
+  const dismiss = h("button", {
+    class: "ar-dismiss", "aria-label": "Hide Aeven", title: "Hide Aeven",
+    onClick: () => { S.settings.aevenRail = false; save(); refresh(); },
+  }, iconEl("x", 14, 2.75));
   return h("aside", { class: "o-airail" },
     h("div", { class: "ar-head" },
       h("span", { class: "ar-orb" }, h("img", { src: "/assets/brand/mark.svg", style: "width:17px;height:17px;object-fit:contain", alt: "" })),
       h("span", { class: "ar-name" }, "Aeven"),
-      h("span", { class: "ar-kbd" }, "⌘K")),
+      h("span", { class: "ar-kbd" }, "⌘K"),
+      dismiss),
     h("p", { class: "ar-note" }, note),
     h("div", { class: "o-aicard" },
       h("span", { class: "ak" }, "What I noticed"),
@@ -247,12 +252,21 @@ export default {
       ? `Start at the top and work down. Everything else can wait.`
       : "Nothing pressing. A rare, honest zero — spend it well.";
 
-    el.append(h("div", { class: "o-with-rail" },
+    // Aeven's rail is dismissible; when it is gone the grid collapses to one
+    // column and a small button in the top strip brings it back.
+    const railOn = S.settings.aevenRail !== false;
+    const showRail = h("button", {
+      class: "o-show-rail", "aria-label": "Show Aeven", title: "Show Aeven",
+      onClick: () => { S.settings.aevenRail = true; save(); refresh(); },
+    }, iconEl("oSpark", 15, 2.75), "Aeven");
+
+    el.append(h("div", { class: "o-with-rail" + (railOn ? "" : " no-rail") },
       h("div", { class: "o-main-col" },
         h("div", { class: "o-top" },
           h("button", { class: "o-search", onClick: () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true })) },
             iconEl("oSearch", 16, 2.75), "Search anything", h("kbd", null, "⌘K")),
           h("span", { class: "o-context" }, `${open} open · ${dueToday} due today`),
+          railOn ? null : showRail,
           h("button", { class: "o-btn s", onClick: () => openQuickAdd() }, "＋ Add work")),
 
         h("p", { class: "o-eyebrow" }, `${fmt.date(todayStr())} · ${fmt.time12(`${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`)}`),
@@ -274,6 +288,6 @@ export default {
           h("div", { style: "display:flex;flex-direction:column;gap:38px" },
             h("div", null, h("h3", { class: "o-h3-sm" }, "Later this week"), comingUp(shown)),
             promises()))),
-      aevenRail()));
+      railOn ? aevenRail() : null));
   },
 };
