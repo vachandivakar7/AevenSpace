@@ -8,8 +8,11 @@
  *                       which Classroom publishes to a calendar per class.
  *   • Google Classroom— the no-OAuth route: each class calendar's secret iCal
  *                       link. Redundant if Google Calendar is connected.
+ *   • Schoology       — the personal iCal feed. Its REST API signs every call
+ *                       with OAuth 1.0a and sends no CORS, so the browser
+ *                       can't reach it; the feed has neither problem.
  *   • Todoist         — API token → Todoist unified API v1 (CORS-enabled)
- *   • Calendar feed   — any .ics URL or file (Schoology, Moodle, Blackboard,
+ *   • Calendar feed   — any .ics URL or file (Moodle, Blackboard,
  *                       PowerSchool, Google Calendar export…)
  *
  *  Tokens are stored locally with the rest of your data and sent only to the
@@ -398,6 +401,72 @@ function todoistConnect(rerender) {
   });
 }
 
+/* ═══════════════ Schoology (personal iCal feed) ═══════════════
+ * Schoology's REST API can't be reached from a browser: it signs every request
+ * with OAuth 1.0a (HMAC-SHA1 over a consumer secret, so the secret would have
+ * to ship to the client) and sends no CORS headers. Its personal iCal feed has
+ * neither problem — it's a per-user URL carrying every assignment, event and
+ * due date, and it works on every instance regardless of whether the district
+ * hands out API keys, which most don't for student accounts.
+ *
+ * The feed is a bearer credential: anyone with the link can read that user's
+ * calendar. It stays on this device like every other token here.
+ *
+ * Schoology titles feed events "Assignment name [Course name]", which icsItems()
+ * already unpacks, so items land in their real course. */
+function schoologyUrl(raw) {
+  let u = (raw || "").trim();
+  if (!u) return "";
+  u = u.replace(/^webcal:\/\//i, "https://"); // calendar apps hand out webcal://
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u;
+}
+async function schoologySync() {
+  const c = conns().schoology;
+  if (!c?.url) throw new Error("Schoology connection has no feed link — reconnect");
+  return icsItems(await icsFetch(c.url), c.host || "Schoology");
+}
+function schoologyConnect(rerender) {
+  const existing = conns().schoology || {};
+  const urlInp = h("input", {
+    class: "input",
+    placeholder: "https://yourschool.schoology.com/calendar/feed/ical/…",
+    value: existing.url || "",
+  });
+
+  const btn = h("button", { class: "btn primary" }, iconEl("plus", 13), "Connect");
+  btn.addEventListener("click", async () => {
+    const url = schoologyUrl(urlInp.value);
+    if (!url) { toast("Paste your Schoology calendar feed link", "error"); return; }
+    btn.classList.add("loading"); btn.disabled = true;
+    try {
+      const items = icsItems(await icsFetch(url), "Schoology"); // verify it loads + parses
+      // Keep the instance host ("westbrook.schoology.com") as the account label,
+      // so the card says which school this is — students on more than one
+      // instance can tell the connections apart.
+      let host = "";
+      try { host = new URL(url).hostname; } catch { /* label is cosmetic */ }
+      setConnected("schoology", { url, host });
+      closeModal();
+      toast(items.length
+        ? `Schoology connected (${items.length} upcoming) — press Sync now`
+        : "Schoology connected (nothing upcoming yet)");
+      rerender();
+    } catch (e) { toast(e.message, "error"); }
+    finally { btn.classList.remove("loading"); btn.disabled = false; }
+  });
+
+  openModal({
+    title: "Connect Schoology",
+    body: h("div", { class: "stack", style: "gap:0.8rem" },
+      h("p", { class: "int-help" }, "In Schoology open ", h("b", null, "Calendar"), " from the left menu, then click the ", h("b", null, "iCal"), " button at the bottom-right of the calendar (it may read “Subscribe to iCal feed”). Copy the link it gives you and paste it below."),
+      h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "The feed is read-only — AevenSpace can never post, submit or change anything in Schoology. Treat the link like a password though: anyone who has it can see your calendar. It stays on this device."),
+      h("div", { class: "field" }, h("label", null, "Schoology iCal feed link"), urlInp),
+      h("p", { class: "int-help", style: "font-size:0.78rem" }, "Don't see an iCal button? Some districts turn the feed off. The ", h("b", null, "Calendar feed (.ics)"), " card below takes any calendar link or downloaded .ics file instead.")),
+    footer: [h("button", { class: "btn", onClick: () => closeModal() }, "Cancel"), btn],
+  });
+}
+
 /* ═══════════════ Calendar feed (.ics — URL or file) ═══════════════
  * Every major LMS exports an iCalendar feed: Canvas ("Calendar → Calendar
  * Feed"), Schoology, Moodle, Blackboard, PowerSchool, Google Calendar. Events
@@ -586,6 +655,13 @@ const PROVIDERS = [
     detail: (c) => c.feeds?.length ? `${c.feeds.length} class calendar${c.feeds.length === 1 ? "" : "s"}` : null,
   },
   {
+    id: "schoology", name: "Schoology", tint: "#56B2E5", iconName: "book",
+    logo: "/assets/brand/integrations/schoology.svg",
+    blurb: "Assignments, tests and events from every course, straight off your Schoology calendar.",
+    connect: schoologyConnect, sync: schoologySync,
+    detail: (c) => c.host || (c.url ? "Connected via calendar feed" : null),
+  },
+  {
     id: "todoist", name: "Todoist", tint: "#E44332", iconName: "checkSquare",
     logo: "/assets/brand/integrations/todoist.svg",
     blurb: "Personal tasks and projects flow into your plan as flexible blocks — projects come in as courses.",
@@ -593,7 +669,7 @@ const PROVIDERS = [
   },
   {
     id: "ics", name: "Calendar feed (.ics)", tint: "#1E9E7A", iconName: "calendar",
-    blurb: "Universal importer — Schoology, Moodle, Blackboard, PowerSchool or any Google Calendar. Paste the feed URL or upload the file.",
+    blurb: "Universal importer — Moodle, Blackboard, PowerSchool or any Google Calendar. Paste the feed URL or upload the file.",
     connect: icsConnect, sync: icsSync,
     detail: (c) => c.name ? `Imported from ${c.name}` : null,
   },
