@@ -12,6 +12,11 @@ module.exports = function (eleventyConfig) {
     eleventyConfig.addPassthroughCopy({ [dir]: dir });
   });
   eleventyConfig.addPassthroughCopy({ "robots.txt": "robots.txt" });
+  // Google's favicon crawler falls back to /favicon.ico at the site root, and
+  // their guidance is to have one there. Without it that request 404s, which
+  // is one more reason for a stale cached icon to stick around in search
+  // results. The <link rel="icon"> tags still point at the PNG/SVG marks.
+  eleventyConfig.addPassthroughCopy({ "assets/brand/favicon.ico": "favicon.ico" });
 
   eleventyConfig.addWatchTarget("./src/css/");
 
