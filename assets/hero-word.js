@@ -69,7 +69,9 @@
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => { if (sizedFor) sizeTo(sizedFor); });
     }
-    global.addEventListener("resize", () => { if (sizedFor) sizeTo(sizedFor); });
+    // Named rather than inline so stop() can actually take it off again.
+    const onResize = () => { if (sizedFor) sizeTo(sizedFor); };
+    global.addEventListener("resize", onResize);
 
     // Build a word as individual letter spans so each can ease in on its own.
     // Letters keep their layout slot at all times (visibility via opacity only),
@@ -178,7 +180,11 @@
         stopped = true;
         timers.forEach(clearTimeout);
         timers = [];
-        global.removeEventListener("resize", sizeToLongestWord);
+        // Was sizeToLongestWord, a name that stopped existing when the box
+        // started tracking the current word instead of the longest one — so
+        // stop() threw a ReferenceError before it could remove anything, and
+        // the listener stayed on regardless. Both fixed by holding the handle.
+        global.removeEventListener("resize", onResize);
       },
     };
   }

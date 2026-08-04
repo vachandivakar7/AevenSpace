@@ -10,7 +10,7 @@
   else boot();
 })(function () {
   if (!window.HeroWord) return;
-  HeroWord.mount(document.getElementById("hero-word"), {
+  var word = HeroWord.mount(document.getElementById("hero-word"), {
     words: ["Productive", "Organized", "Curious", "Focused", "Prepared", "Confident"],
     // Alternates green → orange → brown so no two consecutive words read alike.
     // All chosen dark enough to stay legible on the cream ground.
@@ -24,4 +24,11 @@
     ],
     holdMs: 2000,
   });
+
+  /* The tier is measured again a few seconds in, and a device can still fail
+     that second look after this mounted. The word stops where it stands — a
+     finished word in the headline, no timers left running. */
+  if (window.AevenPerf && word) {
+    window.AevenPerf.on(function (tier) { if (tier === "static") word.stop(); });
+  }
 });

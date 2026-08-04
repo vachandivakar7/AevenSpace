@@ -26,11 +26,65 @@
   var perf = window.AevenPerf || { tier: "full", atLeast: function () { return true; }, is: function (t) { return t === "full"; } };
   var v = "?v={{ site.assetVersion }}";
   function load(src) { var s = document.createElement("script"); s.src = src + v; s.async = false; document.body.appendChild(s); }
-  if (perf.atLeast("lite")) {
-    load("/assets/hero-word.js");
-    load("/assets/js/hero-word-init.js");
+
+  /* Both of the hero's moving parts wait for the page to go quiet, and the tier
+     is read at that moment rather than now.
+
+     Deciding during parse meant the decision was made from static hints alone,
+     before a single frame had been drawn — so a slow laptop that reports eight
+     cores fetched 38 KB, built four hundred nodes and started a cursor loop,
+     and only got demoted a second or two later, once the damage was done.
+     Waiting for idle makes the browser's own scheduler part of the gate: on a
+     machine that can afford this, idle arrives within a few hundred
+     milliseconds and nothing is lost; on one that cannot, idle is late, the
+     probe has demoted by then, and the request is simply never made. The
+     timeout is the ceiling for a page that never truly idles. */
+  function whenQuiet(fn) {
+    if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 2500 });
+    else setTimeout(fn, 800);
   }
-  if (perf.is("full")) load("/assets/hero-sim.js");
+  function afterLoad(fn) {
+    if (document.readyState === "complete") whenQuiet(fn);
+    else window.addEventListener("load", function () { whenQuiet(fn); });
+  }
+
+  /* Idle can arrive before the first frame probe has reported, and on a laptop
+     slow enough to matter it did — the tier was still the opening guess of
+     "full", the engine loaded, and the demotion landed a moment too late to
+     stop it. Wait for a tier that has been measured, with a ceiling so a page
+     that never reports still gets its demo. */
+  function whenMeasured(fn) {
+    var p = window.AevenPerf;
+    if (!p || p.measured) return fn();
+    var poll = setInterval(function () { if (p.measured) go(); }, 150);
+    var ceiling = setTimeout(go, 4000);
+    var done = false;
+    function go() {
+      if (done) return;
+      done = true;
+      clearInterval(poll);
+      clearTimeout(ceiling);
+      fn();
+    }
+  }
+
+  afterLoad(function () {
+    whenMeasured(function () {
+      var p = window.AevenPerf || perf;
+      /* Blocking time is still accruing while this waits, so judge on what is
+         known now rather than on the verdict that happened to land last. */
+      if (p.recheck) p.recheck();
+      /* The headline word is small, but it is a per-letter timer that never
+         stops; on a device that cannot afford it, not fetching it at all beats
+         fetching it and asking it to be still. Until it mounts the headline is
+         ordinary text at its full width — see the hw fallback in 50-nav.css. */
+      if (p.atLeast("lite")) {
+        load("/assets/hero-word.js");
+        load("/assets/js/hero-word-init.js");
+      }
+      if (p.is("full")) load("/assets/hero-sim.js");
+    });
+  });
 })();
 </script>
 {%- endif %}

@@ -59,12 +59,20 @@
 
   var api = window.AevenPerf = {
     tier: tier,
+    /* False until a frame probe has actually reported. The starting tier is a
+       guess off memory and core count; this says whether it has been checked
+       against a drawn frame yet. */
+    measured: false,
     is: function (t) { return api.tier === t; },
     /* "at least lite" == full or lite — the usual way to ask "may I animate?" */
     atLeast: function (t) { return ORDER.indexOf(api.tier) >= ORDER.indexOf(t); },
     on: function (fn) {
       root.addEventListener("aeven:perf", function (e) { fn(e.detail.tier); });
-    }
+    },
+    /* Re-runs the verdict against everything known right now. Anything about to
+       commit to a real download calls this first: blocking time accrues
+       continuously, and a tier read a moment ago can already be out of date. */
+    recheck: function () { verdict(); return api.tier; }
   };
 
   /* Tiers only ever fall. A device that has shown it drops frames does not get
@@ -91,6 +99,13 @@
   try {
     new PerformanceObserver(function (list) {
       list.getEntries().forEach(function (e) { blocked += Math.max(0, e.duration - 50); });
+      /* Judged here, as it accumulates, rather than only when the frame probe
+         reports. A device deep in a long task is the one least able to run a
+         probe to completion, so making the blocking signal wait on that got it
+         exactly backwards: the worse the device, the less likely it was ever
+         asked. This fires the moment the page has spent too long unresponsive,
+         which on a slow laptop is inside the first second or two. */
+      verdict();
     }).observe({ type: "longtask", buffered: true });
   } catch (e) { /* not supported: frames it is */ }
 
@@ -99,42 +114,66 @@
      the device under the load it is actually being asked to carry. Mean frame
      time is the headline number; the share of frames over ~34ms catches the
      device that averages fine and stutters badly. */
-  function probe(ms, done) {
+  var frameMean = 0, frameSlowShare = 0;
+
+  function probe(ms) {
     var frames = 0, slow = 0, start = 0, last = 0;
     requestAnimationFrame(function (t) { start = last = t; requestAnimationFrame(step); });
     function step(t) {
       var dt = t - last; last = t; frames++;
       if (dt > 34) slow++;
-      if (t - start < ms) requestAnimationFrame(step);
-      else if (frames > 8) done((t - start) / frames, slow / frames);
+      if (t - start < ms) { requestAnimationFrame(step); return; }
+      /* Report whatever the window caught, however little. An earlier version
+         abstained below nine frames to avoid dividing by a small sample — which
+         meant the devices that produced three frames in nine hundred
+         milliseconds, the ones this whole file exists for, were the only ones
+         never judged at all. A window that thin is not a bad sample; it is the
+         measurement. */
+      frameMean = (t - start) / frames;
+      frameSlowShare = slow / frames;
+      verdict();
+      /* Anything holding back a real cost until the tier is trustworthy waits
+         on this rather than on a timer of its own. */
+      api.measured = true;
     }
   }
 
-  function verdict(mean, slowShare) {
-    if (blocked > 1500 || mean > 42 || slowShare > 0.6) drop("static");
-    else if (blocked > 600 || mean > 26 || slowShare > 0.3) drop("lite");
+  /* Where the bars sit, measured rather than guessed. Loading this page under
+     CPU throttling, blocking time in the first couple of seconds came out at
+     roughly 50ms at 1x, 230ms at 4x, 630ms at 8x and 1900ms at 15x. A machine
+     around the 8x mark is one the hero engine visibly hurts, and the gap either
+     side of it is wide, so the lite bar sits at 450 — clear of 4x, and it
+     catches 8x every time instead of on the runs where it happens to tip over.
+     Note these settle downward on their own: demoting stops the engine loading,
+     which removes most of the blocking that caused the demotion. */
+  function verdict() {
+    if (blocked > 1200 || frameMean > 42 || frameSlowShare > 0.6) drop("static");
+    else if (blocked > 450 || frameMean > 26 || frameSlowShare > 0.3) drop("lite");
   }
 
-  function measure(again) {
-    if (pinned || api.tier === "static" || !window.requestAnimationFrame) return;
+  function measure() {
+    /* Nothing left to find out: a pinned tier is already the answer, static is
+       the floor, and without rAF there is nothing to sample. Say so, or the
+       callers waiting on a measurement wait for one that is never coming. */
+    if (pinned || api.tier === "static" || !window.requestAnimationFrame) { api.measured = true; return; }
     /* rAF does not run in a background tab — measuring there would time out or
        read as a device with no frames at all. Wait until the page is looked at. */
     if (document.hidden) {
       document.addEventListener("visibilitychange", function later() {
         if (document.hidden) return;
         document.removeEventListener("visibilitychange", later);
-        setTimeout(function () { measure(again); }, 600);
+        setTimeout(measure, 600);
       });
       return;
     }
-    probe(900, function (mean, slowShare) {
-      verdict(mean, slowShare);
-      /* One more look once the page has settled. The first pass runs while the
-         hero is still being built, which is the worst moment to judge a device
-         that is merely busy rather than slow. */
-      if (again) setTimeout(function () { measure(false); }, 3500);
-    });
+    probe(900);
   }
-  setTimeout(function () { measure(true); }, 1500);
+
+  /* Two passes, both scheduled up front rather than the second hanging off the
+     first's result — a probe that never reports must not also cancel the retry.
+     The first look catches a device struggling during boot; the second gives a
+     merely busy one the chance to come back. */
+  setTimeout(measure, 1200);
+  setTimeout(measure, 5200);
 })();
 </script>
