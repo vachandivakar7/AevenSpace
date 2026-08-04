@@ -48,26 +48,6 @@
     else window.addEventListener("load", function () { whenQuiet(fn); });
   }
 
-  /* Idle can arrive before the first frame probe has reported, and on a laptop
-     slow enough to matter it did — the tier was still the opening guess of
-     "full", the engine loaded, and the demotion landed a moment too late to
-     stop it. Wait for a tier that has been measured, with a ceiling so a page
-     that never reports still gets its demo. */
-  function whenMeasured(fn) {
-    var p = window.AevenPerf;
-    if (!p || p.measured) return fn();
-    var poll = setInterval(function () { if (p.measured) go(); }, 150);
-    var ceiling = setTimeout(go, 4000);
-    var done = false;
-    function go() {
-      if (done) return;
-      done = true;
-      clearInterval(poll);
-      clearTimeout(ceiling);
-      fn();
-    }
-  }
-
   /* The rotating headline word loads NOW, not after load → idle → probe.
      Those three gates run in sequence and each has its own ceiling (2.5s idle,
      4s probe, both after window.load), so on a page with images still settling
@@ -84,17 +64,29 @@
     load("/assets/js/hero-word-init.js");
   }
 
-  /* The simulation engine keeps the full gate: it is 38 KB, builds hundreds of
-     nodes and runs a rAF cursor loop, so fetching it on a device that cannot
-     hold the frame budget is exactly the waste the probe exists to prevent. */
+  /* The simulation engine is 38 KB and runs a rAF cursor loop, so it still
+     waits for the page to settle — but only for idle, not for a measured
+     frame on top of it.
+
+     Waiting on the probe as well cost the hero its whole first impression:
+     window.load, then idle (2.5s ceiling), then a poll for a measurement that
+     on some devices never lands at all (4s ceiling). Measured here at 6.5s
+     before the file was even requested, which is well past the point anyone is
+     still looking at a hero.
+
+     Loading on idle is safe because a late demotion is already handled at the
+     other end: hero-sim.js subscribes to perf.on() and tears itself down —
+     engine stopped, clock cleared, cursor removed — the moment the probe says
+     the device cannot hold the budget. The frame parks on the same screen the
+     static tier serves. Worst case is a device that fetches 38 KB and stops a
+     second later; the old behaviour's worst case was every device waiting
+     several seconds for an animation that is the page's entire argument. */
   afterLoad(function () {
-    whenMeasured(function () {
-      var p = window.AevenPerf || perf;
-      /* Blocking time is still accruing while this waits, so judge on what is
-         known now rather than on the verdict that happened to land last. */
-      if (p.recheck) p.recheck();
-      if (p.is("full")) load("/assets/hero-sim.js");
-    });
+    var p = window.AevenPerf || perf;
+    /* Blocking time accrues while idle is waited on, so judge on what is known
+       now rather than the verdict that happened to land during parse. */
+    if (p.recheck) p.recheck();
+    if (p.is("full")) load("/assets/hero-sim.js");
   });
 })();
 </script>
