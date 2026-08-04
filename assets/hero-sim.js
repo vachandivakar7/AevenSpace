@@ -58,7 +58,12 @@
       '<svg width="22" height="22" viewBox="0 0 24 24" fill="var(--color-bg)" stroke="var(--color-text)" stroke-width="1.4" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z"/></svg>');
     host.appendChild(node);
     var x = host.clientWidth * 0.5, y = host.clientHeight * 0.6;
-    var setT = function () { node.style.transform = "translate(" + x + "px," + y + "px)"; };
+    /* translate3d rather than translate: it forces the cursor onto its own
+       compositor layer, so moving it never repaints the frame underneath.
+       will-change is permanent here because this node moves for the whole
+       simulation — it is one small layer, unlike the frame's. */
+    node.style.willChange = "transform";
+    var setT = function () { node.style.transform = "translate3d(" + x + "px," + y + "px,0)"; };
     setT();
 
     // ease with a gentle S-curve + a little speed variance per move
@@ -74,11 +79,22 @@
       var cx = mx + (-dy / dist) * curve, cy = my + (dx / dist) * curve;
       var dur = opts.dur || Math.max(200, Math.min(560, dist * 0.85)) * rand(0.85, 1.1);
       var overshoot = opts.overshoot !== false && dist > 120;
-      var start = performance.now();
+      var start = 0, elapsed = 0;
       return new Promise(function (resolve) {
-        (function frame(now) {
-          if (host.__paused) { start = now - 0; }
-          var p = Math.min(1, (now - start) / dur);
+        function frame(now) {
+          /* Anchor the clock to the FIRST real rAF timestamp rather than to a
+             performance.now() taken before the frame was scheduled. Starting
+             from the earlier stamp charges the move for the wait between
+             scheduling and the first paint, which on a busy first second is
+             long enough to skip visibly into the middle of the easing. */
+          if (!start) start = now;
+          /* Paused: hold position and keep the elapsed time frozen by pushing
+             `start` forward, so the move RESUMES where it stopped. The previous
+             form reset progress to zero on every paused frame, which replayed
+             the whole move from its origin on resume. */
+          if (host.__paused) { start = now - elapsed; requestAnimationFrame(frame); return; }
+          elapsed = now - start;
+          var p = Math.min(1, elapsed / dur);
           // easeInOutCubic for a natural accelerate/settle
           var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
           // slight overshoot near the end, then settle
@@ -89,7 +105,10 @@
           x = sx + (x - sx) * oe; y = sy + (y - sy) * oe;
           setT();
           if (p < 1) requestAnimationFrame(frame); else { x = tx; y = ty; setT(); resolve(); }
-        })(start);
+        }
+        // Scheduled, not called inline: invoking it synchronously burned a
+        // frame writing the transform the node already had.
+        requestAnimationFrame(frame);
       });
     }
     // move to an element's centre (with optional offset + read-pause after)
@@ -469,15 +488,19 @@
      reads like a real flick of the wheel. */
   function scrollTo(elm, to, dur) {
     if (REDUCE) { elm.scrollTop = to; return Promise.resolve(); }
-    var from = elm.scrollTop, start = performance.now();
+    var from = elm.scrollTop, start = 0;
     dur = dur || 620;
     return new Promise(function (res) {
-      (function frame(now) {
+      function frame(now) {
+        // Anchored to the first real frame, and scheduled rather than called
+        // inline — same reasons as the cursor's easing loop above.
+        if (!start) start = now;
         var p = Math.min(1, (now - start) / dur);
         var e = 1 - Math.pow(1 - p, 3); // easeOutCubic = inertia
         elm.scrollTop = from + (to - from) * e;
         if (p < 1) requestAnimationFrame(frame); else res();
-      })(start);
+      }
+      requestAnimationFrame(frame);
     });
   }
 
@@ -681,6 +704,26 @@
   // to go: full tier and a real pointer, or not at all.
   if (window.matchMedia("(hover:hover) and (pointer:fine)").matches && !REDUCE) {
     var tx2 = 0, ty2 = 0, cxA = 0, cyA = 0, rafA = 0, tilting = true;
+    /* The frame holds hundreds of nodes, and a 3D transform on their container
+       re-rasterizes the lot every frame — expensive enough to visibly stutter
+       the cursor animation running at the same time. Promoting the frame to its
+       own compositor layer means the rotation is applied to a texture that is
+       already drawn, so a tilt frame costs a composite instead of a full paint.
+       will-change is set once here rather than in CSS: held permanently it
+       keeps a large layer alive for a frame nobody is pointing at. */
+    mount.style.willChange = "transform";
+    mount.style.backfaceVisibility = "hidden";
+
+    /* The pointer position is read in the mousemove handler and used in the
+       rAF frame, never measured inside it — reading layout mid-animation is
+       what turns a smooth loop into a read/write thrash. The rect is cached and
+       only refreshed when the geometry can actually have changed. */
+    var mRect = null;
+    var refreshRect = function () { mRect = mount.getBoundingClientRect(); };
+    refreshRect();
+    window.addEventListener("resize", refreshRect, { passive: true });
+    window.addEventListener("scroll", refreshRect, { passive: true });
+
     function tiltFrame() {
       if (!tilting) { rafA = 0; return; }
       cxA += (tx2 - cxA) * 0.08; cyA += (ty2 - cyA) * 0.08;
@@ -689,12 +732,19 @@
     }
     mount.addEventListener("mousemove", function (e) {
       if (!tilting) return;
-      var r = mount.getBoundingClientRect();
-      tx2 = ((e.clientX - r.left) / r.width - 0.5) * 2; ty2 = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      if (!mRect) refreshRect();
+      tx2 = ((e.clientX - mRect.left) / mRect.width - 0.5) * 2;
+      ty2 = ((e.clientY - mRect.top) / mRect.height - 0.5) * 2;
       if (!rafA) rafA = requestAnimationFrame(tiltFrame);
+    }, { passive: true });
+    mount.addEventListener("mouseleave", function () { tx2 = 0; ty2 = 0; if (!rafA) rafA = requestAnimationFrame(tiltFrame); }, { passive: true });
+    if (perf) perf.on(function () {
+      tilting = false;
+      mount.style.transform = "";
+      mount.style.willChange = "";       // release the layer with the effect
+      window.removeEventListener("resize", refreshRect);
+      window.removeEventListener("scroll", refreshRect);
     });
-    mount.addEventListener("mouseleave", function () { tx2 = 0; ty2 = 0; if (!rafA) rafA = requestAnimationFrame(tiltFrame); });
-    if (perf) perf.on(function () { tilting = false; mount.style.transform = ""; });
   }
 
   // The running order: one student's session, start to finish. Fixed, not

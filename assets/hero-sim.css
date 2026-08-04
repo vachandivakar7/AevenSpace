@@ -17,10 +17,15 @@
   min-height: 624px;
   font-family: var(--font-body);
   color: var(--color-text);
-  /* the whole frame tilts a hair toward the cursor for depth */
+  /* The whole frame tilts a hair toward the cursor for depth.
+     No transition on `transform`: the tilt is driven by a rAF loop that writes
+     this property on every frame, so a 500ms transition meant each write
+     started a fresh interpolation the next write replaced — the browser
+     easing toward a target that moved sixty times a second, fighting the loop
+     instead of smoothing it. The loop does its own easing (see hero-sim.js).
+     will-change is applied by the script when the tilt is actually active,
+     so a frame nobody is pointing at does not hold a large layer alive. */
   transform: perspective(1800px) rotateX(0deg) rotateY(0deg);
-  transition: transform .5s cubic-bezier(.16,1,.3,1);
-  will-change: transform;
 }
 #hero-sim * { box-sizing: border-box; }
 
