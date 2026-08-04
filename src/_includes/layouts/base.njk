@@ -68,20 +68,31 @@
     }
   }
 
+  /* The rotating headline word loads NOW, not after load → idle → probe.
+     Those three gates run in sequence and each has its own ceiling (2.5s idle,
+     4s probe, both after window.load), so on a page with images still settling
+     the word could arrive many seconds in — long after the visitor has read the
+     headline and decided. It is ~5 KB and one timer; the caution that the 38 KB
+     simulation engine genuinely needs was never worth paying here.
+
+     The tier still governs it, just read from the static hints available during
+     parse rather than from a measured frame: `static` (reduced motion, save-data,
+     2G, ≤1 GiB) never fetches it, and a later demotion is handled by the module
+     itself — prefers-reduced-motion renders one static word and starts no timers. */
+  if (perf.atLeast("lite")) {
+    load("/assets/hero-word.js");
+    load("/assets/js/hero-word-init.js");
+  }
+
+  /* The simulation engine keeps the full gate: it is 38 KB, builds hundreds of
+     nodes and runs a rAF cursor loop, so fetching it on a device that cannot
+     hold the frame budget is exactly the waste the probe exists to prevent. */
   afterLoad(function () {
     whenMeasured(function () {
       var p = window.AevenPerf || perf;
       /* Blocking time is still accruing while this waits, so judge on what is
          known now rather than on the verdict that happened to land last. */
       if (p.recheck) p.recheck();
-      /* The headline word is small, but it is a per-letter timer that never
-         stops; on a device that cannot afford it, not fetching it at all beats
-         fetching it and asking it to be still. Until it mounts the headline is
-         ordinary text at its full width — see the hw fallback in 50-nav.css. */
-      if (p.atLeast("lite")) {
-        load("/assets/hero-word.js");
-        load("/assets/js/hero-word-init.js");
-      }
       if (p.is("full")) load("/assets/hero-sim.js");
     });
   });

@@ -23,6 +23,9 @@
       "#7a5137", // warm brown
     ],
     holdMs: 2000,
+    // Starts erasing as soon as it mounts, so the headline is already moving
+    // when the page appears rather than sitting on its first word.
+    firstHoldMs: 0,
   });
 
   /* The tier is measured again a few seconds in, and a device can still fail

@@ -409,7 +409,14 @@
         p.stop();
       }
     });
-  }, { threshold: 0.22 });
+    /* Starts a demo shortly BEFORE it reaches the viewport, so it is already
+       running by the time it is on screen rather than sitting still for a beat
+       while the scroll catches up. The old 0.22 threshold alone meant a tall
+       demo had to be nearly a quarter past the top edge before anything moved,
+       which read as the page being static exactly when it was being looked at.
+       The low threshold keeps a demo that is only just peeking from starting a
+       run nobody will see the beginning of. */
+  }, { threshold: 0.01, rootMargin: "200px 0px 200px 0px" });
 
   players.forEach(function (p) { io.observe(p.node); });
 
