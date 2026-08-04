@@ -293,8 +293,8 @@ const AEVEN_SYSTEM_PROMPT =
   `- {"op":"delete_assignment","match":"essay draft"}\n` +
   `You ALSO control the whole app (everything EXCEPT the password and account — ` +
   `never claim to change those). Use these ops for app control:\n` +
-  `- {"op":"set_setting","key":"theme","value":"space"}  — change ANY app setting. Common keys & allowed values:\n` +
-  `    theme: light | sky | space | forest | sunset\n` +
+  `- {"op":"set_setting","key":"theme","value":"dark"}  — change ANY app setting. Common keys & allowed values:\n` +
+  `    theme: light | dark | system\n` +
   `    accent: meadow | sky | amber | lavender  (color accent)\n` +
   `    aiTone: friendly | direct   (how you talk)\n` +
   `    navPosition: orbit | left | bottom\n` +
@@ -409,6 +409,18 @@ const VALID_STATUS = { todo: 1, doing: 1, done: 1 };
  * S.settings anyway). Each spec: coerce(raw) → a clean value, or undefined if
  * the value is invalid. `say` formats it for the confirmation sentence. */
 const oneOf = (...opts) => (v) => (opts.includes(String(v).toLowerCase()) ? String(v).toLowerCase() : undefined);
+/* Themes are Light, Dark and System (see views/account.js). The names that came
+   before them still turn up in a sentence — a student who used Space for a term
+   asks for Space — so they resolve the same way applyPrefs() resolves a saved
+   one, rather than being refused. The reply then names the theme it actually
+   set, so "switch to sunset" answers "set theme to light" instead of confirming
+   a theme that no longer exists. */
+const THEME_ALIAS = { space: "dark", night: "dark", dusk: "dark", sky: "light", forest: "light", sunset: "light" };
+const asTheme = (v) => {
+  const s = String(v).toLowerCase().trim();
+  const canonical = THEME_ALIAS[s] || s;
+  return ["light", "dark", "system"].includes(canonical) ? canonical : undefined;
+};
 const asBool = (v) => {
   if (v === true || v === false) return v;
   const s = String(v).toLowerCase();
@@ -419,7 +431,7 @@ const asBool = (v) => {
 const asNum = (min, max) => (v) => { const n = Math.round(+v); return isNaN(n) ? undefined : Math.max(min, Math.min(max, n)); };
 const asTime = (v) => (/^\d{1,2}:\d{2}$/.test(String(v)) ? String(v).padStart(5, "0") : undefined);
 const SETTING_SPECS = {
-  theme:          { label: "theme", coerce: oneOf("light", "sky", "space", "forest", "sunset") },
+  theme:          { label: "theme", coerce: asTheme },
   accent:         { label: "accent color", coerce: oneOf("meadow", "sky", "amber", "lavender") },
   aiTone:         { label: "my tone", coerce: oneOf("friendly", "direct") },
   navPosition:    { label: "nav position", coerce: oneOf("orbit", "left", "bottom") },
