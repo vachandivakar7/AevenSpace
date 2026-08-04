@@ -164,7 +164,7 @@
         t += 700;
 
         stage.after(t, function () { stage.show(".fx-dots"); });
-        t += 1250;
+        t += 850;
 
         stage.after(t, function () {
           stage.show(".fx-dots", false);
@@ -179,7 +179,7 @@
 
         stage.after(t, function () { stage.show(".fx-plan"); });
         stage.stagger(".fx-plan-row", 110, t + 240);
-        t += 240 + 4 * 110 + 900;
+        t += 240 + 4 * 110 + 500;
 
         stage.after(t, function () { if (btn) btn.classList.add("is-press"); });
         t += 220;
@@ -188,7 +188,7 @@
           confirmed(true);
         });
 
-        return t + 3400;
+        return t + 1500;
       },
 
       settle: function () {
@@ -230,7 +230,7 @@
         t += 620;
 
         stage.after(t, function () { stage.show(".fx-refl"); });
-        t += 1500;
+        t += 900;
 
         stage.after(t, function () { stage.show(".fx-well-note"); });
         t += 620;
@@ -239,7 +239,7 @@
           qa(stage.node, ".fx-bar[style*='--h2']").forEach(function (b) { b.classList.add("is-eased"); });
         });
 
-        return t + 4200;
+        return t + 1600;
       },
 
       settle: function () {
@@ -278,7 +278,7 @@
           if (row) row.classList.add("is-busy");
           setLab("Connecting…");
         });
-        t += 1700;
+        t += 1100;
 
         stage.after(t, function () {
           if (row) { row.classList.remove("is-busy"); row.classList.add("is-done"); }
@@ -287,13 +287,13 @@
         t += 520;
 
         stage.after(t, function () { stage.show(".fx-sync"); });
-        stage.stagger(".fx-course", 460, t + 420, function (el, i) { setCount(i + 1); });
-        t += 420 + total * 460 + 500;
+        stage.stagger(".fx-course", 300, t + 340, function (el, i) { setCount(i + 1); });
+        t += 340 + total * 300 + 420;
 
         stage.after(t, function () { stage.show(".fx-landed"); });
         stage.stagger(".fx-landed-row", 150, t + 260);
 
-        return t + 260 + 3 * 150 + 3600;
+        return t + 260 + 3 * 150 + 1600;
       },
 
       settle: function () {
@@ -327,11 +327,11 @@
       run: function () {
         var t = 1400;
         stage.after(t, function () { if (panels[0]) panels[0].classList.remove("is-raw"); });
-        t += 3600;
+        t += 1700;
         stage.after(t, function () { view(1); });
-        t += 3800;
+        t += 1800;
         stage.after(t, function () { view(2); });
-        return t + 3800;
+        return t + 1600;
       },
 
       settle: function () {
