@@ -33,7 +33,7 @@ import { S, save } from "./store.js";
 
 /* The only credential this flow needs. Public by design — safe in source
  * control, safe in the bundle. Replace with your own from step 5 above. */
-export const CLIENT_ID = "150317486151-rmmgjn8foe4agpl0e0fsal1qs0fh8g0i.apps.googleusercontent.com";
+export const CLIENT_ID = "602597445164-138g2ig4ao08rsv4fer1uie8hso020ch.apps.googleusercontent.com";
 
 /* Read + write, because AevenSpace syncs both directions: it imports events
  * as assignments and pushes study blocks back out. `calendar.events` is the
