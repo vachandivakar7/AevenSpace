@@ -211,6 +211,11 @@ export function subscribe(fn) { listeners.push(fn); return () => { listeners = l
 /** Scope storage per signed-in user (called by session bootstrap).
  * Async: awaits the Firestore load so callers see fully-loaded data,
  * matching the existing `await initSession()` pattern in main.js. */
+/** The signed-in user's Firebase uid, or null in local/demo mode. Anything
+ *  that has to address this account on the server (the calendar feed) needs
+ *  it, and it is not on S.profile. */
+export function currentUserId() { return currentUid; }
+
 export async function setUserScope(uidOrNull, info = {}) {
   currentUid = uidOrNull || null;
   fsDocRef = null;

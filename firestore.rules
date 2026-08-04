@@ -52,6 +52,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── calendar feed links: token → uid ──
+    // A signed-in student publishes their own feed by writing feeds/{token}
+    // with their OWN uid; /api/feed reads it server-side (service account,
+    // bypasses rules) to find whose plan to render.
+    //
+    // Reads are closed to clients: the token IS the credential, so letting
+    // anyone read the collection would hand out the uid behind every link.
+    // Writes must carry the writer's own uid, so a student can only ever point
+    // a feed at their own data — never at someone else's.
+    match /feeds/{token} {
+      allow read: if false;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     // ── admin role registry ──
     // The OWNER's Google account may create its OWN admin doc even before any
     // admin exists (chicken-and-egg bootstrap fix — see admin/admin.js). It

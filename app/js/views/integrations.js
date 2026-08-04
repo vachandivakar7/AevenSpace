@@ -18,9 +18,10 @@
  *  Tokens are stored locally with the rest of your data and sent only to the
  *  provider itself. The only thing ever written back out is your own schedule,
  *  to your own Google Calendar, and only when you turn that on. */
-import { S, Assignments, Courses, save } from "../store.js";
+import { S, Assignments, Courses, save, currentUserId } from "../store.js";
 import { h, icon, iconEl, pageHead, toast, fmt, openModal, closeModal } from "../ui.js";
 import { parseICS } from "../ics.js";
+import { buildICS } from "../icsBuild.mjs";
 import * as GAuth from "../googleAuth.js";
 import * as GCal from "../googleCalendar.js";
 
@@ -804,14 +805,65 @@ function feedToken() {
   return c.__feedToken;
 }
 function feedUrl() { return `${location.origin}/api/feed/${feedToken()}.ics`; }
+/* Whether this device has registered its token against the signed-in account.
+ * Until it has, the endpoint has no uid to look up and the link would 404. */
+function feedPublished() { return !!conns().__feedPublishedAt; }
+
+/* Register token → uid in Firestore so the endpoint can find this user's data.
+ * Written from the client under the user's own credentials, which the existing
+ * rules already allow for their own document; the endpoint reads it with the
+ * admin SDK. Publishing again after a reset overwrites the old mapping. */
+async function publishFeed() {
+  const uid = currentUserId();
+  if (!uid) throw new Error("Sign in first — a live feed needs an account to read from");
+  const { app } = await import("../../auth/firebase-config.js");
+  const { getFirestore, doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js");
+  const db = getFirestore(app);
+  await setDoc(doc(db, "feeds", feedToken()), {
+    uid,
+    createdAt: Date.now(),
+    prefs: { ...prefs().feed },
+  });
+  conns().__feedPublishedAt = Date.now();
+  save();
+}
 
 function feedCard(rerender) {
   const p = prefs();
   const url = feedUrl();
 
   const code = h("code", { class: "int-feed-url" }, url);
-  const copyBtn = h("button", { class: "int-btn primary" }, "Copy link");
+
+  /* Download is the path that works for everyone: the file is built here, from
+   * the data already in the browser, so it needs no account and no server. The
+   * subscribe link below needs both — see subscribeBtn. */
+  const dlBtn = h("button", { class: "int-btn primary" }, "Download .ics");
+  dlBtn.addEventListener("click", () => {
+    try {
+      const f = prefs().feed;
+      const text = buildICS(
+        { assignments: Assignments.list(), courses: Courses.list() },
+        { blocks: f.blocks, deadlines: f.deadlines, breaks: f.breaks, name: "AevenSpace" }
+      );
+      const events = (text.match(/BEGIN:VEVENT/g) || []).length;
+      if (!events) { toast("Nothing to export yet — add an assignment first", "error"); return; }
+      const blob = new Blob([text], { type: "text/calendar;charset=utf-8" });
+      const a = h("a", { href: URL.createObjectURL(blob), download: "aevenspace.ics", style: "display:none" });
+      document.body.append(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+      toast(`Downloaded ${events} event${events === 1 ? "" : "s"} — open the file to add them`);
+    } catch (e) { toast(`Couldn't build the file: ${e.message}`, "error"); }
+  });
+
+  const copyBtn = h("button", { class: "int-btn" }, "Copy link");
   copyBtn.addEventListener("click", async () => {
+    // The feed only exists once it has been published for this account: the
+    // endpoint reads synced data, so a signed-out device has nothing to serve.
+    if (!currentUserId() && !feedPublished()) {
+      toast("Sign in to use a live subscribe link — or use Download .ics", "error");
+      return;
+    }
     try {
       if (navigator.clipboard) await navigator.clipboard.writeText(url);
       else { const t = h("textarea", { style: "position:fixed;opacity:0" }); t.value = url; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
@@ -822,9 +874,32 @@ function feedCard(rerender) {
 
   const resetBtn = h("button", { class: "int-btn" }, "Reset link");
   resetBtn.addEventListener("click", () => {
-    delete conns().__feedToken; save();
-    toast("Feed link reset — the old link no longer works");
+    // Drop the published flag with the token: a new token has no mapping on
+    // the server, so leaving the card saying "Live" would be a lie.
+    delete conns().__feedToken;
+    delete conns().__feedPublishedAt;
+    save();
+    toast("Feed link reset — the old link no longer works. Publish again to turn the new one on.");
     rerender();
+  });
+
+  /* The subscribe link only works once the token is registered against the
+   * account, because the endpoint reads the synced copy rather than this
+   * device. Publishing is therefore an explicit step, not something that
+   * silently happens — and it says plainly what it does. */
+  const pubBtn = h("button", { class: "int-btn" }, feedPublished() ? "Re-publish" : "Publish live feed");
+  pubBtn.addEventListener("click", async () => {
+    pubBtn.disabled = true;
+    const was = pubBtn.textContent;
+    pubBtn.textContent = "Publishing…";
+    try {
+      await publishFeed();
+      toast("Live feed published — paste the link into your calendar app");
+      rerender();
+    } catch (e) {
+      toast(e.message, "error");
+      pubBtn.disabled = false; pubBtn.textContent = was;
+    }
   });
 
   const opts = [
@@ -833,14 +908,26 @@ function feedCard(rerender) {
     ["breaks", "Breaks & wellness time"],
   ].map(([k, label]) => checkRow(label, p.feed[k], (on) => setPref({ feed: { ...prefs().feed, [k]: on } })));
 
+  const live = feedPublished();
   return h("div", { class: "int-card" },
     h("div", { class: "int-top" },
       h("span", { class: "int-mark ics" }, "ICS"),
       h("div", { class: "int-id" },
-        h("div", { class: "int-name-row" }, h("b", null, "Subscribe from any calendar")),
-        h("p", { class: "int-blurb" }, "A read-only feed of your scheduled blocks, deadlines and breaks. Paste this into Apple Calendar, Google Calendar or Outlook — it refreshes on their schedule."))),
-    h("div", { class: "int-feed-row" }, code, copyBtn, resetBtn),
-    h("div", { class: "int-feed-opts" }, ...opts));
+        h("div", { class: "int-name-row" }, h("b", null, "Send your plan to your calendar"),
+          live ? h("span", { class: "int-pill on" }, "Live") : null),
+        h("p", { class: "int-blurb" },
+          "Your deadlines, study blocks and breaks as a calendar. ",
+          h("b", null, "Download"), " gives you a file to import anywhere, right now. ",
+          h("b", null, "Publish"), " turns on a link you can subscribe to, so it keeps updating on its own."))),
+    h("div", { class: "int-feed-row" }, dlBtn, pubBtn),
+    live
+      ? h("div", { class: "int-feed-row", style: "margin-top:0.6rem" }, code, copyBtn, resetBtn)
+      : null,
+    h("div", { class: "int-feed-opts" }, ...opts),
+    h("p", { class: "int-help", style: "font-size:0.76rem;margin-top:0.6rem" },
+      live
+        ? "Anyone with this link can read your plan — treat it like a password. “Reset link” makes the old one stop working."
+        : "The download works offline and needs no account. A subscribe link needs you signed in, because it's served from your synced data."));
 }
 
 /* ── push-to-Google card (the outbound half of two-way sync) ──
