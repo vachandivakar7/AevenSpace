@@ -4,7 +4,7 @@
 import { S, Convos, Courses } from "../store.js";
 import { h, icon, iconEl, toast, confirmModal, fmt, esc } from "../ui.js";
 import { aevenRespond } from "../ai.js";
-import { canListen, canSpeak, speak } from "../voice.js";
+import { canListen, canSpeak, speak, checkVoiceBudget } from "../voice.js";
 import { openVoiceMode } from "../voiceMode.js";
 
 let activeId = null;
@@ -328,10 +328,26 @@ export default {
       h("div", { class: "aeven-orb" }, markEl("beating")),
       h("h1", { class: "aeven-greet-title" }, lines[Math.floor(Math.random() * lines.length)]));
 
-    // Voice mode — the full-screen orb conversation (only when speech works)
+    /* Voice mode — the full-screen orb conversation (only when speech works).
+       The month's ElevenLabs characters are a hard ceiling, so the budget is
+       checked before opening rather than letting the session start and fail on
+       its first reply. The probe is cheap and cached server-side; if it says
+       there is nothing left, the button says so instead of doing nothing. */
     const voiceModeBtn = (canListen() && canSpeak())
-      ? h("button", { class: "chat-ghost-btn vm-entry", "aria-label": "Enter voice mode", title: "Talk with Aeven — voice mode", onClick: () => openVoiceMode() },
-          h("span", { class: "vm-entry-orb" }))
+      ? h("button", {
+          class: "chat-ghost-btn vm-entry",
+          "aria-label": "Enter voice mode",
+          title: "Talk with Aeven — voice mode",
+          onClick: async (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            const ok = await checkVoiceBudget();
+            btn.disabled = false;
+            if (ok) { openVoiceMode(); return; }
+            btn.title = "Voice is unavailable until next month";
+            toast("Voice mode is out of characters for this month — Aeven will keep chatting in text.");
+          }
+        }, h("span", { class: "vm-entry-orb" }))
       : null;
     const inputWrap = h("div", { class: "chat-input-wrap" }, h("div", { class: "chat-box" }, input, voiceModeBtn, sendBtn));
     const main = h("div", { class: "aeven-main" }, greeting, scroll, inputWrap);

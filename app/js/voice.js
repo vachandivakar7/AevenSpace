@@ -46,7 +46,32 @@ export function setAevenVoice(id) {
 }
 export function getAevenVoice() { return activeVoiceId; }
 
-const useElevenLabs = () => TTS_ENABLED && !!activeVoiceId;
+/* Latched by a 402 from /api/tts — the month's free characters are gone.
+   Session-scoped on purpose: it costs nothing to re-check on the next visit,
+   and the quota may well have reset by then. */
+let budgetSpent = false;
+export const isVoiceBudgetSpent = () => budgetSpent;
+
+/** Asks the proxy whether there are characters left this month, so the UI can
+ *  decline to open voice mode rather than opening it and failing on the first
+ *  reply. Resolves true when voice is genuinely available.
+ *
+ *  Any failure resolves true: if the probe itself is broken, the right
+ *  behaviour is to let the user in and fall back per-utterance, not to hide a
+ *  working feature. */
+export async function checkVoiceBudget() {
+  if (!TTS_ENABLED) return false;
+  if (budgetSpent) return false;
+  try {
+    const r = await fetch("/api/tts", { method: "GET", headers: { Accept: "application/json" } });
+    if (!r.ok) return true;
+    const d = await r.json();
+    if (d && d.available === false && d.reason === "budget") { budgetSpent = true; return false; }
+    return true;
+  } catch { return true; }
+}
+
+const useElevenLabs = () => TTS_ENABLED && !!activeVoiceId && !budgetSpent;
 
 export const canListen = () => !!SpeechRecognitionCtor;
 export const canSpeak = () => useElevenLabs() || "speechSynthesis" in window;
@@ -198,7 +223,15 @@ function speakEleven(text, onEnd) {
       voice_settings: { stability: 0.4, similarity_boost: 0.7, style: 0.15, use_speaker_boost: true },
     }),
   })
-    .then((res) => { if (!res.ok) throw new Error(`ElevenLabs ${res.status}`); return res.blob(); })
+    .then((res) => {
+      /* 402 = this month's voice budget is gone. Latch it off for the rest of
+         the session rather than asking again on every reply: the answer cannot
+         change until the quota resets, and each attempt is a wasted round trip
+         before the browser voice takes over anyway. */
+      if (res.status === 402) { budgetSpent = true; throw new Error("voice budget spent"); }
+      if (!res.ok) throw new Error(`ElevenLabs ${res.status}`);
+      return res.blob();
+    })
     .then((blob) => {
       const audio = new Audio(URL.createObjectURL(blob));
       currentAudio = audio;
