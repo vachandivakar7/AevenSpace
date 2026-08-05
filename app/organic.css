@@ -64,8 +64,8 @@
     --shadow-md: 0 3px 10px rgba(46,43,37,0.16);
     --shadow-lg: 0 12px 32px rgba(46,43,37,0.22);
 
-    --sidebar-w: 76px;
-    --sidebar-w-min: 76px;
+    --sidebar-w: 84px;
+    --sidebar-w-min: 84px;
     --topbar-h: 0px;
 
     --radius: 22px;
@@ -178,63 +178,146 @@ body { background: var(--paper); }
    them and nothing reads them; they only tinted the surface they overlapped. */
 .ci-orb, .cdo-hero-orb { display: none !important; }
 
-/* ════════════ SHELL — the 76px icon rail ════════════ */
+/* ════════════ SHELL — the 84px icon rail ════════════
+
+   The rail is a column of tiles, not a list of bare glyphs. Every item wears
+   its own rounded-square tile, so the column reads as a stack of physical
+   objects; state is then carried by how DARK a tile is rather than by
+   whether one exists at all. Four steps, lightest → heaviest:
+
+     rest    tile at 5% ink,  glyph at 55% ink   (3.1:1 on its tile)
+     hover   tile at 9% ink,  glyph at 75% ink
+     active  tile at ink,     glyph at paper      ← the one dark tile
+     brand   the logo puck: filled disc + detached ring
+
+   The glyphs themselves are SOLID silhouettes (ui.js SOLID set). That is the
+   half of this that can't be done in CSS: at 22px a 2.75-stroke outline sits
+   inside a tinted tile as a tangle of thin lines, and the tile wins. A filled
+   shape has enough mass to hold the tile.
+
+   Widened 76 → 84px: the tiles grew to 48px and needed 18px of breathing room
+   either side to stop reading as a cramped strip. */
 #shell.sb-min #sidebar, #sidebar {
-    width: 76px !important;
+    width: 84px !important;
     background: var(--surface);
     border-right: none;
     backdrop-filter: none; -webkit-backdrop-filter: none;
-    padding: 22px 0 18px;
+    /* generous top inset — the logo should feel dropped INTO the rail rather
+       than stuck to its top edge, matching the nav group's own offset below */
+    padding: 26px 0 22px;
 }
 #shell.sb-min .sb-head, .sb-head { padding: 0 0 4px; justify-content: center; }
 .sb-collapse { display: none !important; }
-/* Brand puck — the new AevenSpace mark (two overlapping circles) standing on
-   its own; no tinted puck behind, since the mark already reads as a logo. */
+/* Brand puck — the AevenSpace mark on a filled disc inside a detached ring.
+   The ring is a real gap (not a border on the disc) so the mark reads as a
+   badge: disc → 3px of rail showing through → 1.5px terracotta ring. */
 .sb-home {
     display: grid !important; place-items: center;
-    width: 38px; height: 38px; border-radius: 999px;
-    background: none; box-shadow: none; border: none;
+    width: 46px; height: 46px; border-radius: 999px;
+    background: var(--acc-100);
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--acc);
+    border: none;
+    transition: transform 0.22s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)), box-shadow 0.2s ease;
 }
-.sb-home:hover { transform: scale(1.05); }
-.sb-home-mark { display: block; width: 32px; height: 32px; object-fit: contain; }
-#shell.sb-min .sb-nav, .sb-nav { padding: 18px 0 8px; gap: 5px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+.sb-home:hover { transform: scale(1.06); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--acc-600); }
+.sb-home-mark { display: block; width: 26px; height: 26px; object-fit: contain; }
+
+/* Nav group: offset well below the logo, tiles stacked with a tight 6px gap
+   so the column holds together as one object. */
+#shell.sb-min .sb-nav, .sb-nav {
+    padding: 40px 0 8px; gap: 6px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    overflow: visible;
+}
 #shell.sb-min .sb-item, .sb-item {
-    width: 46px !important; height: 40px; padding: 0; margin: 0;
-    border-radius: 14px; justify-content: center; gap: 0;
-    color: rgba(var(--ink-rgb), 0.55); background: none;
+    width: 48px !important; height: 48px; padding: 0; margin: 0;
+    border-radius: 16px; justify-content: center; gap: 0;
+    color: rgba(var(--ink-rgb), 0.55);
+    background: rgba(var(--ink-rgb), 0.05);
+    transition: background 0.2s ease, color 0.2s ease, transform 0.22s var(--ease-spring, cubic-bezier(.34,1.56,.64,1));
 }
-.sb-item svg { color: inherit; width: 20px; height: 20px; stroke-width: 2.75px; }
-.sb-item:hover { background: rgba(var(--ink-rgb), 0.07); color: var(--ink); }
+.sb-item svg { color: inherit; width: 22px; height: 22px; transition: transform 0.22s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)); }
+.sb-item:hover {
+    background: rgba(var(--ink-rgb), 0.09);
+    color: rgba(var(--ink-rgb), 0.75);
+}
+/* the tile lifts, the glyph inside stays put — one motion, not two */
 .sb-item:hover svg { transform: none; color: inherit; }
+.sb-item:hover, #shell.sb-min .sb-item:hover { transform: translateY(-1px); }
+.sb-item:active, #shell.sb-min .sb-item:active { transform: translateY(0); }
+/* The single dark tile. Ink rather than terracotta: with eight tiles in a
+   column the accent is louder than the selection needs to be, and ink keeps
+   the accent reserved for actions. */
 .sb-item.active, #shell.sb-min .sb-item.active {
-    background: var(--acc); color: var(--paper);
+    background: var(--ink); color: var(--paper);
 }
 .sb-item.active svg { color: var(--paper); }
+.sb-item.active:hover, #shell.sb-min .sb-item.active:hover { background: var(--ink); color: var(--paper); }
 .sb-item.active::before, #shell.sb-min .sb-item.active::before { display: none; }
-.sb-item[data-view="aeven"]:hover, .sb-item[data-view="aeven"].active { background: var(--acc); color: var(--paper); }
+/* Aeven is the one item allowed its own color — it's the AI surface, and the
+   sage tie-in is the brand's, not a per-item rainbow. */
+/* --sage-100 is nearly the cream's own value and vanished against the rail —
+   200 is the first step that actually reads as a tinted tile here. */
+.sb-item[data-view="aeven"] { color: var(--sage-600); background: var(--sage-200); }
+.sb-item[data-view="aeven"]:hover { background: var(--sage-300); color: var(--sage-700); }
+/* sage-400 against a cream glyph is only 1.6:1 — the selected tile has to be
+   as unambiguous as the ink one, so it goes to the deep sage instead. */
+.sb-item[data-view="aeven"].active, #shell.sb-min .sb-item[data-view="aeven"].active {
+    background: var(--sage-600); color: var(--paper);
+}
+:root[data-theme="dark"] .sb-item[data-view="aeven"].active,
+:root[data-theme="dark"] #shell.sb-min .sb-item[data-view="aeven"].active {
+    background: var(--sage-700); color: var(--paper);
+}
+.sb-item[data-view="aeven"].active svg { color: var(--paper); }
 .sb-brand-mark { display: none !important; }
 .sb-glyph { display: inline-flex !important; }
-/* Aeven's real 4-color mark in the rail */
-.sb-aeven-mark { width: 22px; height: 22px; display: block; }
+.sb-aeven-mark { width: 22px; height: 22px; display: block; color: inherit; }
 .sb-aeven-mark svg { width: 100%; height: 100%; display: block; }
-.sb-item[data-view="aeven"].active { background: var(--sage-200); }
 .sb-count { display: none !important; }
 .sb-label { display: none !important; }
-/* collapsed-rail tooltip inherits from app.css — restyle to Organic ink pill */
-#shell.sb-min .sb-item[data-tip]::after {
+
+/* ── Tooltip: a flat ink pill, flush to the tile ──
+   Sits 10px off the tile edge and vertically centered, no arrow nub — the
+   reference's label reads as a chip beside the tile, not a speech balloon. */
+#shell.sb-min .sb-item[data-tip]::after, .sb-item[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute; left: calc(100% + 10px); top: 50%;
+    transform: translateY(-50%) translateX(-4px);
     background: var(--ink); color: var(--paper); border: none;
     backdrop-filter: none; -webkit-backdrop-filter: none;
-    font: 600 12px/1 var(--font-ui); box-shadow: var(--shadow-md);
+    font: 600 12px/1 var(--font-ui); letter-spacing: 0.01em;
+    padding: 9px 13px; border-radius: 10px; white-space: nowrap;
+    box-shadow: var(--shadow-md);
+    opacity: 0; pointer-events: none; z-index: 90;
+    transition: opacity 0.16s ease, transform 0.16s ease;
 }
-#shell.sb-min .sb-item[data-tip]::before { display: none; }
-#shell.sb-min .sb-foot, .sb-foot { border-top: none; padding: 10px 0 0; display: flex; flex-direction: column; align-items: center; }
+#shell.sb-min .sb-item:hover[data-tip]::after, .sb-item:hover[data-tip]::after {
+    opacity: 1; transform: translateY(-50%) translateX(0);
+}
+#shell.sb-min .sb-item[data-tip]::before, .sb-item[data-tip]::before { display: none; }
+
+/* ── Foot: avatar, then the bottom-anchored wordmark ── */
+#shell.sb-min .sb-foot, .sb-foot {
+    border-top: none; padding: 10px 0 0;
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+}
 .sb-user { width: auto; padding: 0; justify-content: center; }
 .sb-user:hover { background: none; }
+.sb-user:hover .avatar { transform: scale(1.06); }
 .sb-user-meta { display: none !important; }
 .avatar {
-    width: 34px; height: 34px;
+    width: 38px; height: 38px;
     background: var(--sage-300); color: var(--sage-800);
     border: none; font: 700 13px/1 var(--font-ui);
+    transition: transform 0.22s var(--ease-spring, cubic-bezier(.34,1.56,.64,1));
+}
+/* Stacked two-line lockup in the display serif, sized to fit the 84px rail. */
+.sb-wordmark {
+    display: flex; flex-direction: column; align-items: center;
+    font: 400 15px/1.02 var(--font-hero);
+    letter-spacing: -0.02em; color: var(--ink);
+    text-align: center; user-select: none;
 }
 
 /* topbar dissolves into the page (each screen owns its header) */
@@ -1548,7 +1631,7 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 }
 
 /* ════════════ Organic phone layout ════════════
-   The 76px icon rail has no room on a phone, and #topbar is normally
+   The 84px icon rail has no room on a phone, and #topbar is normally
    display:none (each screen owns its own header) — so on narrow screens we
    bring back a slim burger-only topbar just to open the sidebar drawer, and
    turn the icon rail itself into an off-canvas drawer sliding in from the
@@ -1571,12 +1654,23 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     }
     #shell.sb-open #sidebar, #shell.sb-min.sb-open #sidebar { transform: translateX(0) !important; }
     #shell.sb-min #sidebar .sb-nav, #sidebar .sb-nav { align-items: stretch; padding: 12px 10px; gap: 3px; }
+    /* Full-width labeled rows. The per-item tile fill is dropped here — a
+       tinted plate behind a wide text row reads as a pressed button, so rest
+       goes transparent and only hover/active carry a fill (Aeven included). */
     #shell.sb-min #sidebar .sb-item, #sidebar .sb-item {
         width: 100% !important; height: auto; padding: 10px 12px; justify-content: flex-start;
         gap: 12px; border-radius: var(--radius-sm);
+        background: none; transform: none;
     }
+    #shell.sb-min #sidebar .sb-item[data-view="aeven"], #sidebar .sb-item[data-view="aeven"] { background: none; }
+    #shell.sb-min #sidebar .sb-item:hover, #sidebar .sb-item:hover { transform: none; background: rgba(var(--ink-rgb), 0.07); }
+    #shell.sb-min #sidebar .sb-item.active, #sidebar .sb-item.active { background: var(--ink); }
+    /* labels are visible in the drawer, so the hover chip would be a duplicate */
+    #shell.sb-min #sidebar .sb-item[data-tip]::after, #sidebar .sb-item[data-tip]::after { display: none; }
     #shell.sb-min #sidebar .sb-label, #sidebar .sb-label { display: inline !important; font: 500 14px/1 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #shell.sb-min #sidebar .sb-head, #sidebar .sb-head { justify-content: flex-start; padding: 0 14px 14px; }
+    /* the wordmark is redundant beside a full-width labeled drawer */
+    #sidebar .sb-wordmark { display: none; }
 
     /* each screen's own top row (search · context · add) wraps instead of overflowing */
     .o-top { flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }

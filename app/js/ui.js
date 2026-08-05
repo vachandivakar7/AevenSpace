@@ -105,6 +105,46 @@ const P = {
   oSearch: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   oSun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
 };
+
+/* ── Solid nav glyphs (the rail only) ──
+ * The rail reads as a column of small filled shapes rather than thin
+ * outlines: at 22px inside a tinted tile, a stroked glyph goes wiry and the
+ * tile swallows it, while a solid silhouette holds its weight and stays
+ * legible against both the resting tile and the filled active one.
+ * These are painted with fill=currentColor and NO stroke, so they must be
+ * drawn as closed shapes — see iconSolid()/iconSolidEl() below, which are
+ * the only correct way to render them (icon() forces fill="none" and would
+ * render these as nothing at all). Counters use fill-rule:evenodd to punch
+ * holes (windows, clock face) out of the silhouette. */
+const SOLID = {
+  /* house with a punched-out doorway — the doorway is the second subpath,
+     wound the same direction and cut out by evenodd */
+  navHome: '<path fill-rule="evenodd" d="M11.24 2.34a1.2 1.2 0 0 1 1.52 0l8.3 6.77c.28.23.44.57.44.93v10.21a2.4 2.4 0 0 1-2.4 2.4h-4.05v-6.06a3.05 3.05 0 0 0-6.1 0v6.06H4.9a2.4 2.4 0 0 1-2.4-2.4V10.04c0-.36.16-.7.44-.93zM12 11.02a1.55 1.55 0 0 0-1.55 1.55v.42a1.55 1.55 0 0 0 3.1 0v-.42A1.55 1.55 0 0 0 12 11.02z"/>',
+  /* heart — one continuous filled lobe pair */
+  navHeart: '<path d="M12 21.1a1.5 1.5 0 0 1-.98-.36C7.3 17.6 2.6 13.6 2.6 9.03A5.53 5.53 0 0 1 12 5.1a5.53 5.53 0 0 1 9.4 3.93c0 4.57-4.7 8.57-8.42 11.71a1.5 1.5 0 0 1-.98.36z"/>',
+  /* Sun: solid disc + eight rays. The rays are ONE rounded bar (11.05→12.95
+     wide, from y=0.9 to y=4.6) rotated in 45° steps about the icon's center —
+     rotating a shared shape about 12,12 keeps every ray identical and exactly
+     on the spoke, which per-ray x/y offsets did not. */
+  navSun: '<circle cx="12" cy="12" r="5"/><g><rect x="11.05" y="0.9" width="1.9" height="3.7" rx="0.95"/><rect x="11.05" y="0.9" width="1.9" height="3.7" rx="0.95" transform="rotate(45 12 12)"/><rect x="11.05" y="0.9" width="1.9" height="3.7" rx="0.95" transform="rotate(90 12 12)"/><rect x="11.05" y="0.9" width="1.9" height="3.7" rx="0.95" transform="rotate(135 12 12)"/><rect x="11.05" y="0.9" width="1.9" height="3.7" rx="0.95" transform="rotate(180 12 12)"/><rect x="11.05" y="0.9" width="1.9" height="3.7" rx="0.95" transform="rotate(225 12 12)"/><rect x="11.05" y="0.9" width="1.9" height="3.7" rx="0.95" transform="rotate(270 12 12)"/><rect x="11.05" y="0.9" width="1.9" height="3.7" rx="0.95" transform="rotate(315 12 12)"/></g>',
+  /* rounded square with the tick punched out of it */
+  navCheck: '<path fill-rule="evenodd" d="M7 2.5h10A4.5 4.5 0 0 1 21.5 7v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5zm9.06 6.35a1.15 1.15 0 0 0-1.62.13l-3.7 4.28-1.68-1.68a1.15 1.15 0 1 0-1.62 1.62l2.55 2.56a1.15 1.15 0 0 0 1.68-.06l4.5-5.2a1.15 1.15 0 0 0-.11-1.65z"/>',
+  /* closed book: solid cover with the fore-edge gap cut out */
+  navBook: '<path fill-rule="evenodd" d="M6.6 1.9h11.55c.94 0 1.7.76 1.7 1.7v16.8c0 .94-.76 1.7-1.7 1.7H6.6A4.1 4.1 0 0 1 2.5 18V6a4.1 4.1 0 0 1 4.1-4.1zm0 15.2a1.15 1.15 0 0 0 0 2.3h10.95v-2.3z"/>',
+  /* four rounded tiles */
+  navGrid: '<rect x="2.6" y="2.6" width="8.5" height="8.5" rx="2.9"/><rect x="12.9" y="2.6" width="8.5" height="8.5" rx="2.9"/><rect x="2.6" y="12.9" width="8.5" height="8.5" rx="2.9"/><rect x="12.9" y="12.9" width="8.5" height="8.5" rx="2.9"/>',
+  /* calendar: solid body, two tabs on top, a punched date dot */
+  navCal: '<rect x="6.9" y="1.2" width="2.3" height="4.4" rx="1.15"/><rect x="14.8" y="1.2" width="2.3" height="4.4" rx="1.15"/><path fill-rule="evenodd" d="M2.5 8.9h19V18a4.1 4.1 0 0 1-4.1 4.1H6.6A4.1 4.1 0 0 1 2.5 18zm9.5 4.15a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/><path d="M6.6 3.3h10.8a4.1 4.1 0 0 1 4.1 4.1H2.5a4.1 4.1 0 0 1 4.1-4.1z"/>',
+  /* four-point sparkle + a small companion spark */
+  navSpark: '<path d="M11 2.55a1.06 1.06 0 0 1 2 0l1.29 4.87a2.4 2.4 0 0 0 1.7 1.7l4.87 1.29a1.06 1.06 0 0 1 0 2l-4.87 1.29a2.4 2.4 0 0 0-1.7 1.7L13 20.27a1.06 1.06 0 0 1-2 0l-1.29-4.87a2.4 2.4 0 0 0-1.7-1.7l-4.87-1.29a1.06 1.06 0 0 1 0-2L8 9.12a2.4 2.4 0 0 0 1.7-1.7z"/><path d="M18.4 2.6a.62.62 0 0 1 1.2 0l.36 1.34a.62.62 0 0 0 .44.44l1.34.36a.62.62 0 0 1 0 1.2l-1.34.36a.62.62 0 0 0-.44.44l-.36 1.34a.62.62 0 0 1-1.2 0l-.36-1.34a.62.62 0 0 0-.44-.44l-1.34-.36a.62.62 0 0 1 0-1.2l1.34-.36a.62.62 0 0 0 .44-.44z"/>',
+};
+
+/* Renders a SOLID glyph. Separate from icon() on purpose: that helper hard-codes
+ * fill="none" + a stroke, which is exactly wrong for these shapes. */
+export function iconSolid(name, size = 22) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">${SOLID[name] || SOLID.navGrid}</svg>`;
+}
+export function iconSolidEl(name, size) { const s = document.createElement("span"); s.style.display = "inline-flex"; s.innerHTML = iconSolid(name, size); return s.firstChild; }
 export function icon(name, size = 17, sw = 2) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || P.spark}</svg>`;
 }

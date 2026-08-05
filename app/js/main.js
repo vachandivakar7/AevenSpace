@@ -1,7 +1,7 @@
 /** AevenSpace app shell — session guard, hash router, sidebar/topbar,
  *  ⌘K command palette, notifications, quick add, break reminders. */
 import { S, save, setUserScope, subscribe, Assignments, Courses, Wellness, streak, todayStr } from "./store.js";
-import { h, icon, iconEl, toast, popMenu, dismissMenu, fmt } from "./ui.js";
+import { h, icon, iconEl, iconSolidEl, toast, popMenu, dismissMenu, fmt } from "./ui.js";
 import { initSession, signOutUser } from "./session.js";
 import { stampUsage, enforceRemoteFlags } from "./appFlags.js";
 import { pageVines, pageSketches, pageGrass, mountCornerSky } from "./decor.js";
@@ -91,11 +91,13 @@ function buildSidebar() {
   const nav = h("nav", { class: "sb-nav" });
   SECTIONS.forEach((v) => {
     const target = v.tabs ? `#/${v.id}/${v.tabs[0].id}` : `#/${v.id}`;
-    // Aeven keeps its own two-ring mark in the rail (owner's call); every
-    // other section uses its Organic glyph at the design's 2.75 stroke.
+    // Aeven keeps its own two-ring mark in the rail (owner's call). Its rings
+    // are stroked, so unlike the solid glyphs they need the stroke to follow
+    // the tile's text color — hence currentColor rather than baked hexes.
+    // Every other section paints its SOLID silhouette.
     const ic = v.id === "aeven"
-      ? h("span", { class: "sb-aeven-mark", html: '<svg viewBox="0 0 48 48"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg>' })
-      : iconEl(v.icon, 20, 2.75);
+      ? h("span", { class: "sb-aeven-mark", html: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5"><circle cx="16.5" cy="24" r="14.5"/><circle cx="31.5" cy="24" r="14.5"/></svg>' })
+      : iconSolidEl(v.navIcon, 22);
     nav.append(h("button", {
       // data-tip drives the custom bubbly tooltip (see .sb-item[data-tip] CSS);
       // aria-label keeps it accessible without a native title double-tooltip.
@@ -131,10 +133,15 @@ function buildSidebar() {
     class: "sb-home", "aria-label": "AevenSpace home", title: "Home",
     onClick: () => (location.hash = "#/dashboard"),
   }, h("img", { src: "/assets/brand/mark.svg", alt: "", class: "sb-home-mark" }));
+  // Bottom-anchored wordmark, stacked two lines like the brand lockup. Purely
+  // decorative — the logo puck at the top is the real home link — so it's
+  // hidden from the a11y tree rather than read out as a second "AevenSpace".
+  const wordmark = h("div", { class: "sb-wordmark", "aria-hidden": "true" },
+    h("span", {}, "Aeven"), h("span", {}, "Space"));
   sb.append(
     h("div", { class: "sb-head" }, homeLogo, collapseBtn),
     nav,
-    h("div", { class: "sb-foot" }, userBtn));
+    h("div", { class: "sb-foot" }, userBtn, wordmark));
 }
 
 function paintUser() {

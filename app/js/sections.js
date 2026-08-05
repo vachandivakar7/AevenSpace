@@ -21,16 +21,21 @@ import todaysPlan from "./views/todaysPlan.js";
 /* Rail order & icons come straight from the design spec (S1's nav).
    The Notes page was removed; its rail slot now holds the daily Check-in.
    Today's Plan sits right after Today/Check-in — it's derived from that
-   morning's check-in, so it belongs next to it in the rail. */
+   morning's check-in, so it belongs next to it in the rail.
+
+   The rail paints `navIcon` (a SOLID silhouette from ui.js's SOLID set); the
+   stroked `icon` stays on each section because other surfaces — the command
+   palette, section headers, empty states — still render it at larger sizes
+   where an outline reads better. */
 export const SECTIONS = [
-  { ...today, id: "today", title: "Today", icon: "oHome", tint: "#c67139", isSection: true },
-  { ...wellness, id: "wellness", title: "Check-in", icon: "heart", tint: "#7a8a5e", isSection: true },
-  { ...todaysPlan, id: "plan", title: "Today's plan", icon: "oSun", tint: "#c67139", isSection: true },
-  { ...assignments, id: "assignments", title: "Assignments", icon: "oCheck", tint: "#c67139", isSection: true },
-  { ...courses, id: "courses", title: "Courses", icon: "oBook", tint: "#c67139", isSection: true },
-  { ...catalog, id: "catalog", title: "Catalog", icon: "oGrid", tint: "#c67139", isSection: true },
-  { ...calendar, id: "planner", title: "Calendar", icon: "oCal", tint: "#c67139", isSection: true },
-  { ...aeven, id: "aeven", title: "Aeven", icon: "oSpark", tint: "#7a8a5e", isSection: true },
+  { ...today, id: "today", title: "Today", icon: "oHome", navIcon: "navHome", tint: "#c67139", isSection: true },
+  { ...wellness, id: "wellness", title: "Check-in", icon: "heart", navIcon: "navHeart", tint: "#7a8a5e", isSection: true },
+  { ...todaysPlan, id: "plan", title: "Today's plan", icon: "oSun", navIcon: "navSun", tint: "#c67139", isSection: true },
+  { ...assignments, id: "assignments", title: "Assignments", icon: "oCheck", navIcon: "navCheck", tint: "#c67139", isSection: true },
+  { ...courses, id: "courses", title: "Courses", icon: "oBook", navIcon: "navBook", tint: "#c67139", isSection: true },
+  { ...catalog, id: "catalog", title: "Catalog", icon: "oGrid", navIcon: "navGrid", tint: "#c67139", isSection: true },
+  { ...calendar, id: "planner", title: "Calendar", icon: "oCal", navIcon: "navCal", tint: "#c67139", isSection: true },
+  { ...aeven, id: "aeven", title: "Aeven", icon: "oSpark", navIcon: "navSpark", tint: "#7a8a5e", isSection: true },
 ];
 
 /* Off-rail views that must stay routable. */
