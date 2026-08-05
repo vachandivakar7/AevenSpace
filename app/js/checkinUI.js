@@ -1,9 +1,9 @@
 /** Daily check-in UI — the Organic "Aevenspace Check-in" template, shared by
  *  the once-a-day login popup (dailyCheckin.js) and the dedicated Check-in
  *  page (views/wellness.js). Four taps — mood, then energy / stress / focus
- *  as five-step bars — build a live preview of today's plan; an optional
- *  private note; then a saved state that lays out the day. Everything saves
- *  to the student's own storage via Wellness.saveCheckin. */
+ *  as five-step bars — plus an optional private note; then a saved state that
+ *  lays out the day. Everything saves to the student's own storage via
+ *  Wellness.saveCheckin. */
 import { S, Wellness } from "./store.js";
 import { h, icon } from "./ui.js";
 
@@ -63,12 +63,11 @@ export function buildCheckin(host, opts = {}) {
     card.append(h("span", { class: "ci-orb" }));
 
     // header
+    // The greeting stands on its own — the kicker (heart + "Daily check-in ·
+    // private to you") and the lede below it both restated what the form
+    // itself makes obvious.
     card.append(h("div", { class: "ci-head" },
-      h("div", { class: "ci-kicker" },
-        h("span", { class: "ci-kicker-orb", html: icon("heart", 12) }),
-        h("span", null, "Daily check-in · private to you")),
-      h("h2", { class: "ci-title" }, `Good ${greetWord()}, ${name}.`),
-      h("p", { class: "ci-lede" }, "Four taps. Today's plan gets built around the answers — lighter when you need it, fuller when you've got it.")));
+      h("h2", { class: "ci-title" }, `Good ${greetWord()}, ${name}.`)));
 
     // mood row
     const moodWrap = h("div", { class: "ci-moods" });
@@ -78,7 +77,7 @@ export function buildCheckin(host, opts = {}) {
         h("span", { class: "ci-mood-dot", style: `width:${size}px;height:${size}px` }),
         h("span", { class: "ci-mood-label" }, label));
       b.dataset.v = v;
-      b.addEventListener("click", () => { draft.mood = v; syncMoods(); refreshPlan(); refreshReady(); });
+      b.addEventListener("click", () => { draft.mood = v; syncMoods(); refreshReady(); });
       moodWrap.append(b);
       return b;
     });
@@ -102,7 +101,7 @@ export function buildCheckin(host, opts = {}) {
         const v = i + 1;
         const b = h("button", { type: "button", class: "ci-step", title: word, "aria-label": word, style: `height:${30 + i * 5}px` });
         b.dataset.v = v;
-        b.addEventListener("click", () => { draft[key] = v; syncSteps(); refreshPlan(); });
+        b.addEventListener("click", () => { draft[key] = v; syncSteps(); });
         bars.append(b);
         return b;
       });
@@ -127,23 +126,9 @@ export function buildCheckin(host, opts = {}) {
     });
     card.append(metricsWrap);
 
-    // live plan preview
-    const planWrap = h("div", { class: "ci-plan" });
-    card.append(planWrap);
-    function refreshPlan() {
-      const shape = SHAPES[loadLevel(draft) - 1];
-      const stressHigh = draft.stress >= 4;
-      planWrap.innerHTML = "";
-      if (!draft.mood) { planWrap.classList.remove("show"); return; }
-      planWrap.classList.add("show");
-      planWrap.append(
-        h("span", { class: "ci-plan-orb", html: icon("spark", 15) }),
-        h("div", { class: "ci-plan-body" },
-          h("p", { class: "ci-plan-line" }, shape.copy),
-          h("div", { class: "ci-plan-bits" },
-            [`${shape.blocks} focus blocks`, `${shape.len} min each`, shape.breaks, stressHigh ? "2 min breathing first" : "hardest task first"]
-              .map((t) => h("span", { class: "ci-plan-bit" }, t)))));
-    }
+    // The live plan preview that used to sit here (shape copy + focus-block
+    // chips) is gone — the saved state already shows the real plan, so this
+    // was a rehearsal of it. SHAPES/loadLevel still drive that saved view.
 
     // optional note
     const noteWrap = h("div", { class: "ci-note-wrap" });
@@ -168,7 +153,9 @@ export function buildCheckin(host, opts = {}) {
     const saveBtn = h("button", { type: "button", class: "btn primary ci-save" }, "Save & see my day");
     saveBtn.addEventListener("click", save);
     const refreshReady = () => {
-      readyHint.textContent = draft.mood ? "Takes effect right away" : "Pick where you're at first";
+      // Once a mood is picked the hint has nothing left to say; it stays only
+      // as the prompt telling you what is still missing.
+      readyHint.textContent = draft.mood ? "" : "Pick where you're at first";
       saveBtn.disabled = !draft.mood;
     };
     const foot = h("div", { class: "ci-foot" });
@@ -181,7 +168,7 @@ export function buildCheckin(host, opts = {}) {
     card.append(foot);
 
     host.append(card);
-    refreshPlan(); refreshReady();
+    refreshReady();
   }
 
   /* ── the saved state ── */

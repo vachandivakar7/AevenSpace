@@ -1433,10 +1433,11 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 
 .ci-head { position: relative; padding: 34px 40px 26px; }
 .ci-compact .ci-head { padding: 26px 28px 20px; }
-.ci-kicker { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
-.ci-kicker-orb { width: 22px; height: 22px; border-radius: 999px; background: var(--sage-600); display: grid; place-items: center; color: #f5ead8; flex: none; }
-.ci-kicker span:last-child { font: 600 11px/1 var(--font-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--sage-700); }
-.ci-title { font: 400 40px/1.04 var(--font-hero); letter-spacing: -.03em; margin: 0 0 10px; color: var(--ink); }
+/* The form's kicker and lede are gone, so its greeting is the whole head —
+   no trailing margin under it. The SAVED state still pairs .ci-title with a
+   .ci-lede, so that rule stays and keeps its own spacing. */
+.ci-title { font: 400 40px/1.04 var(--font-hero); letter-spacing: -.03em; margin: 0; color: var(--ink); }
+.ci-saved .ci-title { margin-bottom: 10px; }
 .ci-compact .ci-title { font-size: 30px; }
 .ci-lede { font: 400 17px/1.5 var(--font-ui); color: rgba(var(--ink-rgb), .66); margin: 0; max-width: 44ch; text-wrap: pretty; }
 .ci-compact .ci-lede { font-size: 15px; }
@@ -1475,13 +1476,7 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 .ci-step.cur[data-metric="stress"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--acc-600); }
 .ci-step.cur[data-metric="focus"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--sage-600); }
 
-.ci-plan { margin: 22px 40px 0; padding: 18px 20px; background: var(--sage-100); border-radius: 22px; display: flex; align-items: flex-start; gap: 14px; opacity: 0; max-height: 0; overflow: hidden; padding-top: 0; padding-bottom: 0; margin-top: 0; transition: max-height .45s ease, padding .45s ease, margin .45s ease; }
-.ci-compact .ci-plan { margin: 22px 28px 0; }
-.ci-plan.show { opacity: 1; max-height: 200px; padding: 18px 20px; margin-top: 22px; }
-.ci-plan-orb { width: 28px; height: 28px; flex: none; border-radius: 999px; background: var(--sage-600); display: grid; place-items: center; color: #f5ead8; }
-.ci-plan-line { font: 400 15px/1.55 var(--font-ui); margin: 0 0 10px; color: rgba(var(--ink-rgb), .8); text-wrap: pretty; }
-.ci-plan-bits { display: flex; flex-wrap: wrap; gap: 7px; }
-.ci-plan-bit { font: 600 12px/1 var(--font-ui); background: rgba(245,234,216,.8); color: var(--sage-800); border-radius: 999px; padding: 7px 12px; }
+/* the live plan preview (.ci-plan*) was removed from the check-in form */
 
 .ci-note-wrap { padding: 22px 40px 0; }
 .ci-compact .ci-note-wrap { padding: 22px 28px 0; }
@@ -1518,7 +1513,7 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 .ci-page-col { min-width: 0; }
 @media (max-width: 960px) { .ci-page-grid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
-  .ci-head, .ci-metrics, .ci-plan, .ci-note-wrap, .ci-foot, .ci-section { padding-left: 20px; padding-right: 20px; }
+  .ci-head, .ci-metrics, .ci-note-wrap, .ci-foot, .ci-section { padding-left: 20px; padding-right: 20px; }
   .ci-metrics { margin-left: 20px; margin-right: 20px; }
   .ci-title { font-size: 28px; }
   .ci-moods { gap: 6px; }
@@ -1887,8 +1882,6 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 :root[data-theme="dark"] .lsn-aeven-orb,
 :root[data-theme="dark"] .qa-aeven-orb,
 :root[data-theme="dark"] .cals-aeven-orb,
-:root[data-theme="dark"] .ci-kicker-orb,
-:root[data-theme="dark"] .ci-plan-orb,
 :root[data-theme="dark"] .qa-chip.on { color: var(--paper); }
 
 /* The course-detail hero prints large type straight onto a course tint, which

@@ -43,7 +43,7 @@ export default {
   render(el) {
     const rerender = () => this.render(el);
     el.innerHTML = "";
-    el.append(pageHead("You", "Daily check-in", "A quick pulse on how you're doing — it shapes how Aeven plans your work. Private to you."));
+    el.append(pageHead("You", "Daily check-in"));
 
     const grid = h("div", { class: "ci-page-grid" });
     const checkinCol = h("div", { class: "ci-page-col" });
