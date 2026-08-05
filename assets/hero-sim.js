@@ -1169,20 +1169,37 @@
     block.classList.add("lift");
     planner.querySelectorAll(".hs-plan-drop").forEach(function (d) { d.classList.add("armed"); });
 
-    /* Follow the pointer with a spring that trails it slightly. */
+    /* Follow the pointer directly, with a small exponential lag.
+
+       This used to drive the block through two Springs, which is why the drag
+       visibly trailed the cursor: Spring.set() only schedules its integrator
+       when the spring is at rest, but this callback retargets both springs on
+       every single frame, so the integrator was always one frame behind the
+       target it was chasing and never got to converge. The gap never closed —
+       the block simply lagged for the whole drag.
+
+       A held object does not need a spring anyway. It needs to be where your
+       hand is, a hair late. One exponential smoothing term does that, is
+       frame-rate independent, and cannot fall behind the way the spring did. */
     var grabOx = cursor.pos().x - (startX + bRect.width / 2);
     var grabOy = cursor.pos().y - (startY + bRect.height / 2);
-    var bx = Spring(startX, { stiffness: 260, damping: 26 });
-    var by = Spring(startY, { stiffness: 260, damping: 26 });
-    var tiltS = Spring(0, { stiffness: 200, damping: 18 });
-    var follow = function () {
-      var lastX = bx.get();
-      bx.set(cursor.pos().x - grabOx - bRect.width / 2);
-      by.set(cursor.pos().y - grabOy - bRect.height / 2);
-      /* Tilt into the direction of travel, like a card held at a corner. */
-      tiltS.set(clamp((bx.get() - lastX) * 0.9, -7, 7));
-      block.style.transform = "translate3d(" + (bx.get() - startX).toFixed(2) + "px," +
-        (by.get() - startY).toFixed(2) + "px,0) rotate(" + tiltS.get().toFixed(2) + "deg) scale(1.04)";
+    var curX = startX, curY = startY, tilt = 0;
+    var follow = function (dt) {
+      var wantX = cursor.pos().x - grabOx - bRect.width / 2;
+      var wantY = cursor.pos().y - grabOy - bRect.height / 2;
+      /* 1 - e^(-rate·dt) keeps the smoothing identical whether the frame took
+         8ms or 40ms. A high rate means it reads as "held", not "dragged on a
+         rubber band". */
+      var a = 1 - Math.exp(-26 * dt);
+      var prevX = curX;
+      curX += (wantX - curX) * a;
+      curY += (wantY - curY) * a;
+      /* Tilt into the direction of travel, like a card held at a corner —
+         eased separately so it does not snap on a fast flick. */
+      var want = clamp((curX - prevX) * 0.55, -6, 6);
+      tilt += (want - tilt) * (1 - Math.exp(-12 * dt));
+      block.style.transform = "translate3d(" + (curX - startX).toFixed(2) + "px," +
+        (curY - startY).toFixed(2) + "px,0) rotate(" + tilt.toFixed(2) + "deg) scale(1.04)";
     };
     Clock.add(follow);
 
@@ -1231,6 +1248,12 @@
           return false;
         }
       };
+      /* Paint the starting offset NOW, in the same frame the block was
+         re-homed. Without this the block renders once at its final slot
+         position — transform was just cleared to measure finalPost — and only
+         jumps back to dx/dy when the first land() frame runs, which reads as a
+         flicker at the moment of the drop. */
+      block.style.transform = "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px,0) scale(1.04)";
       sx.set(0); sy.set(0); scl.set(1);
       Clock.add(land);
     } else {

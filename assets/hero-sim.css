@@ -294,8 +294,12 @@
 .hs-plan-block .bt { font: 600 11.5px/1.25 var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hs-plan-block .bd { font: 400 10px/1 var(--font-body); color: rgba(32,30,29,.55); }
 .hs-plan-block.hover { transform: translate3d(0,-2px,0); box-shadow: 0 6px 14px -8px rgba(46,43,37,.45); }
-/* Lifted: the block leaves the surface — bigger shadow, no transition, because
-   its transform is written every frame by the follow spring. */
+/* Lifted / settling: the transform is written every frame by the follow loop,
+   so a CSS transition on `transform` MUST NOT apply here. The base rule above
+   carries `transition: transform .45s`, and leaving that live during the drag
+   makes the browser ease toward a target that moves sixty times a second —
+   the block visibly trails the cursor and never catches up. `transition` is
+   redeclared (not extended) so the transform component is dropped outright. */
 .hs-plan-block.lift {
   transition: box-shadow .22s ease;
   box-shadow: 0 22px 38px -16px rgba(46,43,37,.5), 0 3px 8px rgba(46,43,37,.12);
@@ -303,7 +307,10 @@
   pointer-events: none;
 }
 .hs-plan-block.settling { transition: box-shadow .4s ease; will-change: transform; }
-.hs-plan-block.landed { animation: hsLand .55s var(--sp); }
+/* No transform animation here either: land() is still writing the property
+   frame by frame as this class goes on, and hsLand animated the same channel.
+   The landing squash is carried by the spring's own scale instead. */
+.hs-plan-block.landed { animation: hsLandShadow .55s var(--sp); }
 /* Blocks already in the destination column make room for the incoming one. */
 .hs-plan-block.shift { transform: translate3d(0,6px,0); }
 
@@ -773,9 +780,11 @@
   65% { transform: scale(.96) rotate(4deg); }
   100% { transform: scale(1) rotate(0); }
 }
-@keyframes hsLand {
-  0% { transform: scale(1.03); box-shadow: 0 10px 20px -12px rgba(46,43,37,.5); }
-  100% { transform: scale(1); box-shadow: 0 1px 2px rgba(46,43,37,.05); }
+/* Shadow only — the block's transform belongs to the landing spring while
+   this plays, and animating the same channel from two places fought it. */
+@keyframes hsLandShadow {
+  0% { box-shadow: 0 10px 20px -12px rgba(46,43,37,.5); }
+  100% { box-shadow: 0 1px 2px rgba(46,43,37,.05); }
 }
 @keyframes hsDot { 0%,60%,100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
 @keyframes hsRise { to { opacity: 1; transform: none; } }
