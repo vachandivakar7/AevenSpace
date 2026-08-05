@@ -32,13 +32,23 @@
   var KEY = "aeven-perf";
   var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
 
-  /* A pinned tier — this session's earlier verdict, or ?perf= for testing —
-     wins outright, and skips the probe. */
+  /* A pinned tier — only ever an explicit ?perf= for testing — wins outright
+     and skips the probe.
+
+     Automatic demotions are no longer stored (see drop()), so what is read
+     back here is either a deliberate pin from this session or a leftover from
+     the build that did persist them. The leftover is discarded: it would pin a
+     demoted tier forever on a device that may well be capable, and pinning
+     skips the measurement that would find that out. */
   var pinned = null;
   try {
     var q = /[?&]perf=(full|lite|static)/.exec(location.search);
-    if (q) { pinned = q[1]; sessionStorage.setItem(KEY, pinned); }
-    else { var s = sessionStorage.getItem(KEY); if (ORDER.indexOf(s) >= 0) pinned = s; }
+    if (q) { pinned = q[1]; sessionStorage.setItem(KEY, "pin:" + pinned); }
+    else {
+      var s = sessionStorage.getItem(KEY);
+      if (s && s.indexOf("pin:") === 0 && ORDER.indexOf(s.slice(4)) >= 0) pinned = s.slice(4);
+      else if (s) sessionStorage.removeItem(KEY);   // stale auto-demotion
+    }
   } catch (e) { /* private mode: just measure again */ }
 
   var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
@@ -82,7 +92,12 @@
     root.classList.remove("perf-" + api.tier);
     root.classList.add("perf-" + next);
     api.tier = next;
-    try { sessionStorage.setItem(KEY, next); } catch (e) {}
+    /* Deliberately NOT persisted. A stored tier is read back as `pinned` on the
+       next navigation, and a pinned tier skips measurement entirely — so one
+       demotion used to disable the demos for the rest of the session, on every
+       page, with no way back short of a new tab. Only an explicit ?perf= pin
+       earns that kind of stickiness. Each page load now measures the device it
+       is actually running on. */
     try {
       root.dispatchEvent(new CustomEvent("aeven:perf", { detail: { tier: next } }));
     } catch (e) { /* no CustomEvent: the class is still set, which is most of it */ }
@@ -95,9 +110,25 @@
      cadence it cannot be faked by a compositor still running at 60 while the
      main thread is three seconds behind. Chromium-only; the frame probe below
      covers everything else. */
-  var blocked = 0;
+  var blocked = 0, closeBlockingWindow = function () {};
+  /* Blocking time is a measure of how the page STARTED UP, so it is only
+     collected during startup.
+
+     The observer used to live for the lifetime of the page while `blocked`
+     accumulated monotonically and called verdict() on every batch. That meant
+     the total only ever went up: leave any tab open long enough and it crosses
+     the lite bar and demotes, however fast the machine is. The hero engine was
+     the thing generating the long tasks that tripped it, so the demo reliably
+     killed itself part-way through — most visibly mid-answer in the AI scene,
+     which streams for several seconds — and parked back on Today.
+
+     The window closes after the second probe reports. Anything after that is a
+     page in normal use, not a device failing to boot, and is none of this
+     file's business. */
+  var blockingWindowOpen = true;
   try {
-    new PerformanceObserver(function (list) {
+    var lto = new PerformanceObserver(function (list) {
+      if (!blockingWindowOpen) return;
       list.getEntries().forEach(function (e) { blocked += Math.max(0, e.duration - 50); });
       /* Judged here, as it accumulates, rather than only when the frame probe
          reports. A device deep in a long task is the one least able to run a
@@ -106,7 +137,12 @@
          asked. This fires the moment the page has spent too long unresponsive,
          which on a slow laptop is inside the first second or two. */
       verdict();
-    }).observe({ type: "longtask", buffered: true });
+    });
+    lto.observe({ type: "longtask", buffered: true });
+    closeBlockingWindow = function () {
+      blockingWindowOpen = false;
+      try { lto.disconnect(); } catch (e) {}
+    };
   } catch (e) { /* not supported: frames it is */ }
 
   /* ── The frame probe ──────────────────────────────────────────────────────
@@ -175,5 +211,10 @@
      merely busy one the chance to come back. */
   setTimeout(measure, 1200);
   setTimeout(measure, 5200);
+  /* Startup is over. Stop collecting blocking time and stop judging on it —
+     see the note by the observer for why leaving it running demoted every
+     device eventually. The frame probes have both reported by now, so the tier
+     this leaves behind is the measured one. */
+  setTimeout(function () { closeBlockingWindow(); }, 7000);
 })();
 </script>
