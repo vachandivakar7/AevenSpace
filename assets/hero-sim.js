@@ -62,33 +62,42 @@
       raf = 0;
       var dt = last ? Math.min(0.064, (now - last) / 1000) : 0.016;
       last = now;
-      if (!paused) {
-        /* Iterate a copy: a task that finishes removes itself, and splicing
-           the live array mid-walk skips its neighbour. */
-        var live = tasks.slice();
-        for (var i = 0; i < live.length; i++) {
-          if (live[i](dt, now) === false) {
-            var k = tasks.indexOf(live[i]);
-            if (k > -1) tasks.splice(k, 1);
-          }
+      /* Iterate a copy: a task that finishes removes itself, and splicing the
+         live array mid-walk skips its neighbour. */
+      var live = tasks.slice();
+      for (var i = 0; i < live.length; i++) {
+        if (live[i](dt, now) === false) {
+          var k = tasks.indexOf(live[i]);
+          if (k > -1) tasks.splice(k, 1);
         }
       }
-      if (tasks.length) raf = requestAnimationFrame(frame);
+      /* Only keep a frame scheduled while there is work AND we are running.
+         Paused used to skip the loop body but still reschedule, so the rAF
+         chain ran at 60fps forever behind a hero nobody was looking at —
+         burning battery, and holding every task and its closures alive. */
+      if (tasks.length && !paused) raf = requestAnimationFrame(frame);
       else last = 0;
     }
     return {
       add: function (fn) {
         tasks.push(fn);
-        if (!raf) raf = requestAnimationFrame(frame);
+        if (!raf && !paused) raf = requestAnimationFrame(frame);
       },
       remove: function (fn) { var i = tasks.indexOf(fn); if (i > -1) tasks.splice(i, 1); },
       setPaused: function (p) {
+        if (paused === p) return;
         paused = p;
         /* Drop the accumulated timestamp so the first frame after a pause is
            charged 16ms, not the whole time the tab spent hidden. */
-        if (p) last = 0;
+        if (p) {
+          last = 0;
+          if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        } else if (tasks.length && !raf) {
+          raf = requestAnimationFrame(frame);
+        }
       },
-      isPaused: function () { return paused; }
+      isPaused: function () { return paused; },
+      size: function () { return tasks.length; }
     };
   })();
 
@@ -984,6 +993,11 @@
       '<span class="hs-toast-dot"></span><span class="hs-toast-msg"></span>');
     t.querySelector(".hs-toast-msg").textContent = msg;
     toasts.appendChild(t);
+    /* Hard ceiling. Each toast retires itself, so the stack is self-limiting
+       in normal running — but if the clock is ever paused mid-dwell the
+       pending removals stall while new ones keep arriving, and the stack is
+       the one thing here that grows without a scene reset to clear it. */
+    while (toasts.children.length > 4) toasts.removeChild(toasts.firstChild);
     void t.offsetWidth;
     t.classList.add("in");
     /* Dismiss itself after a dwell that varies — three notifications in a row
@@ -1293,8 +1307,8 @@
   /* ── Scene · Aeven AI ──────────────────────────────────────────────────── */
   var AI_QUESTIONS = [
     {
-      q: "why does the equivalence point in a weak acid titration land above pH 7?",
-      a: "Because the conjugate base sticks around. When you neutralise a weak acid with a strong base, what's left in the flask is the acid's conjugate base — and that base pulls a proton off water, which leaves extra hydroxide behind. So the solution reads basic even though you added exactly enough titrant.",
+      q: "why is the equivalence point above pH 7 here?",
+      a: "Because the conjugate base sticks around. Neutralise a weak acid with a strong base and what's left in the flask is that conjugate base — which pulls a proton off water, leaving extra hydroxide behind. The solution reads basic even though you added exactly enough titrant.",
       sources: [
         { t: "Chemistry · Unit 8 notes", m: "Your class notes · 14 Oct" },
         { t: "Khan Academy — Acid–base titrations", m: "Video · 9:12" }
@@ -1302,8 +1316,8 @@
       follow: ["Why is the buffer region flat?", "How do I pick an indicator?", "Show me a worked example"]
     },
     {
-      q: "what actually caused the shift from salutary neglect to direct taxation?",
-      a: "The Seven Years' War. Britain came out of it holding the largest empire in the world and a debt roughly twice its annual revenue — and the colonies had been the expensive part to defend. Direct taxation wasn't a change of philosophy so much as a bill arriving.",
+      q: "why did salutary neglect end?",
+      a: "The Seven Years' War. Britain came out of it holding the largest empire in the world and a debt twice its annual revenue — and the colonies had been the expensive part to defend. Direct taxation wasn't a change of philosophy so much as a bill arriving.",
       sources: [
         { t: "APUSH · Unit 3 reading", m: "Course material · Ch. 4" },
         { t: "Khan Academy — Taxation without representation", m: "Article · 6 min" }
@@ -1311,8 +1325,8 @@
       follow: ["How did colonists respond?", "Is this a DBQ theme?", "Give me three exam-ready facts"]
     },
     {
-      q: "how do I know when to use u-substitution instead of parts?",
-      a: "Look at whether the integrand contains a function and something close to its own derivative. If it does, substitution collapses it in one move. Parts is for when you have a product of two unrelated things — a polynomial next to an exponential, say — and differentiating one of them makes the problem smaller.",
+      q: "u-substitution or parts here?",
+      a: "Look for a function sitting next to something close to its own derivative — if it's there, substitution collapses the whole thing in one move. Parts is for a product of two unrelated things, a polynomial beside an exponential say, where differentiating one of them makes the problem smaller.",
       sources: [
         { t: "Algebra 2 · Integration methods", m: "Your class notes · 18 Oct" },
         { t: "Khan Academy — Integration by parts", m: "Video · 11:40" }
@@ -1354,14 +1368,19 @@
     input.classList.add("focus");
     await wait(rand(240, 420));
 
-    var typist = Typist({ typoRate: 0.05 });
+    /* Quick, confident typing — someone who already knows what they want to
+       ask. The realistic 52-78ms/char cadence took five seconds on a question
+       this length, which is longer than the answer and reads as the demo
+       stalling rather than a person thinking. Typos are rarer here too: at
+       this speed a repair costs proportionally more of the scene. */
+    var typist = Typist({ baseDelay: rand(30, 42), typoRate: 0.02 });
     await typist.write(story.q, function (v) {
       textNode.textContent = v;
       send.classList.toggle("armed", v.length > 2);
     });
 
-    await wait(rand(280, 520));                 // read it back before sending
-    await hover(send, rand(120, 200), { exact: true });
+    await wait(rand(170, 300));                 // read it back before sending
+    await hover(send, rand(90, 150), { exact: true });
     await cursor.click();
     unhover(send);
 
@@ -1375,12 +1394,15 @@
     send.classList.remove("armed");
     stick();
 
-    await wait(rand(340, 560));
+    /* Latency, not a loading screen. The dots need to be seen — they are what
+       says a real model is working — but a second and a half of them after a
+       send is the point most viewers decide nothing is happening. */
+    await wait(rand(160, 280));
     var dots = el("div", "hs-dots", "<i></i><i></i><i></i>");
     thread.appendChild(dots);
     void dots.offsetWidth; dots.classList.add("in");
     stick();
-    await wait(rand(700, 1200));
+    await wait(rand(380, 620));
     dots.remove();
 
     var reply = el("div", "hs-bubble hs-bubble--ai", "<p></p>");
@@ -1802,12 +1824,24 @@
     window.addEventListener("resize", refreshRect, { passive: true });
     window.addEventListener("scroll", refreshRect, { passive: true });
 
+    /* Retires itself once the frame has come to rest, and is re-armed by the
+       next mousemove. Held permanently it kept the Clock's task list non-empty
+       for the life of the page, which meant the rAF chain could never stop —
+       a hero nobody is pointing at was still costing a frame every 16ms. */
+    var tiltLive = false;
     var writeTilt = function () {
-      if (!tilting) return false;
+      if (!tilting) { tiltLive = false; return false; }
       mount.style.transform = "perspective(1800px) rotateX(" + rx.get().toFixed(3) +
         "deg) rotateY(" + ry.get().toFixed(3) + "deg)";
+      if (Math.abs(rx.get()) < 0.004 && Math.abs(ry.get()) < 0.004 &&
+          Math.abs(rx.velocity()) < 0.02 && Math.abs(ry.velocity()) < 0.02) {
+        tiltLive = false; return false;
+      }
     };
-    Clock.add(writeTilt);
+    var armTilt = function () {
+      if (tiltLive || !tilting) return;
+      tiltLive = true; Clock.add(writeTilt);
+    };
 
     /* The pointer position is read in the handler and consumed by the frame
        loop — layout is never touched inside an animation frame. */
@@ -1817,8 +1851,9 @@
       tgX = ((e.clientX - mRect.left) / mRect.width - 0.5) * 2;
       tgY = ((e.clientY - mRect.top) / mRect.height - 0.5) * 2;
       rx.set(-tgY * 1.8); ry.set(tgX * 2.2);
+      armTilt();
     }, { passive: true });
-    mount.addEventListener("mouseleave", function () { rx.set(0); ry.set(0); }, { passive: true });
+    mount.addEventListener("mouseleave", function () { rx.set(0); ry.set(0); armTilt(); }, { passive: true });
 
     if (perf) perf.on(function () {
       tilting = false;
