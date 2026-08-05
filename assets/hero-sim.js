@@ -795,13 +795,23 @@
      sources resolve, follow-ups arrive, the thread scrolls itself. */
   function buildAeven() {
     var s = el("div", "hs-screen hs-ai");
+    /* A finished exchange, rendered once. Nothing animates this screen at
+       runtime — see sceneAI — so what is written here is what a visitor sees. */
     s.innerHTML =
       '<div class="hs-ai-head">' +
         '<span class="hs-ai-mark">' + ICON.aevenMark + '</span>' +
         '<div><p class="hs-ai-name">Aeven</p><p class="hs-ai-ctx">Reading your week · 6 courses · 4 deadlines</p></div>' +
       '</div>' +
       '<div class="hs-ai-thread">' +
-        '<div class="hs-bubble hs-bubble--ai"><p>Morning, Maya. Chemistry\'s the one with a deadline attached — want to start there?</p></div>' +
+        '<div class="hs-bubble hs-bubble--ai in"><p>Morning, Maya. Chemistry\'s the one with a deadline attached — want to start there?</p></div>' +
+        '<div class="hs-bubble hs-bubble--me in"><p>how\'s my week looking?</p></div>' +
+        '<div class="hs-bubble hs-bubble--ai in"><p>Busier Thursday than the rest. Three things land that day, and the ' +
+          'titration write-up is the long one — I\'d start it tonight while Wednesday is quiet. Everything else has room.</p></div>' +
+        '<div class="hs-fu in">' +
+          '<span class="hs-fu-chip" style="--i:0">Move something off Thursday</span>' +
+          '<span class="hs-fu-chip" style="--i:1">What\'s due first?</span>' +
+          '<span class="hs-fu-chip" style="--i:2">Block time tonight</span>' +
+        '</div>' +
       '</div>' +
       '<div class="hs-ai-composer">' +
         '<div class="hs-ai-input"><span class="hs-ai-text"></span><span class="hs-caret"></span></div>' +
@@ -809,6 +819,7 @@
       '</div>';
     return s;
   }
+
 
   /* ── Workspace / Notes ───────────────────────────────────────────────────
      The story: open a document, type into it, select a phrase, the formatting
@@ -1373,43 +1384,12 @@
   }
 
   /* ── Scene · Aeven AI ──────────────────────────────────────────────────── */
-  /* Short, plain questions a student would actually type — and the ones this
-     product is for. "How's my week?" is Aeven's whole job; a chemistry lecture
-     is a different app's demo. Short question, short answer, quick exchange. */
-  var AI_QUESTIONS = [
-    {
-      q: "how's my week looking?",
-      a: "Busier Thursday than the rest. Three things land that day, and the titration write-up is the long one — I'd start it tonight while Wednesday is quiet. Everything else has room.",
-      sources: [
-        { t: "Your calendar · 20–24 Oct", m: "6 courses · 4 deadlines" },
-        { t: "Chemistry · titration lab", m: "Due Thursday" }
-      ],
-      follow: ["Move something off Thursday", "What's due first?", "Block time tonight"]
-    },
-    {
-      q: "what should I do first?",
-      a: "The DBQ outline. It's due tonight, you're two steps in, and it needs about forty-five minutes — your free period at eleven covers it with room to spare.",
-      sources: [
-        { t: "APUSH · DBQ outline", m: "Due 11:59 pm · 2 of 4 steps" },
-        { t: "Today's schedule", m: "Free period · 11:00" }
-      ],
-      follow: ["Add it to my day", "What comes after?", "How long will the rest take?"]
-    },
-    {
-      q: "am I behind on anything?",
-      a: "Nothing overdue. Spanish reading is the only thing that's slipped — it was meant for Tuesday and it's still open, but it's twenty minutes and the quiz isn't until Friday.",
-      sources: [
-        { t: "Spanish 3 · Ch. 12 reading", m: "Planned Tuesday · still open" },
-        { t: "Assignments · 5 open", m: "None overdue" }
-      ],
-      follow: ["Reschedule the reading", "Show me this week", "What's at risk?"]
-    }
-  ];
 
+  /* The AI screen is static now — its conversation is written once in
+     buildAeven and nothing at runtime touches it. This used to rebuild the
+     thread from scratch on every reset, which would wipe that exchange and
+     leave the screen showing a single greeting. Only the composer is cleared. */
   function resetAeven() {
-    var thread = aevenScreen.querySelector(".hs-ai-thread");
-    thread.innerHTML = '<div class="hs-bubble hs-bubble--ai"><p>Morning, Maya. Chemistry\'s the one with a deadline attached — want to start there?</p></div>';
-    thread.scrollTop = 0;
     aevenScreen.querySelector(".hs-ai-text").textContent = "";
     aevenScreen.querySelector(".hs-ai-input").classList.remove("focus");
     aevenScreen.querySelector(".hs-ai-send").classList.remove("armed", "hover");
@@ -1419,77 +1399,23 @@
      the walkthrough by some way, and the hero's job is to show that Aeven is
      there — not to make a visitor read a whole conversation before the demo
      moves on. One question, one answer, out. */
+  /* Deliberately does nothing but show the screen.
+
+     This scene used to type a question, stream an answer, animate sources and
+     follow-ups, and drive a scroll spring — and it is the screen the crash was
+     reported on. Every one of those is a long-lived chain of promises and
+     per-frame work, and none of it is load-bearing for the argument the hero
+     makes: that Aeven is part of the workspace. A visitor gets that from
+     seeing the conversation sitting there.
+
+     So the screen is now rendered once, at build time, with a finished
+     exchange already in it. The scene walks to the rail, opens it, holds long
+     enough to read, and leaves. No typing, no streaming, no DOM churn, no
+     springs — nothing here can accumulate. */
   async function sceneAI() {
-    resetAeven();
     await goTo("aeven");
-    await wait(rand(200, 320));
-
-    var story = pick(AI_QUESTIONS);
-    var thread = aevenScreen.querySelector(".hs-ai-thread");
-    var input = aevenScreen.querySelector(".hs-ai-input");
-    var textNode = aevenScreen.querySelector(".hs-ai-text");
-    var send = aevenScreen.querySelector(".hs-ai-send");
-
-    var follow = thread.__spring || (thread.__spring = Spring(thread.scrollTop, {
-      stiffness: 110, damping: 22, restDelta: 0.4,
-      onUpdate: function (v) { thread.scrollTop = v; }
-    }));
-    follow.jump(thread.scrollTop);
-    var stick = function () { follow.set(thread.scrollHeight - thread.clientHeight); };
-
-    await cursor.toEl(input, { ox: -60 });
-    await cursor.click();
-    input.classList.add("focus");
-    await wait(rand(120, 200));
-
-    var typist = Typist({ baseDelay: rand(22, 30), typoRate: 0.015 });
-    await typist.write(story.q, function (v) {
-      textNode.textContent = v;
-      send.classList.toggle("armed", v.length > 2);
-    });
-
-    await wait(rand(110, 190));
-    await hover(send, rand(70, 120), { exact: true });
-    await cursor.click();
-    unhover(send);
-
-    var mine = el("div", "hs-bubble hs-bubble--me", "<p></p>");
-    mine.querySelector("p").textContent = story.q;
-    thread.appendChild(mine);
-    void mine.offsetWidth; mine.classList.add("in");
-    textNode.textContent = "";
-    input.classList.remove("focus");
-    send.classList.remove("armed");
-    stick();
-
-    await wait(rand(120, 200));
-    var dots = el("div", "hs-dots", "<i></i><i></i><i></i>");
-    thread.appendChild(dots);
-    void dots.offsetWidth; dots.classList.add("in");
-    stick();
-    await wait(rand(280, 440));
-    dots.remove();
-
-    var reply = el("div", "hs-bubble hs-bubble--ai", "<p></p>");
-    thread.appendChild(reply);
-    void reply.offsetWidth; reply.classList.add("in");
-
-    var pin = function () { stick(); };
-    Clock.add(pin);
-    await streamInto(reply.querySelector("p"), story.a);
-    Clock.remove(pin);
-
-    /* Follow-up chips land as the answer finishes — they say the conversation
-       could go on, without spending the time actually going on. */
-    await wait(rand(150, 260));
-    var fu = el("div", "hs-fu");
-    fu.innerHTML = story.follow.map(function (f, i) {
-      return '<span class="hs-fu-chip" style="--i:' + i + '">' + f + "</span>";
-    }).join("");
-    thread.appendChild(fu);
-    void fu.offsetWidth; fu.classList.add("in");
-    stick();
-    await wait(rand(700, 1000));
+    /* Long enough to read the exchange, short enough not to stall the tour. */
+    await wait(rand(2000, 2600));
   }
 
   function resetWellness() {
