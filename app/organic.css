@@ -275,8 +275,27 @@ body { background: var(--paper); }
 .sb-item[data-view="aeven"].active svg { color: var(--paper); }
 .sb-brand-mark { display: none !important; }
 .sb-glyph { display: inline-flex !important; }
-.sb-aeven-mark { width: 22px; height: 22px; display: block; color: inherit; }
-.sb-aeven-mark svg { width: 100%; height: 100%; display: block; }
+/* ── Aeven's two-ring mark ──
+   Outlined, never filled: it is the one glyph in the rail that is not a solid
+   silhouette, and that difference is what makes it read as the brand mark
+   rather than as an eighth section icon.
+
+   The rings carry the mark's own two colors via --aev-ring-a/b, re-pitched
+   per theme and per state. On dark ground the leading ring goes cream (the
+   terracotta is 1.9:1 there — the same problem the logo had), and on the
+   filled active tile both rings go to the tile's own text color so the mark
+   stays legible against a saturated background. */
+.sb-aeven-mark { width: 22px; height: 22px; display: block; }
+.sb-aeven-mark svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.sb-item[data-view="aeven"] { --aev-ring-a: var(--acc); --aev-ring-b: var(--sage-600); }
+:root[data-theme="dark"] .sb-item[data-view="aeven"] {
+    --aev-ring-a: var(--ink-soft); --aev-ring-b: var(--sage);
+}
+/* on the filled tile the rings follow the tile's text color, both themes */
+.sb-item[data-view="aeven"].active,
+:root[data-theme="dark"] .sb-item[data-view="aeven"].active {
+    --aev-ring-a: var(--paper); --aev-ring-b: var(--paper);
+}
 .sb-count { display: none !important; }
 .sb-label { display: none !important; }
 

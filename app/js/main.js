@@ -91,12 +91,14 @@ function buildSidebar() {
   const nav = h("nav", { class: "sb-nav" });
   SECTIONS.forEach((v) => {
     const target = v.tabs ? `#/${v.id}/${v.tabs[0].id}` : `#/${v.id}`;
-    // Aeven keeps its own two-ring mark in the rail (owner's call). Its rings
-    // are stroked, so unlike the solid glyphs they need the stroke to follow
-    // the tile's text color — hence currentColor rather than baked hexes.
-    // Every other section paints its SOLID silhouette.
+    // Aeven keeps its own two-ring mark in the rail (owner's call) — outlined
+    // where every other glyph is solid, which is what makes it read as the
+    // brand rather than as one more section. The two rings keep the mark's
+    // own two colors, but as CSS vars (not baked hexes) so they can re-pitch
+    // per theme and invert on the filled active tile — see --aev-ring-* in
+    // organic.css. Every other section paints its SOLID silhouette.
     const ic = v.id === "aeven"
-      ? h("span", { class: "sb-aeven-mark", html: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5"><circle cx="16.5" cy="24" r="14.5"/><circle cx="31.5" cy="24" r="14.5"/></svg>' })
+      ? h("span", { class: "sb-aeven-mark", html: '<svg viewBox="0 0 48 48" fill="none" stroke-width="3.6"><circle cx="16.5" cy="24" r="14.5" stroke="var(--aev-ring-a)"/><circle cx="31.5" cy="24" r="14.5" stroke="var(--aev-ring-b)"/></svg>' })
       : iconSolidEl(v.navIcon, 22);
     nav.append(h("button", {
       // data-tip drives the custom bubbly tooltip (see .sb-item[data-tip] CSS);
