@@ -105,8 +105,27 @@
      the director stops. Built on the shared clock rather than setTimeout so a
      backgrounded tab does not silently run the whole script to completion. */
   var pending = [];
+  /* Every sleep in the engine goes through here, including the ones inside
+     fire-and-forget chains (toasts, aevenSay, the counters) that nothing
+     awaits. There are around twenty such chains, and a streamed sentence is
+     dozens of sequential waits on its own.
+
+     That is why the tab still died after the Clock stopped leaking tasks:
+     while the hero is scrolled out of view the Clock is paused and nothing
+     ticks, but those chains keep resolving and queuing THE NEXT wait — so
+     `pending` grew without limit behind a frame nobody was looking at. Pausing
+     the loop properly made it worse, because before that the loop at least
+     drained them.
+
+     Two guards. A hard ceiling, so a runaway can never take the tab with it;
+     and while paused a wait resolves immediately rather than enqueuing, which
+     lets a stalled chain run itself out to its natural end instead of
+     accumulating. The scenes are driven by the director's own loop, which
+     stops at the pause, so nothing visually important is being skipped. */
+  var WAIT_CEILING = 400;
   function wait(ms) {
     if (REDUCE) return Promise.resolve();
+    if (Clock.isPaused() || pending.length >= WAIT_CEILING) return Promise.resolve();
     return new Promise(function (resolve) {
       var left = ms, rec = { resolve: resolve };
       pending.push(rec);
@@ -1750,7 +1769,7 @@
      ══════════════════════════════════════════════════════════════════════════ */
 
   function Director(scenes) {
-    var running = false, visible = true, ambientAt = rand(9000, 16000), ambientT = 0;
+    var running = false, halted = false, visible = true, ambientAt = rand(9000, 16000), ambientT = 0;
 
     var io = new IntersectionObserver(function (ents) {
       visible = ents[0].isIntersecting;
@@ -1782,10 +1801,28 @@
        duration and cursor path is drawn fresh per run, and the AI question
        and the sentence typed into the note are picked from a set. Two loops
        tell the same story and are never timed alike. */
+    /* Blocks the director while the hero is offscreen or the tab is hidden.
+
+       This is load-bearing now that wait() resolves immediately when paused:
+       without it the loop below would spin scene after scene at full CPU
+       behind a frame nobody can see, which is a worse failure than the leak it
+       replaced. setTimeout rather than the Clock, because the Clock is the
+       thing that is stopped. */
+    function idle() {
+      return new Promise(function (resolve) {
+        (function check() {
+          if (halted || !Clock.isPaused()) return resolve();
+          setTimeout(check, 200);
+        })();
+      });
+    }
+
     async function loop() {
       running = true;
       while (running) {
         for (var i = 0; i < scenes.length && running; i++) {
+          await idle();
+          if (!running) break;
           try { await scenes[i](); } catch (e) { /* one bad scene must not end the session */ }
           if (!running) break;
           /* The gap between scenes varies, so the cycle has no metronome
@@ -1800,6 +1837,9 @@
 
     function stop() {
       running = false;
+      /* Releases the idle() gate too — without it a director stopped while
+         paused leaves a promise polling every 200ms for the life of the page. */
+      halted = true;
       io.disconnect();
       Clock.remove(ambientTick);
       Clock.remove(idleTick);
