@@ -1702,32 +1702,30 @@
     }
     if (!REDUCE) Clock.add(ambientTick);
 
-    /* Ordering: the six stories play in a shuffled order each cycle, with the
-       constraint that no scene repeats across the seam. Visitors who stay for
-       two passes see a different session, not a rerun. */
-    var order = scenes.slice(), lastPlayed = null;
-    function reshuffle() {
-      for (var i = order.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var t = order[i]; order[i] = order[j]; order[j] = t;
-      }
-      if (order[0] === lastPlayed && order.length > 1) {
-        var swap = order[0]; order[0] = order[1]; order[1] = swap;
-      }
-    }
+    /* Ordering is FIXED, and deliberately so: the six scenes are one student's
+       session read start to finish — open the day, plan the week, ask Aeven,
+       write the lab up, go looking for a course, check where the term stands.
+       Scene N always follows N-1, so the demo argues something rather than
+       showing six unrelated vignettes.
 
+       Non-repetition is bought inside the scenes instead of by reordering
+       them: every timing, pause, typing cadence, scroll distance, hover
+       duration and cursor path is drawn fresh per run, and the AI question
+       and the sentence typed into the note are picked from a set. Two loops
+       tell the same story and are never timed alike. */
     async function loop() {
       running = true;
       while (running) {
-        reshuffle();
-        for (var i = 0; i < order.length && running; i++) {
-          try { await order[i](); } catch (e) { /* one bad scene must not end the session */ }
+        for (var i = 0; i < scenes.length && running; i++) {
+          try { await scenes[i](); } catch (e) { /* one bad scene must not end the session */ }
           if (!running) break;
-          lastPlayed = order[i];
           /* The gap between scenes varies, so the cycle has no metronome
              under it. This is the single most effective anti-"scripted" tell. */
           await wait(rand(260, 620));
         }
+        /* A slightly longer breath at the seam than between scenes — a session
+           ending and another beginning, rather than a list wrapping around. */
+        if (running) await wait(rand(700, 1100));
       }
     }
 
@@ -1821,6 +1819,18 @@
   cardNode.querySelector("p").textContent = "You're two days past your best streak.";
   cardNode.classList.add("show");
 
+  /* One student's session, in the order it would actually happen. This
+     sequence is load-bearing, not a list — each scene leaves the state the
+     next one opens on, so reordering these breaks the story:
+
+       1 Dashboard  she opens the day and clears the first thing on it
+       2 Planner    with today underway, she rebalances the rest of the week
+       3 Aeven      a question comes out of the work she just scheduled
+       4 Workspace  she writes the lab up — the thing Aeven pointed her at
+       5 Catalog    done for now, she goes looking for help on what's next
+       6 Courses    a glance at where the term stands, and the day closes
+
+     The loop then returns to the morning. */
   var director = Director([
     sceneDashboard,
     scenePlanner,
