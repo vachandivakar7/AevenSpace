@@ -105,7 +105,10 @@ function blockEl(b) {
 // <img> mark used.
 function markEl(extraClass) {
   return h("span", { class: "aeven-mark2" + (extraClass ? ` ${extraClass}` : "") },
-    h("span", { class: "am2-rings", html: '<svg viewBox="0 0 48 48"><circle cx="16.5" cy="24" r="14.5" fill="none" stroke="#c67139" stroke-width="2.5"/><circle cx="31.5" cy="24" r="14.5" fill="none" stroke="#7a8a5e" stroke-width="2.5"/></svg>' }));
+    // Ring colors come from --aev-ring-a/b (see organic.css) rather than baked
+    // hexes: the terracotta is 1.9:1 on the dark paper and vanishes there, so
+    // the pair has to re-pitch per theme exactly as the rail's mark does.
+    h("span", { class: "am2-rings", html: '<svg viewBox="0 0 48 48" fill="none" stroke-width="2.5"><circle cx="16.5" cy="24" r="14.5" stroke="var(--aev-ring-a)"/><circle cx="31.5" cy="24" r="14.5" stroke="var(--aev-ring-b)"/></svg>' }));
 }
 
 /* Type a reply out progressively, word by word (chunked so markdown like
