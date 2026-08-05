@@ -220,6 +220,9 @@ body { background: var(--paper); }
     transition: transform 0.22s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)), box-shadow 0.2s ease;
 }
 .sb-home:hover { transform: scale(1.06); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--acc-600); }
+/* --acc-100 is a warm cream in light mode but a brown (#2b1a0f) in dark, which
+   muddies the cream mark sitting on it. The raised surface reads cleaner. */
+:root[data-theme="dark"] .sb-home { background: var(--surface-2); }
 .sb-home-mark { display: block; width: 26px; height: 26px; object-fit: contain; }
 
 /* Nav group: offset well below the logo, tiles stacked with a tight 6px gap
@@ -318,6 +321,26 @@ body { background: var(--paper); }
     font: 400 15px/1.02 var(--font-hero);
     letter-spacing: -0.02em; color: var(--ink);
     text-align: center; user-select: none;
+}
+
+/* ── The mark on dark ground ──
+   mark.svg's leading disc is terracotta #c67139, which against the dark
+   paper (#17150f) sinks into the background and leaves the logo reading as a
+   single sage blob. mark-dark.svg is the same geometry with a cream leading
+   disc. An <img src> cannot respond to data-theme, so the swap happens here:
+   `content:` replaces the <img>'s rendered artwork in place (keeping its
+   sizing and alt), and .logo-badge, already a background-image, repoints.
+
+   Deliberately app-only. The favicons, marketing pages and the admin gate all
+   sit on their own light chrome and must keep the standard mark. */
+:root[data-theme="dark"] .sb-home-mark,
+:root[data-theme="dark"] .sm-about-logo img,
+:root[data-theme="dark"] .o-airail .ar-orb img {
+    /* hide the light artwork, paint the dark one in its place */
+    content: url("/assets/brand/mark-dark.svg");
+}
+:root[data-theme="dark"] .logo-badge {
+    background-image: url("/assets/brand/mark-dark.svg");
 }
 
 /* topbar dissolves into the page (each screen owns its header) */

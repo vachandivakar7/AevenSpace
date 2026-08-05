@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="AevenSpace">
+  <title>AevenSpace</title>
+  <!-- Dark-ground variant. The light mark's terracotta disc is #c67139, which
+       on the near-black paper (#17150f) all but disappears — so the leading
+       disc becomes the cream (#f0e6d5) that the ink already uses on dark, and
+       the sage lightens one step to match. The overlap stays the deep sage:
+       it must read DARKER than both discs for the intersection to still be
+       the idea, and on this ground it is the only one of the three that can.
+       Geometry is identical to mark.svg — only the fills differ. -->
+  <defs><clipPath id="aevmarkd-clip"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs>
+  <circle cx="16.5" cy="24" r="15.5" fill="#f0e6d5"/>
+  <circle cx="31.5" cy="24" r="15.5" fill="#a3b482"/>
+  <g clip-path="url(#aevmarkd-clip)"><circle cx="31.5" cy="24" r="15.5" fill="#56633f"/></g>
+</svg>
