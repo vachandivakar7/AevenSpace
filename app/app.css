@@ -1116,11 +1116,6 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 }
 /* keep a long title clear of the corner badge */
 .catc.has-badge .catc-name { padding-right: 56px; }
-.catc-meta {
-    margin-top: 7px; display: flex; align-items: center; gap: 6px;
-    font-size: 0.76rem; font-weight: 500; color: var(--slate);
-}
-.catc-meta svg { color: var(--tint); flex-shrink: 0; }
 .catc-foot {
     margin-top: auto; padding-top: 16px;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;

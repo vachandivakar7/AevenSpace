@@ -5,8 +5,8 @@
  *  Layout follows the "Aevenspace Catalog" Organic design template: a hero
  *  with an inline search, subject filter chips + a Standard/AP segmented
  *  control, then one card grid per subject. Each card wears a tinted cover
- *  (soft subject blobs + course initials), an AP/Required tag, its Khan
- *  label, and an Add-to-schedule toggle beside a round Khan launch link.
+ *  (soft subject blobs + course initials), an AP/Required tag, and an
+ *  Add-to-schedule toggle beside a round Khan launch link.
  *  Filtering happens in place (no re-render) so typing never loses focus. */
 import { S, Courses, nextCourseColor } from "../store.js";
 import { h, icon, iconEl, toast, pageHead } from "../ui.js";
@@ -36,13 +36,6 @@ function alreadyAdded(name) {
 function initialsFor(name) {
   const w = name.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
   return (w.length === 1 ? w[0].slice(0, 2) : w.slice(0, 3).map((x) => x[0]).join("")).toUpperCase();
-}
-
-// Short Khan label — "khanacademy.org/<first-segment>", falling back to bare host.
-function khanLabelFor(url) {
-  if (!url) return "khanacademy.org";
-  const m = url.match(/khanacademy\.org\/([^/?#]+)/i);
-  return m ? `khanacademy.org/${m[1]}` : "khanacademy.org";
 }
 
 /* One course card — the template's `article.ccard`. */
@@ -79,9 +72,9 @@ function courseCard(entry, palette, onAdd) {
       h("div", { class: "catc-head" },
         h("p", { class: "catc-name" }, entry.name),
         kind ? h("span", { class: "catc-tag " + (kind === "ap" ? "t-ap" : "t-req") }, kind === "ap" ? "AP" : "Required") : null),
-      h("div", { class: "catc-meta" },
-        h("span", { class: "catc-dot", style: `background:${palette.color}` }),
-        h("span", { class: "catc-khanlabel" }, khanLabelFor(entry.khan))),
+      // The subject dot + khanacademy.org/… line that sat here is gone: the
+      // section heading already names the subject, and the arrow button in
+      // the footer is the actual way to open the Khan course.
       h("div", { class: "catc-foot" }, addBtn, khanLink)));
 
   if (!added) addBtn.addEventListener("click", (e) => { e.stopPropagation(); onAdd(entry, addBtn, palette); });
