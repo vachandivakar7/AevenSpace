@@ -166,8 +166,9 @@ function promises() {
   }
   const sk = streak();
   return h("div", null,
-    h("h3", { class: "o-h3-sm", style: "margin-bottom:6px" }, "This week's promise"),
-    h("p", { class: "o-quiet" }, "Steady beats heroic. Here's where you stand."),
+    // 6px hugged the subtitle that used to sit here; without it the heading
+    // needs the normal gap to the first promise row.
+    h("h3", { class: "o-h3-sm", style: "margin-bottom:14px" }, "This week's promise"),
     h("div", { class: "o-promise" },
       h("div", { class: "opr-head" },
         h("span", { class: "opr-label" }, `Study ${goalH} hours`),
@@ -177,7 +178,9 @@ function promises() {
       h("div", { class: "opr-head" },
         h("span", { class: "opr-label" }, "Nothing finished late"),
         h("span", { class: "opr-num sage" }, `${sk} day${sk === 1 ? "" : "s"}`)),
-      h("p", { class: "opr-note" }, sk ? "Longest run counts. Today keeps it alive." : "Finish something on time today to start a run.")));
+      // With a run going the day count says it; only the empty state needs
+      // a line telling you how to start one.
+      sk ? null : h("p", { class: "opr-note" }, "Finish something on time today to start a run.")));
 }
 
 /* the sage Aeven rail */
@@ -242,15 +245,13 @@ export default {
     el.innerHTML = "";
     if (planDay !== todayStr()) { planDay = todayStr(); kept = new Set(); dismissed = new Set(); }
     const now = new Date();
-    const open = Assignments.open().length;
-    const dueToday = Assignments.dueOn(todayStr()).filter((a) => a.status !== "done").length;
     const prios = priorities();
     const shown = new Set(prios.map((a) => a.id));
     const evToday = SchoolCal.on(todayStr()).length;
 
-    const lede = prios.length
-      ? `Start at the top and work down. Everything else can wait.`
-      : "Nothing pressing. A rare, honest zero — spend it well.";
+    // Only the empty state carries a lede now. With work on the board the
+    // numbered list speaks for itself, so the instruction line is dropped.
+    const lede = prios.length ? "" : "Nothing pressing. A rare, honest zero — spend it well.";
 
     // Aeven's rail is dismissible; when it is gone the grid collapses to one
     // column and a small button in the top strip brings it back.
@@ -265,13 +266,12 @@ export default {
         h("div", { class: "o-top" },
           h("button", { class: "o-search", onClick: () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true })) },
             iconEl("oSearch", 16, 2.75), "Search anything", h("kbd", null, "⌘K")),
-          h("span", { class: "o-context" }, `${open} open · ${dueToday} due today`),
           railOn ? null : showRail,
           h("button", { class: "o-btn s", onClick: () => openQuickAdd() }, "＋ Add work")),
 
         h("p", { class: "o-eyebrow" }, `${fmt.date(todayStr())} · ${fmt.time12(`${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`)}`),
         h("h1", { class: "o-display" }, `${daypart()}, ${firstName()}.`),
-        h("p", { class: "o-lede" }, lede),
+        lede ? h("p", { class: "o-lede" }, lede) : null,
 
         prios.length
           ? h("div", null,
@@ -283,7 +283,8 @@ export default {
           h("div", null,
             h("div", { style: "display:flex;align-items:baseline;justify-content:space-between;margin-bottom:22px" },
               h("h3", { class: "o-h3" }, "When to do it"),
-              h("span", { class: "o-subcount" }, evToday ? `${evToday} on the calendar` : "no classes imported")),
+              // the count is worth showing; its empty state was just noise
+              evToday ? h("span", { class: "o-subcount" }, `${evToday} on the calendar`) : null),
             daySpine(kept, dismissed)),
           h("div", { style: "display:flex;flex-direction:column;gap:38px" },
             h("div", null, h("h3", { class: "o-h3-sm" }, "Later this week"), comingUp(shown)),

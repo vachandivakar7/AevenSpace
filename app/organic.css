@@ -436,6 +436,11 @@ textarea.input { border-radius: var(--radius-sm); }
 .o-context { margin-left: auto; font: 600 11px/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: rgba(var(--ink-rgb), 0.45); white-space: nowrap; }
 .o-eyebrow { font: 600 11px/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--acc-700); margin: 0 0 12px; }
 .o-display { font: 400 52px/1.04 var(--font-hero); letter-spacing: -0.03em; margin: 0 0 6px; color: var(--ink); }
+/* The 6px above hugs a lede. Today drops its lede once there is work on the
+   board, so when the heading is followed straight by content it has to carry
+   the gap the lede would have provided. Scoped to Today — every other screen
+   still pairs its display heading with a lede. */
+#view[data-view="today"] .o-display:not(:has(+ .o-lede)) { margin-bottom: 34px; }
 .o-lede { font: 400 20px/1.45 var(--font-ui); color: rgba(var(--ink-rgb), 0.7); margin: 0 0 34px; max-width: 44ch; }
 
 /* ── priorities: the numbered spine rows ── */
