@@ -5,19 +5,32 @@
  *  The client POSTs the text + voice id; this function calls ElevenLabs with
  *  the secret xi-api-key header and streams the MP3 audio straight back.
  *
- *  Guards: POST only, JSON body, text length cap (TTS bills per character, so
- *  cap it hard), a voice-id format check, and a 20s upstream timeout.
+ *  Guards: an origin allow-list, a per-IP rate limit, POST only, JSON body, a
+ *  text length cap (TTS bills per character, so cap it hard), a voice-id
+ *  format check, and a 20s upstream timeout.
  */
+
+import { rateLimit, sendRateLimited, applyCors } from "./_ratelimit.js";
 
 const MAX_TEXT = 1200; // characters — a spoken reply is short; caps abuse/cost
 const DEFAULT_MODEL = "eleven_turbo_v2_5";
 
+/* The tightest limit of the two proxies, because this is the one that bills per
+   character against a small monthly quota. Twelve spoken replies a minute is
+   far more than the app asks for in real use and still leaves a stranger's
+   script unable to do meaningful damage before it is cut off. */
+const LIMIT = 12;
+const WINDOW_MS = 60_000;
+
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (!applyCors(req, res)) return res.status(403).json({ error: "Origin not allowed" });
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+
+  /* Checked before the body is parsed or the key is read: a throttled caller
+     should cost as little as possible to turn away. */
+  const limited = rateLimit(req, { limit: LIMIT, windowMs: WINDOW_MS, key: "tts" });
+  if (limited) return sendRateLimited(res, limited, "Too many voice requests — try again shortly");
 
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) return res.status(503).json({ error: "Voice is not configured" });

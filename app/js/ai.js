@@ -722,6 +722,9 @@ export async function generateUnitQuiz(courseName, unitName, count = 5) {
       });
     } catch { continue; }
     const data = await res.json().catch(() => null);
+    /* Our proxy limits per IP, so a 429 will not clear by trying another
+       model — stop instead of spending the rest of the budget on it. */
+    if (res.status === 429) break;
     if (!res.ok) continue;
     const raw = data?.choices?.[0]?.message?.content?.trim() || "";
     const jsonText = raw.replace(/^```(?:json)?\s*|\s*```$/g, "");
@@ -803,8 +806,15 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
       continue;
     }
     console.warn(`[Aeven] ${model} failed: ${res.status} ${data?.error?.message || ""}`);
-    if (res.status === 429) sawQuota = true;
-    // 429 (rate limit), 4xx/5xx → fall through to the next model
+    if (res.status === 429) {
+      sawQuota = true;
+      /* Stop here rather than walking the rest of the list. Our own proxy
+         rate-limits per IP, not per model, so retrying with a different model
+         cannot succeed — it just spends two more of the requests that are
+         already in short supply and makes the throttling last longer. */
+      break;
+    }
+    // 4xx/5xx → fall through and try the next model
   }
   if (sawQuota) { const e = new Error("quota"); e.quota = true; throw e; }
   throw new Error("all models failed");
