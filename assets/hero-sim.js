@@ -56,12 +56,12 @@
      writing many transforms beats twenty loops each waking the compositor:
      it guarantees all the motion in a frame is computed against the same
      timestamp, so nothing tears against anything else. */
-  /* Global time scale. 2 = everything runs at double speed. It is applied in
+  /* Global time scale. 1.5 = everything runs half again as fast. Applied in
      exactly two places — the Clock's frame delta below and wait() — which are
      the only two clocks in the engine, so springs, tweens, typing, streaming,
      scroll friction and the gaps between scenes all scale together and the
      choreography holds its shape. */
-  var RATE = 2;
+  var RATE = 1.5;
 
   var Clock = (function () {
     var tasks = [], raf = 0, last = 0, paused = false;
