@@ -8,7 +8,7 @@
  *  (Wellness.saveCheckin) and rebuilds the plan; a "Feeling different?"
  *  retune trims or extends the day without touching the check-in itself. */
 import { Wellness, Assignments, Courses, todayStr, addDaysStr } from "../store.js";
-import { h, icon, toast, relDue, fmt } from "../ui.js";
+import { h, toast, relDue, fmt } from "../ui.js";
 import { start, setTask } from "../timer.js";
 
 const WORDS = {
@@ -71,9 +71,6 @@ export default {
     const deferred = TASKS.slice(shape.count);
     const totalMins = scheduled.reduce((s, t) => s + Math.min(t.mins, shape.len), 0) + (stressHigh ? 10 : 0);
 
-    const today = new Date();
-    const dateLine = today.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-
     /* ── header ── */
     const startBtn = h("button", { class: "btn primary tp-start" }, "Start the first block");
     startBtn.addEventListener("click", () => {
@@ -85,7 +82,6 @@ export default {
     });
     el.append(h("div", { class: "tp-head" },
       h("div", { class: "tp-head-body" },
-        h("p", { class: "tp-eyebrow" }, `${dateLine} · Today's plan`),
         h("h1", { class: "tp-headline" },
           cap <= 2 ? "Today is deliberately small." : cap === 3 ? "Three things, in the right order." : "You've got room today."),
         h("p", { class: "tp-subhead" }, ci
@@ -131,16 +127,13 @@ export default {
         ci ? h("p", { class: "tp-cap-word" }, shape.word)
            : h("button", { class: "tp-ghost", onClick: () => (location.hash = "#/wellness") }, "Check in now →")),
       h("div", { class: "tp-dials" }, dial("Energy", "energy"), dial("Stress", "stress"), dial("Focus", "focus")),
-      h("div", { class: "tp-band-load" },
-        h("p", { class: "tp-band-kicker" }, "Workload waiting"),
-        h("p", { class: "tp-band-loadline" }, TASKS.length
-          ? `${TASKS.length} thing${TASKS.length === 1 ? "" : "s"} due within a week · ${hrs(TASKS.reduce((s, t) => s + t.mins, 0))} of work in total`
-          : "Nothing due within a week. Rare air.")),
       h("div", { class: "tp-retune-row" },
         h("span", { class: "tp-retune-q" }, "Feeling different than you said?"),
         retunes,
-        h("span", { class: "tp-retune-note" },
-          retune === 0 ? "Rebuilt from this morning's answers." : retune < 0 ? "Trimmed. The rest keeps its old dates." : "Pulled work forward from later this week."))));
+        // The default needs no note — it is just the plan as checked in. The
+        // other two do: they say what moved when you retune off it.
+        retune === 0 ? null : h("span", { class: "tp-retune-note" },
+          retune < 0 ? "Trimmed. The rest keeps its old dates." : "Pulled work forward from later this week."))));
 
     /* ── the day spine ── */
     const items = [];
@@ -221,12 +214,6 @@ export default {
       : totalMins <= 140 ? "A little under a usual day — sustainable, and it keeps the streak alive."
       : "Above a usual day. Fine today; tomorrow will run shorter to match.";
 
-    const protectLine = cap <= 2
-      ? "Sleep before 10:30. On low-energy days that single change moves tomorrow's check-in more than any extra block would."
-      : stressHigh
-        ? "The 6:20 break stays a break. Every time stress reads tense and you skip it, the next day reads worse."
-        : "The 11:00 free period. It is the only quiet hour before tonight's work, and it is already yours.";
-
     el.append(h("div", { class: "tp-grid" },
       h("div", null,
         h("div", { class: "tp-day-head" },
@@ -253,12 +240,6 @@ export default {
               h("span", { class: "tp-def-when" }, t.when),
               h("span", { class: "tp-def-dot", style: `background:${t.color}` }),
               h("span", { class: "tp-def-title" }, t.title),
-              h("span", { class: "tp-def-len" }, hrs(t.mins)))))),
-        h("div", { class: "tp-protect" },
-          h("div", { class: "tp-protect-head" },
-            h("span", { class: "tp-protect-orb", html: icon("spark", 13) }),
-            h("span", { class: "tp-protect-kicker" }, "One thing to protect")),
-          h("p", { class: "tp-protect-line" }, protectLine),
-          h("button", { class: "tp-ghost tp-hold", onClick: () => toast("Held — that slot is yours") }, "Hold that slot")))));
+              h("span", { class: "tp-def-len" }, hrs(t.mins)))))))));
   },
 };
