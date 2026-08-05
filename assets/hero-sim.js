@@ -920,6 +920,11 @@
      ships with a completed task in it and should not replay the reward for
      something the visitor did not just do. */
   mount.classList.add("hs-live");
+  /* Diagnostic hook. The Clock's task count is the single number that tells
+     you whether this engine is leaking: it should oscillate around a small
+     figure forever, never trend upward. Left in deliberately — it costs
+     nothing and it is how the runaway growth that crashed the tab was found. */
+  window.__clockSize = Clock.size;
   if (!mount.parentNode.querySelector(".hs-fade")) {
     mount.parentNode.insertBefore(el("div", "hs-fade"), mount.nextSibling);
   }
@@ -1147,7 +1152,11 @@
     planner.querySelector('[data-key="c"]').classList.remove("dim");
     ["a", "b", "c"].forEach(function (k, i) {
       var seg = planner.querySelector('[data-seg="' + k + '"]');
-      seg.__v = [0.42, 0.36, 0.22][i];
+      /* Through resetAnim so the cached spring is moved with the value. Writing
+         __v alone left the spring interpolating toward a target from a position
+         it no longer held, so it never satisfied its rest test and never left
+         the Clock. */
+      resetAnim(seg, [0.42, 0.36, 0.22][i]);
       seg.style.flexGrow = seg.__v;
     });
   }
@@ -1285,10 +1294,15 @@
 
     var segs = ["a", "b", "c"].map(function (k) { return planner.querySelector('[data-seg="' + k + '"]'); });
     [0.36, 0.31, 0.33].forEach(function (v, i) {
-      var s = Spring(segs[i].__v, {
+      /* Cached on the node. Building a fresh Spring per cycle pushed three new
+         step closures onto the Clock every time the Planner played, and
+         resetPlanner moved seg.__v behind their backs so they could not reach
+         their rest condition and retire — three permanent tasks per loop,
+         growing without limit. This is what was crashing the tab. */
+      var s = segs[i].__spring || (segs[i].__spring = Spring(segs[i].__v, {
         stiffness: 140, damping: 22, restDelta: 0.001,
         onUpdate: function (val) { segs[i].__v = val; segs[i].style.flexGrow = val; }
-      });
+      }));
       s.set(v);
     });
     planner.querySelector('[data-key="c"]').classList.add("dim");
@@ -1305,33 +1319,36 @@
   }
 
   /* ── Scene · Aeven AI ──────────────────────────────────────────────────── */
+  /* Short, plain questions a student would actually type — and the ones this
+     product is for. "How's my week?" is Aeven's whole job; a chemistry lecture
+     is a different app's demo. Short question, short answer, quick exchange. */
   var AI_QUESTIONS = [
     {
-      q: "why is the equivalence point above pH 7 here?",
-      a: "Because the conjugate base sticks around. Neutralise a weak acid with a strong base and what's left in the flask is that conjugate base — which pulls a proton off water, leaving extra hydroxide behind. The solution reads basic even though you added exactly enough titrant.",
+      q: "how's my week looking?",
+      a: "Busier Thursday than the rest. Three things land that day, and the titration write-up is the long one — I'd start it tonight while Wednesday is quiet. Everything else has room.",
       sources: [
-        { t: "Chemistry · Unit 8 notes", m: "Your class notes · 14 Oct" },
-        { t: "Khan Academy — Acid–base titrations", m: "Video · 9:12" }
+        { t: "Your calendar · 20–24 Oct", m: "6 courses · 4 deadlines" },
+        { t: "Chemistry · titration lab", m: "Due Thursday" }
       ],
-      follow: ["Why is the buffer region flat?", "How do I pick an indicator?", "Show me a worked example"]
+      follow: ["Move something off Thursday", "What's due first?", "Block time tonight"]
     },
     {
-      q: "why did salutary neglect end?",
-      a: "The Seven Years' War. Britain came out of it holding the largest empire in the world and a debt twice its annual revenue — and the colonies had been the expensive part to defend. Direct taxation wasn't a change of philosophy so much as a bill arriving.",
+      q: "what should I do first?",
+      a: "The DBQ outline. It's due tonight, you're two steps in, and it needs about forty-five minutes — your free period at eleven covers it with room to spare.",
       sources: [
-        { t: "APUSH · Unit 3 reading", m: "Course material · Ch. 4" },
-        { t: "Khan Academy — Taxation without representation", m: "Article · 6 min" }
+        { t: "APUSH · DBQ outline", m: "Due 11:59 pm · 2 of 4 steps" },
+        { t: "Today's schedule", m: "Free period · 11:00" }
       ],
-      follow: ["How did colonists respond?", "Is this a DBQ theme?", "Give me three exam-ready facts"]
+      follow: ["Add it to my day", "What comes after?", "How long will the rest take?"]
     },
     {
-      q: "u-substitution or parts here?",
-      a: "Look for a function sitting next to something close to its own derivative — if it's there, substitution collapses the whole thing in one move. Parts is for a product of two unrelated things, a polynomial beside an exponential say, where differentiating one of them makes the problem smaller.",
+      q: "am I behind on anything?",
+      a: "Nothing overdue. Spanish reading is the only thing that's slipped — it was meant for Tuesday and it's still open, but it's twenty minutes and the quiz isn't until Friday.",
       sources: [
-        { t: "Algebra 2 · Integration methods", m: "Your class notes · 18 Oct" },
-        { t: "Khan Academy — Integration by parts", m: "Video · 11:40" }
+        { t: "Spanish 3 · Ch. 12 reading", m: "Planned Tuesday · still open" },
+        { t: "Assignments · 5 open", m: "None overdue" }
       ],
-      follow: ["Try one with me", "When does neither work?", "Add this to tonight's plan"]
+      follow: ["Reschedule the reading", "Show me this week", "What's at risk?"]
     }
   ];
 
@@ -1356,11 +1373,18 @@
     var send = aevenScreen.querySelector(".hs-ai-send");
 
     /* Auto-scroll: the thread follows its own bottom on a spring, so new
-       content pulls the view down rather than snapping it. */
-    var follow = Spring(thread.scrollTop, {
+       content pulls the view down rather than snapping it.
+
+       Cached on the thread node. A fresh spring per cycle left the previous
+       one on the Clock chasing a scrollTop that resetAeven had since zeroed —
+       and because scrollTop clamps to the scrollable range, the value it read
+       back could never satisfy the rest test, so it never retired. One more
+       permanent task per visit to this scene. */
+    var follow = thread.__spring || (thread.__spring = Spring(thread.scrollTop, {
       stiffness: 110, damping: 22, restDelta: 0.4,
       onUpdate: function (v) { thread.scrollTop = v; }
-    });
+    }));
+    follow.jump(thread.scrollTop);
     var stick = function () { follow.set(thread.scrollHeight - thread.clientHeight); };
 
     await cursor.toEl(input, { ox: -60 });
