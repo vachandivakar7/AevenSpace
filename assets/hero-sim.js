@@ -56,11 +56,22 @@
      writing many transforms beats twenty loops each waking the compositor:
      it guarantees all the motion in a frame is computed against the same
      timestamp, so nothing tears against anything else. */
+  /* Global time scale. 2 = everything runs at double speed. It is applied in
+     exactly two places — the Clock's frame delta below and wait() — which are
+     the only two clocks in the engine, so springs, tweens, typing, streaming,
+     scroll friction and the gaps between scenes all scale together and the
+     choreography holds its shape. */
+  var RATE = 2;
+
   var Clock = (function () {
     var tasks = [], raf = 0, last = 0, paused = false;
     function frame(now) {
       raf = 0;
-      var dt = last ? Math.min(0.064, (now - last) / 1000) : 0.016;
+      /* Scaled here, so every spring and per-frame animator in the engine
+         speeds up with the scene timings rather than drifting against them.
+         The 0.064 clamp is applied BEFORE scaling: it exists to stop one long
+         frame destabilising a stiff spring, and that is a real-time limit. */
+      var dt = (last ? Math.min(0.064, (now - last) / 1000) : 0.016) * RATE;
       last = now;
       /* Iterate a copy: a task that finishes removes itself, and splicing the
          live array mid-walk skips its neighbour. */
@@ -127,7 +138,7 @@
     if (REDUCE) return Promise.resolve();
     if (Clock.isPaused() || pending.length >= WAIT_CEILING) return Promise.resolve();
     return new Promise(function (resolve) {
-      var left = ms, rec = { resolve: resolve };
+      var left = ms / RATE, rec = { resolve: resolve };
       pending.push(rec);
       rec.tick = function (dt) {
         left -= dt * 1000;
@@ -243,6 +254,7 @@
     book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
     grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.5"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 1 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg>',
     note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H16l4 4v13.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19.5z"/><path d="M8 12h8M8 16h5"/></svg>',
     spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2 5.6 5.6 2-5.6 2L12 18l-2-5.4-5.6-2 5.6-2z"/></svg>',
     search: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(32,30,29,.42)" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg>',
@@ -587,6 +599,20 @@
     return circle.__spring.settled();
   }
 
+  /* Vertical twin of barTo — the wellness bars grow from their base. Same
+     cached-spring rule: one spring per node, retargeted, never rebuilt. */
+  function barToY(node, to) {
+    if (REDUCE) { node.__v = to; node.style.transform = "scaleY(" + to + ")"; return Promise.resolve(); }
+    if (!node.__spring) {
+      node.__spring = Spring(node.__v || 0, {
+        stiffness: 150, damping: 24, restDelta: 0.0008,
+        onUpdate: function (v) { node.__v = v; node.style.transform = "scaleY(" + v.toFixed(4) + ")"; }
+      });
+    }
+    node.__spring.set(to);
+    return node.__spring.settled();
+  }
+
   /* Return a sprung node to a value instantly, keeping the cached spring in
      step with it. Used by the scene resets, which have to leave the frame in a
      state the next play-through can animate away from cleanly. */
@@ -644,7 +670,7 @@
   function buildRail(active) {
     var rail = el("div", "hs-rail");
     rail.appendChild(el("span", "hs-rail-logo", ICON.logo));
-    [["today", "home"], ["planner", "cal"], ["aeven", "spark"], ["notes", "note"], ["catalog", "grid"], ["courses", "book"]]
+    [["today", "home"], ["planner", "cal"], ["aeven", "spark"], ["wellness", "heart"], ["catalog", "grid"], ["courses", "book"]]
       .forEach(function (it) {
         var item = el("div", "hs-rail-item" + (it[0] === active ? " on" : ""), ICON[it[1]]);
         item.dataset.view = it[0];
@@ -788,30 +814,39 @@
      The story: open a document, type into it, select a phrase, the formatting
      bar floats up, apply a highlight, autosave confirms, the caret keeps
      blinking because the student is still there. */
-  function buildNotes() {
-    var s = el("div", "hs-screen hs-note");
+  /* ── Wellness ────────────────────────────────────────────────────────────
+     The story: the daily check-in. She picks a mood, and the day visibly
+     reshapes itself around the answer — which is the whole point of the
+     feature. It is logged nowhere and changes everything. */
+  function buildWellness() {
+    var s = el("div", "hs-screen hs-well");
+    var MOODS = [["Rough", "#b98a6e"], ["Low", "#c6a583"], ["Okay", "#b4b08c"], ["Good", "#8fb566"], ["Great", "#6fa83b"]];
     s.innerHTML =
-      '<div class="hs-note-bar">' +
-        '<div class="hs-note-crumbs"><span>Notes</span><i>/</i><span>Chemistry</span><i>/</i><b class="hs-note-file">Titration — lab write-up</b></div>' +
-        '<span class="hs-save"><i class="hs-save-spin"></i><i class="hs-save-tick">' + ICON.cloud + '</i><span class="hs-save-l">Saved</span></span>' +
+      '<p class="hs-eyebrow">Wednesday, 22 October</p>' +
+      '<h2 class="hs-greet">How are you, really?</h2>' +
+      '<p class="hs-lede">One tap. No streaks, no guilt — it just shapes today.</p>' +
+      '<div class="hs-well-moods">' +
+        MOODS.map(function (m, i) {
+          return '<div class="hs-well-mood" data-i="' + i + '">' +
+            '<span class="hs-well-dot" style="background:' + m[1] + '"></span>' +
+            '<span class="hs-well-lab">' + m[0] + '</span></div>';
+        }).join("") +
       '</div>' +
-      '<div class="hs-note-sheet">' +
-        '<div class="hs-note-open">' +
-          '<div class="hs-sk hs-sk-t"></div><div class="hs-sk hs-sk-a"></div>' +
-          '<div class="hs-sk hs-sk-b"></div><div class="hs-sk hs-sk-c"></div>' +
+      '<div class="hs-well-resp">' +
+        '<span class="hs-well-kicker">Aeven adjusted your day</span>' +
+        '<p class="hs-well-line">Lighter load today — I moved the Gatsby essay to Friday and kept your evening free.</p>' +
+        '<div class="hs-well-moved">' +
+          '<span class="hs-well-chip out"><i style="background:' + CO.eng + '"></i>Gatsby essay<em>→ Friday</em></span>' +
+          '<span class="hs-well-chip keep"><i style="background:' + CO.apush + '"></i>DBQ outline<em>stays today</em></span>' +
         '</div>' +
-        '<div class="hs-note-doc">' +
-          '<h3 class="hs-note-h">Titration — lab write-up</h3>' +
-          '<p class="hs-note-meta">Chemistry · draft · last opened Monday</p>' +
-          '<p class="hs-note-p">We titrated 25.0 mL of the unknown acid against 0.100 M NaOH, ' +
-            'recording the volume at the point the indicator turned.</p>' +
-          '<p class="hs-note-p hs-note-live"><span class="hs-note-typed"></span><span class="hs-caret hs-caret--doc"></span></p>' +
+      '</div>' +
+      '<div class="hs-well-bal">' +
+        '<div class="hs-well-bal-h"><span>This week\'s balance</span><span class="hs-well-bal-v" data-bal>Steady</span></div>' +
+        '<div class="hs-well-bars">' +
+          ["M", "T", "W", "T", "F"].map(function (d, i) {
+            return '<span class="hs-well-bar" data-bar="' + i + '"><i></i><b>' + d + '</b></span>';
+          }).join("") +
         '</div>' +
-        '<div class="hs-fmt"><span class="hs-fmt-b" data-fmt="b">' + ICON.bold + '</span>' +
-          '<span class="hs-fmt-b" data-fmt="i">' + ICON.italic + '</span>' +
-          '<span class="hs-fmt-b" data-fmt="h">' + ICON.hilite + '</span>' +
-          '<span class="hs-fmt-sep"></span>' +
-          '<span class="hs-fmt-b" data-fmt="l">' + ICON.link + '</span></div>' +
       '</div>';
     return s;
   }
@@ -911,8 +946,8 @@
   var stage = el("div", "hs-stage");
 
   var today = buildToday(), planner = buildPlanner(), aevenScreen = buildAeven(),
-      notes = buildNotes(), catalog = buildCatalog(), courses = buildCourses();
-  var screens = { today: today, planner: planner, aeven: aevenScreen, notes: notes, catalog: catalog, courses: courses };
+      wellness = buildWellness(), catalog = buildCatalog(), courses = buildCourses();
+  var screens = { today: today, planner: planner, aeven: aevenScreen, wellness: wellness, catalog: catalog, courses: courses };
   Object.keys(screens).forEach(function (k) { stage.appendChild(screens[k]); });
 
   /* Toast stack — notifications arrive, sit, and retire themselves. */
@@ -1380,10 +1415,14 @@
     aevenScreen.querySelector(".hs-ai-send").classList.remove("armed", "hover");
   }
 
+  /* Short by design. The full ask-and-stream exchange was the longest scene in
+     the walkthrough by some way, and the hero's job is to show that Aeven is
+     there — not to make a visitor read a whole conversation before the demo
+     moves on. One question, one answer, out. */
   async function sceneAI() {
     resetAeven();
     await goTo("aeven");
-    await wait(rand(280, 460));
+    await wait(rand(200, 320));
 
     var story = pick(AI_QUESTIONS);
     var thread = aevenScreen.querySelector(".hs-ai-thread");
@@ -1391,14 +1430,6 @@
     var textNode = aevenScreen.querySelector(".hs-ai-text");
     var send = aevenScreen.querySelector(".hs-ai-send");
 
-    /* Auto-scroll: the thread follows its own bottom on a spring, so new
-       content pulls the view down rather than snapping it.
-
-       Cached on the thread node. A fresh spring per cycle left the previous
-       one on the Clock chasing a scrollTop that resetAeven had since zeroed —
-       and because scrollTop clamps to the scrollable range, the value it read
-       back could never satisfy the rest test, so it never retired. One more
-       permanent task per visit to this scene. */
     var follow = thread.__spring || (thread.__spring = Spring(thread.scrollTop, {
       stiffness: 110, damping: 22, restDelta: 0.4,
       onUpdate: function (v) { thread.scrollTop = v; }
@@ -1409,25 +1440,19 @@
     await cursor.toEl(input, { ox: -60 });
     await cursor.click();
     input.classList.add("focus");
-    await wait(rand(240, 420));
+    await wait(rand(120, 200));
 
-    /* Quick, confident typing — someone who already knows what they want to
-       ask. The realistic 52-78ms/char cadence took five seconds on a question
-       this length, which is longer than the answer and reads as the demo
-       stalling rather than a person thinking. Typos are rarer here too: at
-       this speed a repair costs proportionally more of the scene. */
-    var typist = Typist({ baseDelay: rand(30, 42), typoRate: 0.02 });
+    var typist = Typist({ baseDelay: rand(22, 30), typoRate: 0.015 });
     await typist.write(story.q, function (v) {
       textNode.textContent = v;
       send.classList.toggle("armed", v.length > 2);
     });
 
-    await wait(rand(170, 300));                 // read it back before sending
-    await hover(send, rand(90, 150), { exact: true });
+    await wait(rand(110, 190));
+    await hover(send, rand(70, 120), { exact: true });
     await cursor.click();
     unhover(send);
 
-    /* The question becomes a bubble; the composer empties. */
     var mine = el("div", "hs-bubble hs-bubble--me", "<p></p>");
     mine.querySelector("p").textContent = story.q;
     thread.appendChild(mine);
@@ -1437,40 +1462,26 @@
     send.classList.remove("armed");
     stick();
 
-    /* Latency, not a loading screen. The dots need to be seen — they are what
-       says a real model is working — but a second and a half of them after a
-       send is the point most viewers decide nothing is happening. */
-    await wait(rand(160, 280));
+    await wait(rand(120, 200));
     var dots = el("div", "hs-dots", "<i></i><i></i><i></i>");
     thread.appendChild(dots);
     void dots.offsetWidth; dots.classList.add("in");
     stick();
-    await wait(rand(380, 620));
+    await wait(rand(280, 440));
     dots.remove();
 
     var reply = el("div", "hs-bubble hs-bubble--ai", "<p></p>");
     thread.appendChild(reply);
     void reply.offsetWidth; reply.classList.add("in");
-    var body = reply.querySelector("p");
 
-    /* Keep the view pinned to the bottom for as long as tokens are arriving. */
     var pin = function () { stick(); };
     Clock.add(pin);
-    await streamInto(body, story.a);
+    await streamInto(reply.querySelector("p"), story.a);
     Clock.remove(pin);
 
-    /* Sources resolve after the answer, the way a real citation pass does. */
-    await wait(rand(200, 380));
-    var src = el("div", "hs-src");
-    src.innerHTML = '<span class="hs-src-k">Sources</span>' +
-      story.sources.map(function (s, i) {
-        return '<span class="hs-src-row" style="--i:' + i + '"><b>' + s.t + '</b><em>' + s.m + '</em></span>';
-      }).join("");
-    thread.appendChild(src);
-    void src.offsetWidth; src.classList.add("in");
-    stick();
-
-    await wait(rand(420, 700));
+    /* Follow-up chips land as the answer finishes — they say the conversation
+       could go on, without spending the time actually going on. */
+    await wait(rand(150, 260));
     var fu = el("div", "hs-fu");
     fu.innerHTML = story.follow.map(function (f, i) {
       return '<span class="hs-fu-chip" style="--i:' + i + '">' + f + "</span>";
@@ -1478,130 +1489,57 @@
     thread.appendChild(fu);
     void fu.offsetWidth; fu.classList.add("in");
     stick();
-
-    /* Consider a follow-up without committing — the student is still reading. */
-    await wait(rand(500, 800));
-    var chips = fu.querySelectorAll(".hs-fu-chip");
-    var chip = chips[randInt(0, chips.length - 1)];
-    await hover(chip, rand(420, 760));
-    unhover(chip);
-    await wait(rand(600, 1000));
+    await wait(rand(700, 1000));
   }
 
-  /* ── Scene · Workspace ─────────────────────────────────────────────────── */
-  var NOTE_SENTENCES = [
-    "The colour change was sharp, which suggests the indicator was well matched to the equivalence point.",
-    "Averaging the three concordant titres gives a mean of 24.85 mL, well inside the 0.1 mL tolerance.",
-    "The endpoint arrived a full millilitre later than the rough titration predicted, which is worth explaining."
-  ];
-
-  function resetNotes() {
-    notes.querySelector(".hs-note-typed").textContent = "";
-    notes.querySelector(".hs-note-open").classList.remove("gone");
-    notes.querySelector(".hs-note-doc").classList.remove("in");
-    notes.querySelector(".hs-fmt").classList.remove("show");
-    notes.querySelectorAll(".hs-fmt-b").forEach(function (b) { b.classList.remove("on", "hover"); });
-    notes.querySelector(".hs-save").className = "hs-save";
-    notes.querySelector(".hs-save-l").textContent = "Saved";
-    var live = notes.querySelector(".hs-note-live");
-    live.classList.remove("sel", "hl");
+  function resetWellness() {
+    wellness.querySelectorAll(".hs-well-mood").forEach(function (m) { m.classList.remove("on", "hover"); });
+    wellness.querySelector(".hs-well-resp").classList.remove("show");
+    wellness.querySelectorAll(".hs-well-chip").forEach(function (c) { c.classList.remove("in"); });
+    wellness.querySelector(".hs-well-bal").classList.remove("show");
+    wellness.querySelectorAll(".hs-well-bar i").forEach(function (i) { resetAnim(i, 0); i.style.transform = "scaleY(0)"; });
+    countReset(wellness.querySelector("[data-bal]"), 0, "Steady");
   }
 
-  async function sceneWorkspace() {
-    resetNotes();
-    await goTo("notes");
-    await wait(rand(200, 340));
+  async function sceneWellness() {
+    resetWellness();
+    await goTo("wellness");
+    await wait(rand(260, 420));
 
-    /* Opening a document is a real load: skeleton first, then content, and
-       the skeleton leaves rather than being switched off. */
-    var open = notes.querySelector(".hs-note-open");
-    var doc = notes.querySelector(".hs-note-doc");
-    await wait(rand(380, 620));
-    open.classList.add("gone");
-    doc.classList.add("in");
-    await wait(rand(420, 600));
-
-    /* Click into the paragraph, then write. */
-    var live = notes.querySelector(".hs-note-live");
-    var typed = notes.querySelector(".hs-note-typed");
-    /* Click at the end of the line, where the caret already is — aiming at an
-       offset from the centre pushed the pointer off the sheet entirely on a
-       short paragraph, and it landed on the rail. */
-    await cursorToPoint(live, 0.94, 0.5);
+    var moods = wellness.querySelectorAll(".hs-well-mood");
+    /* Considers two before settling — the answer is a real decision, not a
+       button press, and the hesitation is the honest part of this feature. */
+    await hover(moods[4], rand(200, 320));
+    unhover(moods[4]);
+    await hover(moods[3], rand(180, 280));
+    unhover(moods[3]);
+    await hover(moods[2], rand(240, 380));
     await cursor.click();
-    await wait(rand(220, 400));
+    unhover(moods[2]);
+    moods[2].classList.add("on");
 
-    var sentence = pick(NOTE_SENTENCES);
-    var typist = Typist({ typoRate: 0.04 });
-    var save = notes.querySelector(".hs-save");
-    var saveL = notes.querySelector(".hs-save-l");
-    var dirtyTimer = null;
+    await wait(rand(260, 380));
+    wellness.querySelector(".hs-well-resp").classList.add("show");
+    aevenSay("Okay is enough. I've trimmed today to what actually matters.");
 
-    await typist.write(sentence, function (v) {
-      typed.textContent = v;
-      /* Autosave behaves like autosave: the indicator flips to unsaved on the
-         first keystroke and only settles once typing actually stops. */
-      if (save.className !== "hs-save dirty") { save.className = "hs-save dirty"; saveL.textContent = "Unsaved"; }
-      if (dirtyTimer) { Clock.remove(dirtyTimer); }
-      var left = 900;
-      dirtyTimer = function (dt) {
-        left -= dt * 1000;
-        if (left > 0) return;
-        save.className = "hs-save saving"; saveL.textContent = "Saving…";
-        wait(rand(420, 700)).then(function () {
-          save.className = "hs-save saved"; saveL.textContent = "Saved";
-          return wait(1400);
-        }).then(function () {
-          if (save.className === "hs-save saved") save.className = "hs-save";
-        });
-        return false;
-      };
-      Clock.add(dirtyTimer);
+    /* The day visibly rearranges itself in response to the answer. */
+    await wait(rand(240, 360));
+    var chips = wellness.querySelectorAll(".hs-well-chip");
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.add("in");
+      await wait(rand(110, 190));
+    }
+
+    await wait(rand(200, 320));
+    wellness.querySelector(".hs-well-bal").classList.add("show");
+    var bars = wellness.querySelectorAll(".hs-well-bar i");
+    var LOAD = [0.72, 0.58, 0.44, 0.35, 0.5];
+    bars.forEach(function (b, i) {
+      wait(70 * i).then(function () { barToY(b, LOAD[i]); });
     });
-
-    await wait(rand(500, 800));
-
-    /* Select a phrase by dragging across it, which is what brings the
-       floating toolbar up. */
-    var r = live.getBoundingClientRect();
-    await cursorToPoint(live, 0.02, 0.5);
-    await cursor.down();
-    live.classList.add("sel");
-    await cursorToPoint(live, rand(0.62, 0.9), 0.5);
-    await cursor.up();
-
-    var fmt = notes.querySelector(".hs-fmt");
-    /* Park the toolbar above the selection, the way every editor does.
-       Measured against the toolbar's own offset parent, NOT the mount: it is
-       absolutely positioned inside the sheet, and mount-relative coordinates
-       put it off by the rail width plus the screen's padding — far enough
-       right that it never appeared on screen at all. */
-    var pRect = (fmt.offsetParent || notes).getBoundingClientRect();
-    fmt.style.left = Math.max(6, r.left - pRect.left + r.width * 0.18) + "px";
-    fmt.style.top = Math.max(6, r.top - pRect.top - 52) + "px";
-    fmt.classList.add("show");
-    await wait(rand(340, 560));
-
-    var hl = fmt.querySelector('[data-fmt="h"]');
-    await hover(hl, rand(180, 300), { exact: true });
-    await cursor.click();
-    hl.classList.add("on");
-    unhover(hl);
-    live.classList.add("hl");
-    live.classList.remove("sel");
-    await wait(rand(320, 480));
-    fmt.classList.remove("show");
-
-    /* The edit is a change, so autosave runs again — and this time we watch
-       it complete. */
-    save.className = "hs-save saving"; saveL.textContent = "Saving…";
-    await wait(rand(500, 800));
-    save.className = "hs-save saved"; saveL.textContent = "Saved";
-    toast("All changes saved", { tone: "good", hold: rand(1600, 2200) });
-
-    aevenSay("Saved to Chemistry. I'll pull this into Friday's revision.");
-    /* The caret goes on blinking: the student has not left. */
-    await wait(rand(1100, 1700));
+    await wait(rand(500, 700));
+    await aevenCard("Three lighter days in a row — that's the balance holding.");
+    await wait(rand(600, 900));
   }
 
   /* ── Scene · Catalog ───────────────────────────────────────────────────── */
@@ -1846,7 +1784,7 @@
       Clock.setPaused(true);
       flushPending();
       toasts.textContent = "";
-      resetToday(); resetPlanner(); resetAeven(); resetNotes(); resetCatalog(); resetCourses();
+      resetToday(); resetPlanner(); resetAeven(); resetWellness(); resetCatalog(); resetCourses();
       aevenReset();
       /* Park on Today — the same screen the static tier serves. */
       Object.keys(screens).forEach(function (k) { screens[k].classList.remove("on", "out"); });
@@ -1957,7 +1895,7 @@
     sceneDashboard,
     scenePlanner,
     sceneAI,
-    sceneWorkspace,
+    sceneWellness,
     sceneCatalog,
     sceneCourses
   ]);

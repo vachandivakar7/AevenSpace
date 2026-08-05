@@ -53,7 +53,7 @@
 .hs-rail-item {
   width: 40px; height: 36px; border-radius: 12px; display: grid; place-items: center;
   color: rgba(32,30,29,.65); cursor: default; position: relative;
-  transition: color .3s var(--sp), transform .4s var(--sp);
+  transition: color 0.15s var(--sp), transform 0.2s var(--sp);
 }
 .hs-rail-item svg { width: 20px; height: 20px; stroke-width: 2.6; position: relative; }
 /* The active pill is a scaled pseudo-element rather than a background colour
@@ -63,7 +63,7 @@
   content: ""; position: absolute; inset: 0; border-radius: 12px;
   background: var(--color-accent);
   opacity: 0; transform: scale(.6);
-  transition: opacity .32s var(--sp), transform .42s var(--sp-back);
+  transition: opacity 0.16s var(--sp), transform 0.21s var(--sp-back);
 }
 .hs-rail-item.on { color: var(--color-bg); }
 .hs-rail-item.on::before { opacity: 1; transform: none; }
@@ -73,7 +73,7 @@
 .hs-screen {
   position: absolute; inset: 0; padding: 30px 40px; display: flex; flex-direction: column;
   opacity: 0; transform: translate3d(0, 14px, 0) scale(.985);
-  transition: opacity .34s ease, transform .52s var(--sp), filter .34s ease;
+  transition: opacity 0.17s ease, transform 0.26s var(--sp), filter 0.17s ease;
   pointer-events: none; filter: blur(3px);
   will-change: transform, opacity;
 }
@@ -88,7 +88,7 @@
 .hs-aeven {
   width: 280px; flex: none; background: var(--color-surface); padding: 22px;
   display: flex; flex-direction: column; overflow: hidden;
-  transition: width .48s var(--sp), padding .48s var(--sp), opacity .3s ease;
+  transition: width 0.24s var(--sp), padding 0.24s var(--sp), opacity 0.15s ease;
 }
 /* Retired while the AI screen is open — see show() in hero-sim.js. */
 .hs-frame.hs-no-side .hs-aeven { width: 0; padding-left: 0; padding-right: 0; opacity: 0; }
@@ -119,7 +119,7 @@
   background: var(--color-bg); border-radius: 20px; padding: 15px 17px; margin-top: 4px;
   opacity: 0; transform: translate3d(0,10px,0) scale(.97);
   box-shadow: 0 0 0 rgba(46,43,37,0);
-  transition: opacity .42s ease, transform .55s var(--sp), box-shadow .5s ease;
+  transition: opacity 0.21s ease, transform 0.275s var(--sp), box-shadow 0.25s ease;
 }
 .hs-aeven-card.show { opacity: 1; transform: none; box-shadow: 0 6px 20px -12px rgba(46,43,37,.4); }
 .hs-aeven-kicker { font: 600 10px/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--color-accent-2-700); }
@@ -163,7 +163,7 @@
 .hs-prio {
   display: flex; align-items: center; gap: 16px; padding: 16px 8px;
   border-bottom: 1px solid rgba(32,30,29,.1); position: relative;
-  transition: background .4s ease, opacity .5s ease, transform .55s var(--sp);
+  transition: background 0.2s ease, opacity 0.25s ease, transform 0.275s var(--sp);
 }
 /* Hover is a lift plus a hairline of light down the leading edge — the row
    responds to being pointed at rather than just changing colour. */
@@ -171,7 +171,7 @@
   content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px;
   border-radius: 999px; background: var(--color-accent);
   opacity: 0; transform: scaleY(.3); transform-origin: center;
-  transition: opacity .3s var(--sp), transform .42s var(--sp);
+  transition: opacity 0.15s var(--sp), transform 0.21s var(--sp);
 }
 .hs-prio.hover { background: rgba(32,30,29,.028); }
 .hs-prio.hover::before { opacity: .8; transform: none; }
@@ -181,14 +181,14 @@
 .hs-check {
   width: 22px; height: 22px; border-radius: 999px; border: 2px solid rgba(32,30,29,.3);
   flex: none; display: grid; place-items: center; position: relative;
-  transition: background .28s var(--sp), border-color .28s var(--sp), transform .4s var(--sp-back);
+  transition: background 0.14s var(--sp), border-color 0.14s var(--sp), transform 0.2s var(--sp-back);
 }
 .hs-prio.hover .hs-check { transform: scale(1.08); }
 .hs-prio.now .hs-check { border-color: var(--color-accent); }
 .hs-check.checked { background: var(--color-accent); border-color: var(--color-accent); transform: scale(1); }
 /* The tick draws itself in with a back-eased scale — a completion should feel
    like a small reward, not a colour swap. */
-.hs-check svg { opacity: 0; transform: scale(.3) rotate(-12deg); transition: opacity .24s, transform .42s var(--sp-back); }
+.hs-check svg { opacity: 0; transform: scale(.3) rotate(-12deg); transition: opacity 0.12s, transform 0.21s var(--sp-back); }
 .hs-check.checked svg { opacity: 1; transform: none; }
 /* A ring pulses out of the checkbox on completion. Scoped to a live frame:
    the server-rendered poster ships with the first row already ticked, and an
@@ -196,7 +196,7 @@
 .hs-live .hs-check.checked::after {
   content: ""; position: absolute; inset: -4px; border-radius: 999px;
   border: 2px solid var(--color-accent);
-  animation: hsCheckRing .62s var(--sp) forwards;
+  animation: hsCheckRing 0.31s var(--sp) forwards;
 }
 .hs-prio-n { font: 400 14px/1 var(--font-heading); color: rgba(32,30,29,.65); width: 16px; flex: none; }
 .hs-prio-body { flex: 1; min-width: 0; }
@@ -220,10 +220,10 @@
 .hs-stat-n em { font: 400 14px/1 var(--font-heading); color: rgba(32,30,29,.5); font-style: normal; }
 .hs-stat-l { font: 600 10px/1 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: rgba(32,30,29,.55); }
 .hs-flame { display: inline-flex; color: var(--color-accent); transform-origin: 50% 80%; }
-.hs-flame.pop { animation: hsFlame .72s var(--sp-back); }
+.hs-flame.pop { animation: hsFlame 0.36s var(--sp-back); }
 /* The strip warms very slightly when the day's first task lands — the kind of
    response you feel rather than notice. */
-.hs-stats.lit .hs-stat-n { color: var(--color-accent-800); transition: color .7s ease; }
+.hs-stats.lit .hs-stat-n { color: var(--color-accent-800); transition: color 0.35s ease; }
 
 /* Ring + week, stacked at the top right of the screen. The week used to live
    in the stats strip along the bottom, where the toast stack landed on it. */
@@ -233,7 +233,7 @@
   width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
   font: 600 10px/1 var(--font-body); color: rgba(32,30,29,.5);
   background: var(--color-neutral-100); position: relative;
-  transition: color .35s ease, background .35s ease;
+  transition: color 0.175s ease, background 0.175s ease;
 }
 .hs-mini-past { background: var(--color-accent-2-100); color: var(--color-accent-2-900); }
 .hs-mini-today { box-shadow: inset 0 0 0 1.5px var(--color-accent); color: var(--color-accent-800); }
@@ -241,7 +241,7 @@
 .hs-live .hs-mini-day.hs-mini-hit::after {
   content: ""; position: absolute; inset: 0; border-radius: 999px;
   border: 2px solid var(--color-accent);
-  animation: hsCheckRing .7s var(--sp) forwards;
+  animation: hsCheckRing 0.35s var(--sp) forwards;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -255,7 +255,7 @@
 /* Driven by a spring writing scaleX — no transition, and the origin is left so
    it grows from the start of the track. */
 .hs-plan-load-bar i { display: block; height: 100%; border-radius: 999px; background: var(--color-accent); transform-origin: left center; transform: scaleX(.86); }
-.hs-plan-load-v { font: 600 11px/1 var(--font-body); transition: color .5s ease; }
+.hs-plan-load-v { font: 600 11px/1 var(--font-body); transition: color 0.25s ease; }
 .hs-plan-load-v.heavy { color: var(--color-accent-700); }
 .hs-plan-load-v.ok { color: var(--color-accent-2-700); }
 
@@ -276,7 +276,7 @@
      in it, short enough that four empty ones are not the whole screen. */
   min-height: 168px; border-radius: 16px; padding: 7px; display: flex; flex-direction: column; gap: 7px;
   background: rgba(32,30,29,.022); position: relative;
-  transition: background .3s ease, box-shadow .35s var(--sp);
+  transition: background 0.15s ease, box-shadow 0.175s var(--sp);
 }
 /* Armed = a drag is in progress and this column is a legal target. */
 .hs-plan-drop.armed { background: rgba(32,30,29,.045); }
@@ -288,7 +288,7 @@
   border-left: 3px solid var(--c); border-radius: 10px; padding: 8px 9px;
   display: flex; flex-direction: column; gap: 3px; min-width: 0;
   box-shadow: 0 1px 2px rgba(46,43,37,.05);
-  transition: transform .45s var(--sp), box-shadow .3s ease, opacity .3s ease;
+  transition: transform 0.225s var(--sp), box-shadow 0.15s ease, opacity 0.15s ease;
   will-change: auto;
 }
 .hs-plan-block .bt { font: 600 11.5px/1.25 var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -296,21 +296,21 @@
 .hs-plan-block.hover { transform: translate3d(0,-2px,0); box-shadow: 0 6px 14px -8px rgba(46,43,37,.45); }
 /* Lifted / settling: the transform is written every frame by the follow loop,
    so a CSS transition on `transform` MUST NOT apply here. The base rule above
-   carries `transition: transform .45s`, and leaving that live during the drag
+   carries `transition: transform 0.225s`, and leaving that live during the drag
    makes the browser ease toward a target that moves sixty times a second —
    the block visibly trails the cursor and never catches up. `transition` is
    redeclared (not extended) so the transform component is dropped outright. */
 .hs-plan-block.lift {
-  transition: box-shadow .22s ease;
+  transition: box-shadow 0.11s ease;
   box-shadow: 0 22px 38px -16px rgba(46,43,37,.5), 0 3px 8px rgba(46,43,37,.12);
   will-change: transform;
   pointer-events: none;
 }
-.hs-plan-block.settling { transition: box-shadow .4s ease; will-change: transform; }
+.hs-plan-block.settling { transition: box-shadow 0.2s ease; will-change: transform; }
 /* No transform animation here either: land() is still writing the property
    frame by frame as this class goes on, and hsLand animated the same channel.
    The landing squash is carried by the spring's own scale instead. */
-.hs-plan-block.landed { animation: hsLandShadow .55s var(--sp); }
+.hs-plan-block.landed { animation: hsLandShadow 0.275s var(--sp); }
 /* Blocks already in the destination column make room for the incoming one. */
 .hs-plan-block.shift { transform: translate3d(0,6px,0); }
 
@@ -325,7 +325,7 @@
 .hs-plan-tl-keys span {
   display: flex; align-items: center; gap: 6px;
   font: 400 11px/1.3 var(--font-body); color: rgba(32,30,29,.62);
-  transition: opacity .5s ease;
+  transition: opacity 0.25s ease;
 }
 .hs-plan-tl-keys span i { width: 7px; height: 7px; border-radius: 999px; flex: none; }
 .hs-plan-tl-keys span.dim { opacity: .45; }
@@ -347,7 +347,7 @@
 .hs-bubble {
   max-width: 84%; border-radius: 18px; padding: 12px 15px;
   opacity: 0; transform: translate3d(0,12px,0) scale(.97);
-  transition: opacity .34s ease, transform .5s var(--sp);
+  transition: opacity 0.17s ease, transform 0.25s var(--sp);
   will-change: transform, opacity;
 }
 .hs-bubble.in, .hs-bubble:first-child { opacity: 1; transform: none; }
@@ -363,20 +363,20 @@
   display: flex; gap: 5px; padding: 13px 16px; background: var(--color-surface);
   border-radius: 18px; border-bottom-left-radius: 7px;
   opacity: 0; transform: translate3d(0,8px,0);
-  transition: opacity .28s ease, transform .4s var(--sp);
+  transition: opacity 0.14s ease, transform 0.2s var(--sp);
 }
 .hs-dots.in { opacity: 1; transform: none; }
 .hs-dots i {
   width: 6px; height: 6px; border-radius: 999px; background: var(--color-accent-2-600);
   animation: hsDot 1.25s ease-in-out infinite;
 }
-.hs-dots i:nth-child(2) { animation-delay: .16s; }
-.hs-dots i:nth-child(3) { animation-delay: .32s; }
+.hs-dots i:nth-child(2) { animation-delay: 0.08s; }
+.hs-dots i:nth-child(3) { animation-delay: 0.16s; }
 
 /* sources */
 .hs-src {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  opacity: 0; transition: opacity .3s ease;
+  opacity: 0; transition: opacity 0.15s ease;
 }
 .hs-src.in { opacity: 1; }
 .hs-src-k { font: 600 9.5px/1 var(--font-body); letter-spacing: .13em; text-transform: uppercase; color: rgba(32,30,29,.45); }
@@ -388,21 +388,21 @@
 }
 /* Each source resolves on its own beat — a citation pass finishing, not a
    block appearing. */
-.hs-src.in .hs-src-row { animation: hsRise .5s var(--sp) forwards; animation-delay: calc(var(--i) * 110ms); }
+.hs-src.in .hs-src-row { animation: hsRise 0.25s var(--sp) forwards; animation-delay: calc(var(--i) * 55ms); }
 .hs-src-row b { font: 600 11.5px/1.2 var(--font-body); }
 .hs-src-row em { font: 400 10px/1 var(--font-body); font-style: normal; color: rgba(32,30,29,.55); }
 
 /* suggested follow-ups */
-.hs-fu { display: flex; flex-wrap: wrap; gap: 8px; opacity: 0; transition: opacity .3s ease; }
+.hs-fu { display: flex; flex-wrap: wrap; gap: 8px; opacity: 0; transition: opacity 0.15s ease; }
 .hs-fu.in { opacity: 1; }
 .hs-fu-chip {
   font: 400 12px/1 var(--font-body); border-radius: 999px; padding: 9px 14px;
   background: var(--color-bg); border: 1px solid rgba(32,30,29,.14);
   color: var(--color-accent-700);
   opacity: 0; transform: translate3d(0,10px,0) scale(.94);
-  transition: box-shadow .3s ease, border-color .3s ease, background .3s ease;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
-.hs-fu.in .hs-fu-chip { animation: hsRise .48s var(--sp-back) forwards; animation-delay: calc(var(--i) * 80ms); }
+.hs-fu.in .hs-fu-chip { animation: hsRise 0.24s var(--sp-back) forwards; animation-delay: calc(var(--i) * 40ms); }
 .hs-fu-chip.hover {
   border-color: rgba(198,113,57,.45); background: var(--color-accent-100);
   box-shadow: 0 6px 16px -10px rgba(46,43,37,.5);
@@ -415,7 +415,7 @@
   border: 1px solid rgba(32,30,29,.12); border-radius: 999px;
   padding: 13px 20px; font: 400 14px/1.3 var(--font-body);
   min-height: 46px; display: flex; align-items: center;
-  transition: border-color .28s var(--sp), box-shadow .28s var(--sp), background .28s ease;
+  transition: border-color 0.14s var(--sp), box-shadow 0.14s var(--sp), background 0.14s ease;
 }
 .hs-ai-input.focus {
   border-color: var(--color-accent); background: var(--color-bg);
@@ -425,14 +425,14 @@
 .hs-caret {
   display: inline-block; width: 1.8px; height: 1.1em; background: var(--color-accent);
   margin-left: 1px; vertical-align: -2px; opacity: 0;
-  transition: opacity .2s ease;
+  transition: opacity 0.1s ease;
 }
 .hs-ai-input.focus .hs-caret { opacity: 1; animation: hsBlink 1.05s step-end infinite; }
 .hs-ai-send {
   width: 42px; height: 42px; flex: none; border-radius: 999px;
   display: grid; place-items: center;
   background: var(--color-neutral-200); color: rgba(32,30,29,.4);
-  transition: background .3s var(--sp), color .3s var(--sp), transform .42s var(--sp-back), box-shadow .3s ease;
+  transition: background 0.15s var(--sp), color 0.15s var(--sp), transform 0.21s var(--sp-back), box-shadow 0.15s ease;
 }
 /* Armed once there is something to send — the button earning its colour is a
    small honesty the eye reads instantly. */
@@ -452,13 +452,13 @@
 .hs-save {
   margin-left: auto; display: flex; align-items: center; gap: 7px; flex: none;
   font: 600 10.5px/1 var(--font-body); color: rgba(32,30,29,.42);
-  transition: color .35s ease;
+  transition: color 0.175s ease;
 }
-.hs-save-l { transition: opacity .25s ease; }
+.hs-save-l { transition: opacity 0.125s ease; }
 .hs-save-spin, .hs-save-tick {
   width: 13px; height: 13px; display: grid; place-items: center; flex: none;
   opacity: 0; transform: scale(.5);
-  transition: opacity .25s ease, transform .38s var(--sp-back);
+  transition: opacity 0.125s ease, transform 0.19s var(--sp-back);
 }
 .hs-save-spin {
   position: absolute; border-radius: 999px;
@@ -473,7 +473,7 @@
   background: var(--color-accent); opacity: .6;
   animation: hsPulseDot 1.6s ease-in-out infinite;
 }
-.hs-save.saving .hs-save-spin { opacity: 1; transform: none; animation: hsSpin .7s linear infinite; }
+.hs-save.saving .hs-save-spin { opacity: 1; transform: none; animation: hsSpin 0.7s linear infinite; }
 .hs-save.saved .hs-save-tick { opacity: 1; transform: none; }
 .hs-save.saved { color: var(--color-accent-2-700); }
 
@@ -486,7 +486,7 @@
    lifting away instead of switching off */
 .hs-note-open {
   position: absolute; inset: 22px 0 0; display: flex; flex-direction: column; gap: 14px;
-  transition: opacity .34s ease, transform .5s var(--sp);
+  transition: opacity 0.17s ease, transform 0.25s var(--sp);
 }
 .hs-note-open.gone { opacity: 0; transform: translate3d(0,-8px,0); pointer-events: none; }
 .hs-sk {
@@ -506,7 +506,7 @@
 
 .hs-note-doc {
   opacity: 0; transform: translate3d(0,10px,0);
-  transition: opacity .42s ease, transform .58s var(--sp);
+  transition: opacity 0.21s ease, transform 0.29s var(--sp);
 }
 .hs-note-doc.in { opacity: 1; transform: none; }
 .hs-note-h { font: 400 32px/1.1 var(--font-heading); letter-spacing: -.025em; margin: 0 0 6px; }
@@ -519,7 +519,7 @@
   border-radius: 3px; box-shadow: 0 0 0 0 rgba(122,138,94,0);
   background-image: linear-gradient(rgba(198,113,57,.24), rgba(198,113,57,.24));
   background-size: 0% 100%; background-repeat: no-repeat;
-  transition: background-size .34s var(--sp), background-image .3s ease;
+  transition: background-size 0.17s var(--sp), background-image 0.15s ease;
 }
 .hs-note-live.sel .hs-note-typed { background-size: 100% 100%; }
 .hs-note-live.hl .hs-note-typed {
@@ -537,18 +537,77 @@
   background: var(--color-text); border-radius: 12px; padding: 5px;
   box-shadow: 0 16px 34px -14px rgba(46,43,37,.7), 0 2px 6px rgba(46,43,37,.2);
   opacity: 0; transform: translate3d(0,8px,0) scale(.9); transform-origin: 20% 100%;
-  transition: opacity .22s ease, transform .42s var(--sp-back);
+  transition: opacity 0.11s ease, transform 0.21s var(--sp-back);
   pointer-events: none;
 }
 .hs-fmt.show { opacity: 1; transform: none; }
 .hs-fmt-b {
   width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
   color: rgba(245,234,216,.72);
-  transition: background .22s ease, color .22s ease, transform .34s var(--sp-back);
+  transition: background 0.11s ease, color 0.11s ease, transform 0.17s var(--sp-back);
 }
 .hs-fmt-b.hover { background: rgba(245,234,216,.14); color: #f5ead8; transform: scale(1.06); }
 .hs-fmt-b.on { background: var(--color-accent); color: var(--color-bg); }
 .hs-fmt-sep { width: 1px; height: 16px; background: rgba(245,234,216,.2); margin: 0 4px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   WELLNESS — the daily check-in
+   ══════════════════════════════════════════════════════════════════════════ */
+.hs-well-moods { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 9px; margin: 18px 0 20px; }
+.hs-well-mood {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 15px 6px 12px; border-radius: 20px; border: 1px solid rgba(32,30,29,.13);
+  background: var(--color-surface);
+  transition: transform 0.09s var(--sp), border-color 0.09s, background 0.09s, box-shadow 0.15s ease;
+}
+.hs-well-mood.hover {
+  transform: translate3d(0,-3px,0); border-color: rgba(32,30,29,.26);
+  box-shadow: 0 8px 18px -12px rgba(46,43,37,.5);
+}
+.hs-well-mood.on { border-color: transparent; background: var(--color-accent); }
+.hs-well-dot { width: 26px; height: 26px; border-radius: 999px; display: block; transition: transform 0.1s var(--sp-back); }
+.hs-well-mood.on .hs-well-dot { transform: scale(1.12); box-shadow: 0 0 0 3px rgba(245,234,216,.5); }
+.hs-well-lab { font: 600 12px/1 var(--font-body); color: rgba(32,30,29,.65); }
+.hs-well-mood.on .hs-well-lab { color: var(--color-bg); }
+
+.hs-well-resp {
+  background: var(--color-accent-2-100); border: 1.5px dashed var(--color-accent-2-400);
+  border-radius: 18px; padding: 14px 16px;
+  opacity: 0; transform: translate3d(0,8px,0);
+  transition: opacity 0.21s ease, transform 0.25s var(--sp);
+}
+.hs-well-resp.show { opacity: 1; transform: none; }
+.hs-well-kicker { font: 600 10px/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--color-accent-2-700); }
+.hs-well-line { font: 400 14px/1.5 var(--font-body); margin: 8px 0 0; color: var(--color-text); }
+/* The two things that actually moved, arriving one after the other — the
+   feature's claim made concrete rather than described. */
+.hs-well-moved { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hs-well-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--color-bg); border-radius: 999px; padding: 7px 13px;
+  font: 600 11.5px/1 var(--font-body);
+  opacity: 0; transform: translate3d(0,6px,0) scale(.94);
+  transition: opacity 0.15s ease, transform 0.21s var(--sp-back);
+}
+.hs-well-chip.in { opacity: 1; transform: none; }
+.hs-well-chip i { width: 7px; height: 7px; border-radius: 999px; flex: none; }
+.hs-well-chip em { font: 400 10.5px/1 var(--font-body); font-style: normal; color: rgba(32,30,29,.55); }
+.hs-well-chip.out em { color: var(--color-accent-700); }
+
+.hs-well-bal { margin-top: auto; padding-top: 22px; opacity: 0; transition: opacity 0.21s ease; }
+.hs-well-bal.show { opacity: 1; }
+.hs-well-bal-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.hs-well-bal-h span:first-child { font: 600 10px/1 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: rgba(32,30,29,.55); }
+.hs-well-bal-v { font: 600 12px/1 var(--font-body); color: var(--color-accent-2-700); }
+.hs-well-bars { display: flex; align-items: flex-end; gap: 10px; height: 76px; }
+.hs-well-bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; height: 100%; justify-content: flex-end; }
+/* scaleY written by a spring — no transition, and the origin is the base so
+   the bars grow up out of the axis. */
+.hs-well-bar i {
+  display: block; width: 100%; flex: 1; border-radius: 7px;
+  background: var(--color-accent-2-400); transform-origin: bottom center; transform: scaleY(0);
+}
+.hs-well-bar b { font: 600 10px/1 var(--font-body); color: rgba(32,30,29,.5); }
 
 /* ══════════════════════════════════════════════════════════════════════════
    CATALOG
@@ -566,7 +625,7 @@
 .hs-cat-card {
   background: var(--color-bg); border: 1px solid rgba(32,30,29,.08); border-radius: 20px; overflow: hidden;
   display: flex; flex-direction: column;
-  transition: transform .38s var(--sp), box-shadow .38s ease, border-color .38s ease, opacity .3s ease;
+  transition: transform 0.19s var(--sp), box-shadow 0.19s ease, border-color 0.19s ease, opacity 0.15s ease;
 }
 .hs-cat-card.hover {
   transform: translate3d(0,-4px,0) scale(1.012);
@@ -579,7 +638,7 @@
 .hs-cat-cover .glyph { font: 400 24px/1 var(--font-heading); letter-spacing: -.02em; position: relative; }
 .hs-cat-cover .blob {
   position: absolute; border-radius: 999px;
-  transition: transform .55s var(--sp);
+  transition: transform 0.275s var(--sp);
 }
 /* Parallax: the blob drifts against the card on hover, so the cover has depth
    rather than being a flat swatch. */
@@ -591,10 +650,10 @@
   background: rgba(32,30,29,.82); color: var(--color-bg);
   border-radius: 999px; padding: 6px 11px 6px 9px;
   opacity: 0; transform: translate3d(0,6px,0) scale(.92);
-  transition: opacity .26s ease, transform .4s var(--sp-back);
+  transition: opacity 0.13s ease, transform 0.2s var(--sp-back);
 }
 .hs-cat-card.hover .hs-cat-peek { opacity: 1; transform: none; }
-.hs-cat-card.hover .glyph { opacity: 0; transition: opacity .26s ease; }
+.hs-cat-card.hover .glyph { opacity: 0; transition: opacity 0.13s ease; }
 .hs-cat-body { padding: 13px 16px 15px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
 .hs-cat-name { font: 600 15px/1.3 var(--font-body); margin: 0; }
 .hs-cat-units { font: 400 11px/1 var(--font-body); color: rgba(32,30,29,.5); margin: 0; }
@@ -605,13 +664,13 @@
 .hs-cat-add {
   flex: 1; border: 0; border-radius: 999px; padding: 9px 12px;
   font: 600 12px/1 var(--font-body); background: var(--color-accent-100); color: var(--color-accent-800);
-  cursor: default; transition: background .3s ease;
+  cursor: default; transition: background 0.15s ease;
 }
 .hs-cat-card.hover .hs-cat-add { background: var(--color-accent); color: var(--color-bg); }
 .hs-cat-khan {
   width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(32,30,29,.14);
   display: grid; place-items: center; color: var(--color-accent-700); flex: none;
-  transition: border-color .3s ease, transform .38s var(--sp-back);
+  transition: border-color 0.15s ease, transform 0.19s var(--sp-back);
 }
 .hs-cat-card.hover .hs-cat-khan { border-color: rgba(198,113,57,.4); transform: rotate(8deg); }
 
@@ -620,7 +679,7 @@
   position: absolute; inset: 0; background: var(--color-bg); z-index: 6;
   display: flex; flex-direction: column; padding: 30px 40px;
   opacity: 0; transform: scale(.965) translate3d(0,10px,0);
-  transition: opacity .32s ease, transform .5s var(--sp);
+  transition: opacity 0.16s ease, transform 0.25s var(--sp);
   pointer-events: none;
 }
 .hs-lesson.show { opacity: 1; transform: none; }
@@ -631,7 +690,7 @@
 }
 /* The thumbnail is genuinely absent, shimmers, and then resolves — the load
    is the point, so the shimmer is a real placeholder rather than an overlay. */
-.hs-lesson-shimmer { position: absolute; inset: 0; overflow: hidden; transition: opacity .45s ease; }
+.hs-lesson-shimmer { position: absolute; inset: 0; overflow: hidden; transition: opacity 0.225s ease; }
 .hs-lesson-shimmer::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(100deg, transparent 25%, rgba(245,234,216,.11) 50%, transparent 75%);
@@ -644,7 +703,7 @@
     radial-gradient(120% 90% at 22% 18%, rgba(214,143,82,.5), transparent 60%),
     radial-gradient(100% 80% at 78% 82%, rgba(122,138,94,.42), transparent 62%),
     linear-gradient(140deg, #24160d, #120c08);
-  transition: opacity .6s ease;
+  transition: opacity 0.3s ease;
 }
 .hs-lesson-video.loaded::before { opacity: 1; }
 .hs-lesson-video.loaded .hs-lesson-shimmer { opacity: 0; }
@@ -652,7 +711,7 @@
   width: 62px; height: 62px; border-radius: 999px; background: rgba(245,234,216,.16);
   display: grid; place-items: center; color: rgba(245,234,216,.9);
   position: relative; z-index: 2; opacity: 0; transform: scale(.8);
-  transition: opacity .4s ease, transform .5s var(--sp-back);
+  transition: opacity 0.2s ease, transform 0.25s var(--sp-back);
 }
 .hs-lesson-play svg { width: 22px; height: 22px; margin-left: 3px; }
 .hs-lesson-video.loaded .hs-lesson-play { opacity: 1; transform: none; }
@@ -680,7 +739,7 @@
 .hs-crs-card {
   position: relative; background: var(--color-bg); border: 1px solid rgba(32,30,29,.08);
   border-radius: 20px; overflow: hidden;
-  transition: transform .36s var(--sp), box-shadow .36s ease, border-color .36s ease;
+  transition: transform 0.18s var(--sp), box-shadow 0.18s ease, border-color 0.18s ease;
 }
 .hs-crs-card.hover {
   transform: translate3d(0,-4px,0);
@@ -694,7 +753,7 @@
 .hs-crs-disc {
   width: 48px; height: 48px; flex: none; border-radius: 999px; display: grid; place-items: center;
   font: 400 18px/1 var(--font-heading); color: #f9f4ed; margin-left: auto;
-  transition: transform .42s var(--sp-back);
+  transition: transform 0.21s var(--sp-back);
 }
 .hs-crs-card.hover .hs-crs-disc { transform: scale(1.07); }
 .hs-crs-prog { padding: 16px 20px 0; }
@@ -713,9 +772,9 @@
   position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 50; pointer-events: none;
   will-change: transform; transform: translate3d(-100px,-100px,0);
   filter: drop-shadow(0 2px 4px rgba(46,43,37,.28));
-  transition: filter .18s ease;
+  transition: filter 0.09s ease;
 }
-.hs-cursor svg { display: block; position: relative; z-index: 2; transition: transform .12s var(--sp); }
+.hs-cursor svg { display: block; position: relative; z-index: 2; transition: transform 0.06s var(--sp); }
 /* Motion blur, earned rather than decorative: the class is only on while the
    pointer is genuinely travelling fast, so it never smears a slow correction. */
 .hs-cursor.fast { filter: drop-shadow(0 2px 4px rgba(46,43,37,.28)) blur(.7px); }
@@ -723,14 +782,14 @@
   position: absolute; left: -8px; top: -8px; width: 34px; height: 34px; border-radius: 999px;
   border: 2px solid var(--color-accent); opacity: 0; transform: scale(.5);
 }
-.hs-cursor.press .hs-cursor-ring { animation: hsClick .55s var(--sp); }
+.hs-cursor.press .hs-cursor-ring { animation: hsClick 0.275s var(--sp); }
 .hs-cursor.press svg { transform: scale(.86); }
 /* Grabbing: a soft disc under the arrow, so a drag is visibly a held button
    rather than a hover that happens to move things. */
 .hs-cursor-drag {
   position: absolute; left: -5px; top: -5px; width: 28px; height: 28px; border-radius: 999px;
   background: rgba(198,113,57,.22); opacity: 0; transform: scale(.4);
-  transition: opacity .2s ease, transform .38s var(--sp-back);
+  transition: opacity 0.1s ease, transform 0.19s var(--sp-back);
 }
 .hs-cursor.grab .hs-cursor-drag { opacity: 1; transform: none; }
 .hs-cursor.grab svg { transform: scale(.92); }
@@ -754,7 +813,7 @@
   box-shadow: 0 14px 28px -14px rgba(46,43,37,.8), 0 2px 5px rgba(46,43,37,.16);
   display: flex; align-items: center; gap: 8px; white-space: nowrap;
   opacity: 0; transform: translate3d(14px,-6px,0) scale(.94);
-  transition: opacity .3s ease, transform .5s var(--sp);
+  transition: opacity 0.15s ease, transform 0.25s var(--sp);
   will-change: transform, opacity;
 }
 .hs-toast.in { opacity: 1; transform: none; }
