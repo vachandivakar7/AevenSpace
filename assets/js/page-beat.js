@@ -63,7 +63,8 @@
     el.addEventListener("animationend", function () { removeBeat(); }, { once: true });
     // Fail-safe: if the animation never fires (backgrounded tab, animation
     // disabled downstream), the overlay must not become a permanent lid.
-    setTimeout(removeBeat, 1200);
+    // Comfortably clear of the 900ms arrival wash so it never truncates it.
+    setTimeout(removeBeat, 1800);
   }
 
   /* ── OUT: beat, then follow the link ── */
@@ -98,16 +99,15 @@
     root.classList.add("pb-out");
     buildBeat("out");
 
-    // Navigate almost immediately. The wash reaches full opacity in 160ms and
-    // the mark is beating from frame one (it no longer fades in, which is what
-    // previously hid the beat entirely at this delay), so 180ms is enough to
-    // register the transition without adding real latency — the beat carries
-    // on over the outgoing page while the browser fetches the next one, and
-    // loops if that takes a while.
+    // Hold just long enough for the wash to finish coming up (240ms) so the
+    // outgoing page dissolves rather than being cut away mid-fade. The breath
+    // is 1.5s and loops, so it does not need to complete here — it carries on
+    // over the outgoing page while the browser fetches the next one, and the
+    // arriving page picks the same breath back up.
     //
     // Scheduled unconditionally rather than off animationend, so a dropped
     // animation frame can never strand the click.
-    setTimeout(function () { location.href = url.href; }, 180);
+    setTimeout(function () { location.href = url.href; }, 260);
   });
 
   // Paint the arrival beat as early as possible, before first paint where the

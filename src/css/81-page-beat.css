@@ -26,22 +26,22 @@
     background: url("/assets/brand/mark.svg") center / contain no-repeat;
   }
 
-  /* leaving: wash up fast and hold, so the beat is still there as the
-     document swaps. This one is on the critical path — every ms here is added
-     latency on top of the real page load — so it is the shortest of the two. */
+  /* leaving: the wash comes up over 240ms — slow enough to read as a
+     deliberate dissolve rather than a cut, and it is the only part of this on
+     the critical path, so it stays the shorter half. */
   .page-beat.pb-out {
-    animation: pageBeatOutWash 0.16s ease-out both;
+    animation: pageBeatOutWash 0.24s ease-out both;
   }
   .page-beat.pb-out .page-beat-mark {
-    animation: pageBeatMark 0.34s cubic-bezier(0.33, 0, 0.25, 1) infinite;
+    animation: pageBeatBreath 1.5s cubic-bezier(0.37, 0, 0.28, 1) infinite;
   }
 
-  /* arriving: the mark beats, then the wash clears off the loaded page */
+  /* arriving: one slow breath, then the wash clears off the loaded page */
   .page-beat.pb-in {
-    animation: pageBeatInWash 0.34s ease-out both;
+    animation: pageBeatInWash 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
   .page-beat.pb-in .page-beat-mark {
-    animation: pageBeatMark 0.34s cubic-bezier(0.33, 0, 0.25, 1) both;
+    animation: pageBeatBreath 1.5s cubic-bezier(0.37, 0, 0.28, 1) both;
   }
 
   @keyframes pageBeatOutWash {
@@ -51,22 +51,21 @@
 
   @keyframes pageBeatInWash {
     0%   { opacity: 1; }
-    62%  { opacity: 1; }
+    55%  { opacity: 1; }
     100% { opacity: 0; }
   }
 
-  /* Two distinct beats in 340ms. The mark starts fully opaque at full size —
-     fading in from a smaller scale swallowed the first beat inside the fade,
-     leaving only one visible squeeze. The wash carries the exit instead.
-     On the way OUT this loops, so a slow page keeps beating rather than
-     freezing on a static mark. */
-  @keyframes pageBeatMark {
-    0%   { transform: scale(1);    opacity: 1; }
-    18%  { transform: scale(1.13); opacity: 1; }
-    36%  { transform: scale(1);    opacity: 1; }
-    54%  { transform: scale(1.09); opacity: 1; }
-    72%  { transform: scale(1);    opacity: 1; }
-    100% { transform: scale(1);    opacity: 1; }
+  /* One slow breath rather than a double thump.
+     The earlier version fired two beats inside 340ms at a 1.13 peak, which
+     reads as urgency — a notification, something wanting attention. Premium
+     motion is slower and shallower than feels right on paper: 1.5s for a
+     single swell to 1.05, eased so it moves most in the middle and settles
+     rather than snapping. Looping on the way out, it becomes a calm pulse
+     that can hold for as long as a slow page needs without ever nagging. */
+  @keyframes pageBeatBreath {
+    0%   { transform: scale(1);     opacity: 1; }
+    46%  { transform: scale(1.05);  opacity: 1; }
+    100% { transform: scale(1);     opacity: 1; }
   }
 
   /* The script bails out under reduced motion before any of this is built.
