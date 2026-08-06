@@ -149,16 +149,33 @@
      Samples real frames while the page is already animating, so it measures
      the device under the load it is actually being asked to carry. Mean frame
      time is the headline number; the share of frames over ~34ms catches the
-     device that averages fine and stutters badly. */
-  var frameMean = 0, frameSlowShare = 0;
+     device that averages fine and stutters badly.
+
+     A mean on its own cannot tell a slow device from a slow DISPLAY. A 30Hz
+     panel, a power-saving laptop, a headless renderer and a browser throttling
+     a background-ish tab all deliver a rock-steady 33ms — identical to the
+     mean of a device genuinely failing to keep up, and the demo was being
+     switched off on all of them.
+
+     What separates the two is consistency, not speed. A capped display is
+     metronomic: every frame lands on the same beat. A device that cannot cope
+     is erratic — 16, 40, 18, 90 — because it is missing frames rather than
+     pacing them. frameJitter is the mean absolute deviation between
+     consecutive frames, which is near zero for any cap and large for real
+     struggle, so the verdict can require BOTH a slow mean and an unsteady one
+     before it takes the demo away. */
+  var frameMean = 0, frameSlowShare = 0, frameJitter = 0;
 
   function probe(ms) {
-    var frames = 0, slow = 0, start = 0, last = 0;
+    var frames = 0, slow = 0, start = 0, last = 0, prevDt = 0, jitterSum = 0, jitterN = 0;
     requestAnimationFrame(function (t) { start = last = t; requestAnimationFrame(step); });
     function step(t) {
       var dt = t - last; last = t; frames++;
       if (dt > 34) slow++;
+      if (prevDt) { jitterSum += Math.abs(dt - prevDt); jitterN++; }
+      prevDt = dt;
       if (t - start < ms) { requestAnimationFrame(step); return; }
+      frameJitter = jitterN ? jitterSum / jitterN : 0;
       /* Report whatever the window caught, however little. An earlier version
          abstained below nine frames to avoid dividing by a small sample — which
          meant the devices that produced three frames in nine hundred
@@ -181,10 +198,40 @@
      side of it is wide, so the lite bar sits at 450 — clear of 4x, and it
      catches 8x every time instead of on the runs where it happens to tip over.
      Note these settle downward on their own: demoting stops the engine loading,
-     which removes most of the blocking that caused the demotion. */
+     which removes most of the blocking that caused the demotion.
+
+     The FRAME bars are deliberately looser than they look, because of what is
+     being measured. The probe samples "while the page is already animating" —
+     and on the home page the thing animating is the hero engine this tier
+     gates. So the engine's own frame cost is the input to the decision about
+     whether the engine may run.
+
+     At frameMean > 26 (38fps) that was self-defeating: a device holding a
+     demanding animation at a steady 40fps is a device that is doing fine, but
+     it was ruled lite and the demo was torn down mid-scene — it would play for
+     a second or two, stop, and park back on Today. That is the single most
+     reported problem with this hero.
+
+     30ms is 33fps, which for a full-frame cursor simulation is the honest
+     floor for "this looks smooth"; below it the demo is genuinely not worth
+     showing. The slow-share bars carry the stutter case, which is the failure
+     mode a mean cannot see, and blocking time — which is measured during
+     startup, before the engine is doing anything — remains the primary signal
+     for a device that truly cannot cope. */
   function verdict() {
-    if (blocked > 1200 || frameMean > 42 || frameSlowShare > 0.6) drop("static");
-    else if (blocked > 450 || frameMean > 26 || frameSlowShare > 0.3) drop("lite");
+    /* A slow mean only counts when the frames are also UNSTEADY (see the note
+       on frameJitter). 6ms of mean deviation is comfortably above any capped
+       display, which sits near zero, and well below a device dropping frames.
+       Blocking time needs no such qualifier: it is measured during startup,
+       before the engine runs, so it cannot be an artefact of the demo.
+
+       frameSlowShare carries the same caveat and for the same reason: on a
+       30Hz panel every single frame is over the 34ms bar, so the share pins at
+       1.0 on hardware that is performing perfectly. It too only counts when
+       the cadence is unsteady. */
+    var unsteady = frameJitter > 6;
+    if (blocked > 1200 || (unsteady && (frameMean > 50 || frameSlowShare > 0.75))) drop("static");
+    else if (blocked > 450 || (unsteady && (frameMean > 30 || frameSlowShare > 0.5))) drop("lite");
   }
 
   function measure() {
@@ -208,9 +255,17 @@
   /* Two passes, both scheduled up front rather than the second hanging off the
      first's result — a probe that never reports must not also cancel the retry.
      The first look catches a device struggling during boot; the second gives a
-     merely busy one the chance to come back. */
-  setTimeout(measure, 1200);
-  setTimeout(measure, 5200);
+     merely busy one the chance to come back.
+
+     The first pass used to sit at 1200ms, which on the home page landed
+     squarely inside the hero engine's startup — building several hundred
+     nodes, promoting layers, running its opening scene. That is the most
+     expensive second of the page's life and the least representative of it,
+     and judging the engine on it is what demoted capable machines. 2600ms is
+     past that spike and still early enough to spare a genuinely slow device
+     the rest of the demo. */
+  setTimeout(measure, 2600);
+  setTimeout(measure, 6400);
   /* Startup is over. Stop collecting blocking time and stop judging on it —
      see the note by the observer for why leaving it running demoted every
      device eventually. The frame probes have both reported by now, so the tier
