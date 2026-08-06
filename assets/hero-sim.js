@@ -361,6 +361,15 @@
        the click lands on the thing they aimed at. */
     function moveTo(nx, ny, opts) {
       opts = opts || {};
+      /* Backstop for every caller, including the ones that pass raw
+         coordinates rather than an element: the pointer can never be sent
+         outside the frame it lives in. A margin rather than the exact edge so
+         it still reads as a cursor at rest, not one pinned to the border. */
+      var hw = host.clientWidth || 0, hh = host.clientHeight || 0;
+      if (hw && hh) {
+        nx = clamp(nx, 6, hw - 6);
+        ny = clamp(ny, 6, hh - 6);
+      }
       if (REDUCE) { x = tx = px = nx; y = ty = py = ny; paint(); return Promise.resolve(); }
       tx = nx; ty = ny;
       pathLen = Math.max(40, Math.hypot(tx - x, ty - y));
@@ -368,7 +377,29 @@
          neighbouring controls are near-perfectly steady. */
       tremorAmp = opts.steady ? 0 : clamp(pathLen / 620, 0, 1) * rand(0.7, 1.9);
       if (!moving) { moving = true; Clock.add(step); }
-      return new Promise(function (r) { arrive = r; });
+      /* A superseded move must still settle its promise. Without this, a
+         second moveTo() before the first has arrived overwrites `arrive` and
+         the original caller waits forever — the same hang as a degenerate
+         target, reached a different way. */
+      if (arrive) { var prev = arrive; arrive = null; prev(); }
+      return new Promise(function (r) {
+        /* Last-resort release. The spring is critically damped and always
+           converges, but a scene must never be able to hang the walkthrough
+           on a frame that did not run — a backgrounded tab mid-move, a
+           dropped rAF. Generous enough that it never fires on a real move.
+           The settle path and the guard share one release, so whichever gets
+           there first wins and the other becomes a no-op. */
+        var released = false;
+        var guard = setTimeout(function () { release(); }, 4000);
+        function release() {
+          if (released) return;
+          released = true;
+          clearTimeout(guard);
+          if (arrive === release) arrive = null;
+          r();
+        }
+        arrive = release;
+      });
     }
 
     /* Cached-rect targeting. getBoundingClientRect is a layout read; doing it
@@ -384,12 +415,23 @@
       var jy = opts.exact ? 0 : rand(-0.16, 0.16) * Math.min(r.height, 22);
       return {
         x: r.left - h.left + r.width / 2 + (opts.ox || 0) + jx,
-        y: r.top - h.top + r.height / 2 + (opts.oy || 0) + jy
+        y: r.top - h.top + r.height / 2 + (opts.oy || 0) + jy,
+        /* A target that has not been laid out yet — display:none, a screen
+           that has not been switched in, a node detached mid-scene — reports
+           an all-zero rect. That is not a position, and it must not be
+           treated as one: see the guard in toEl. */
+        degenerate: r.width === 0 && r.height === 0
       };
     }
     function toEl(target, opts) {
       if (!target) return Promise.resolve();
       var p = pointOf(target, opts);
+      /* An unlaid-out target used to send the cursor to roughly -host.left:
+         off the left edge of the frame, where it vanished. Worse than the
+         visual glitch, the move never "arrived", so the scene awaiting it
+         hung and the whole walkthrough stopped there. Skip the move instead —
+         a scene that misses one hop still finishes and the loop goes on. */
+      if (p.degenerate) return Promise.resolve();
       return moveTo(p.x, p.y, opts);
     }
 
