@@ -3,7 +3,7 @@
    Same brand language as the marketing site:
    Abolition (condensed uppercase headers) · Fraunces (editorial serif)
    Plus Jakarta / SF (UI) · Meadow Green · Deep Navy · Warm Paper
-   Themes: light (default) + dusk. Accents: meadow/sky/amber/lavender.
+   Themes: light (default) + dusk.
    ============================================================ */
 
 :root {
@@ -31,7 +31,6 @@
     --green: #22a06b;
     --red: #e5534b;
     --blue: #6FB7E8;
-    --lavender: #B48CE0;
 
     /* Warmer, browner borders + layered shadows that actually give depth. */
     --border: rgba(60, 48, 30, 0.10);
@@ -70,9 +69,6 @@
 }
 
 /* ── Accents ── */
-[data-accent="sky"]      { --acc:#6FB7E8; --acc-deep:#3E7CA8; --acc-glow:rgba(111,183,232,0.14); --acc-glow-strong:rgba(111,183,232,0.26); }
-[data-accent="amber"]    { --acc:#E8B54B; --acc-deep:#B27E1A; --acc-glow:rgba(232,181,75,0.15);  --acc-glow-strong:rgba(232,181,75,0.28); }
-[data-accent="lavender"] { --acc:#B48CE0; --acc-deep:#7D56AC; --acc-glow:rgba(180,140,224,0.14); --acc-glow-strong:rgba(180,140,224,0.26); }
 
 /* ══════════════════════════════════════════════
    THEMES — pick in Settings → Appearance. Each redefines the palette tokens.

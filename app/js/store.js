@@ -512,7 +512,6 @@ export const Goals = {
  * the planner slots into Today's schedule.
  *   { id, name, about, minutesPerDay, days:[0..6] (empty = every day),
  *     color, createdAt } */
-const EC_COLORS = ["#6FB7E8", "#E8A33D", "#B48CE0", "#5BC9B1", "#E57B9A", "#7D9E4C", "#E5744B", "#3E9E9E"];
 export const Extracurriculars = {
   list: () => S.extracurriculars,
   get: (id) => S.extracurriculars.find((e) => e.id === id),
@@ -520,7 +519,9 @@ export const Extracurriculars = {
     const e = {
       id: uid(), createdAt: Date.now(),
       name: "", about: "", minutesPerDay: 45, days: [], // days: [] = every day
-      color: EC_COLORS[S.extracurriculars.length % EC_COLORS.length],
+      // same Organic palette the courses cycle — the old EC_COLORS list was
+      // a leftover rainbow (it could hand out a purple) from before the retheme
+      color: COURSE_COLORS[S.extracurriculars.length % COURSE_COLORS.length],
       ...data,
     };
     S.extracurriculars.push(e);

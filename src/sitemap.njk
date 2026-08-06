@@ -6,12 +6,22 @@ eleventyExcludeFromCollections: true
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {%- for item in collections.all %}
-{%- if not item.data.noindex %}
+{%- if not item.data.noindex and "/legal/" not in item.url %}
   <url>
     <loc>{{ site.url }}{{ item.url | bare }}</loc>
     <lastmod>{{ item.date | isoDate }}</lastmod>
     <priority>{{ priorities[item.url | bare] or "0.6" }}</priority>
   </url>
 {%- endif %}
+{%- endfor %}
+{#- The four /legal/* pages come from one paginated template, and only its
+    first output page lands in collections.all — the other three would be
+    silently missing above. Emit them from the same data the pages are built
+    from so the set can never fall out of step. -#}
+{%- for doc in legal.docs %}
+  <url>
+    <loc>{{ site.url }}/legal/{{ doc.slug }}/</loc>
+    <priority>0.4</priority>
+  </url>
 {%- endfor %}
 </urlset>

@@ -8,7 +8,7 @@
  * model orchestrate them — the return shape ({text, blocks}) already
  * renders rich cards in the chat UI.
  */
-import { S, Assignments, Courses, Wellness, Goals, Extracurriculars, save, logFocus, streak, completionRate, hoursByDay, todayStr, addDaysStr, daysBetween, minutesOn, letterFromPercent } from "./store.js";
+import { S, Assignments, Courses, Wellness, Goals, Extracurriculars, nextCourseColor, save, logFocus, streak, completionRate, hoursByDay, todayStr, addDaysStr, daysBetween, minutesOn, letterFromPercent } from "./store.js";
 import { applyPrefs } from "./views/account.js";
 import { setAevenVoice, AEVEN_VOICES } from "./voice.js";
 
@@ -295,7 +295,6 @@ const AEVEN_SYSTEM_PROMPT =
   `never claim to change those). Use these ops for app control:\n` +
   `- {"op":"set_setting","key":"theme","value":"dark"}  — change ANY app setting. Common keys & allowed values:\n` +
   `    theme: light | dark | system\n` +
-  `    accent: meadow | sky | amber | lavender  (color accent)\n` +
   `    aiTone: friendly | direct   (how you talk)\n` +
   `    navPosition: orbit | left | bottom\n` +
   `    density: compact | cozy | roomy\n` +
@@ -397,7 +396,6 @@ function toGeminiHistory(activeConvoMessages = []) {
  * asks to add/edit/delete a course or assignment. We parse it out, execute
  * each op against the real store with validation, and hide the block from
  * the visible reply. Deletes go through the caller's confirm() gate. */
-const SWATCHES = ["#9BCB4B", "#6FB7E8", "#E8A33D", "#B48CE0", "#E57B9A", "#5BC9B1", "#E5744B", "#8A9BB8"];
 const VALID_LEVEL = { standard: 1, honors: 1, ap: 1 };
 const VALID_GRADE = { A: 1, B: 1, C: 1, D: 1, F: 1 };
 const VALID_PRIO = { high: 1, med: 1, low: 1 };
@@ -432,7 +430,6 @@ const asNum = (min, max) => (v) => { const n = Math.round(+v); return isNaN(n) ?
 const asTime = (v) => (/^\d{1,2}:\d{2}$/.test(String(v)) ? String(v).padStart(5, "0") : undefined);
 const SETTING_SPECS = {
   theme:          { label: "theme", coerce: asTheme },
-  accent:         { label: "accent color", coerce: oneOf("meadow", "sky", "amber", "lavender") },
   aiTone:         { label: "my tone", coerce: oneOf("friendly", "direct") },
   navPosition:    { label: "nav position", coerce: oneOf("orbit", "left", "bottom") },
   density:        { label: "density", coerce: oneOf("compact", "cozy", "roomy") },
@@ -516,7 +513,7 @@ async function runAction(a, confirm) {
       const name = String(a.name || "").trim();
       if (!name) throw new Error("I need a course name to add it.");
       if (findCourse(name)) return `“${name}” is already in your courses.`;
-      const data = { name, color: SWATCHES[Courses.list().length % SWATCHES.length] };
+      const data = { name, color: nextCourseColor() };
       if (VALID_LEVEL[a.level]) data.level = a.level;
       if (VALID_GRADE[a.grade]) data.grade = a.grade;
       if (a.percent != null && !isNaN(a.percent)) { data.percent = Math.max(0, Math.min(100, Math.round(+a.percent))); if (!data.grade) data.grade = ""; }

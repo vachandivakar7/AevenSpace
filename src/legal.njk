@@ -1,0 +1,28 @@
+---
+layout: "layouts/base.njk"
+mainClass: "pg-wrap"
+pagination:
+  data: legal.docs
+  size: 1
+  alias: doc
+permalink: "/legal/{{ doc.slug }}/"
+eleventyComputed:
+  title: "{{ doc.title }} · AevenSpace"
+  ogTitle: "{{ doc.title }}"
+  description: "{{ doc.title }} for AevenSpace — the student workspace. Plain language, no dark patterns."
+---
+{#- Standalone copies of the four legal documents. The footer links open these
+    same texts in a modal (assets/legal.js, lazy-loaded); these pages are what
+    those links point at, so the documents stay reachable with JavaScript off,
+    are crawlable and indexable, and can be linked to directly. Both surfaces
+    read the one copy of the text — see src/_data/legal.js. -#}
+<div class="pg-hero reveal">
+  <span class="pg-eyebrow">Legal</span>
+  <h1>{{ doc.title }}</h1>
+</div>
+
+<section class="pg-sec reveal">
+  <div class="lg-doc">
+    {{ doc.body | safe }}
+  </div>
+</section>

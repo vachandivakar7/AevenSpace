@@ -18,7 +18,7 @@
  *  Tokens are stored locally with the rest of your data and sent only to the
  *  provider itself. The only thing ever written back out is your own schedule,
  *  to your own Google Calendar, and only when you turn that on. */
-import { S, Assignments, Courses, save, currentUserId } from "../store.js";
+import { S, Assignments, Courses, nextCourseColor, save, currentUserId } from "../store.js";
 import { h, icon, iconEl, pageHead, toast, fmt, openModal, closeModal } from "../ui.js";
 import { parseICS } from "../ics.js";
 import { buildICS } from "../icsBuild.mjs";
@@ -41,7 +41,6 @@ function importItems(items, sourceLabel) {
   let added = 0, skipped = 0;
   const courseByName = new Map(Courses.list().map((c) => [c.name.toLowerCase(), c]));
   const nameById = new Map(Courses.list().map((c) => [c.id, c.name.toLowerCase()]));
-  const palette = ["#9BCB4B", "#6FB7E8", "#E8A33D", "#B48CE0", "#1E9E7A", "#B23A5C"];
 
   // Dedup on title + course + due date, NOT title alone — two different
   // courses can each have a "Reading Response", and a weekly "Lab Quiz"
@@ -53,7 +52,7 @@ function importItems(items, sourceLabel) {
     if (!it.title) return;
     let course = it.course ? courseByName.get(it.course.toLowerCase()) : null;
     if (it.course && !course) {
-      course = Courses.add({ name: it.course, code: it.course.slice(0, 8).toUpperCase(), color: palette[courseByName.size % palette.length] });
+      course = Courses.add({ name: it.course, code: it.course.slice(0, 8).toUpperCase(), color: nextCourseColor() });
       courseByName.set(it.course.toLowerCase(), course);
       nameById.set(course.id, it.course.toLowerCase());
     }

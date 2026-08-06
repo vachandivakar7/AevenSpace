@@ -1,4 +1,4 @@
-/** Preferences engine — applies the user's saved settings (theme, accent,
+/** Preferences engine — applies the user's saved settings (theme,
  *  motion, text size, density) to the document. The Profile and Settings UIs
  *  live in settingsModal.js; this module owns only the "apply" side so both
  *  boot and the modal share one code path. */
@@ -77,7 +77,6 @@ export function applyPrefs() {
   // everything downstream only ever sees light or dark.
   const resolved = theme === "system" ? (prefersDark() ? "dark" : "light") : theme;
   document.documentElement.dataset.theme = resolved === "light" ? "" : resolved;
-  document.documentElement.dataset.accent = st.accent === "meadow" ? "" : st.accent;
   document.documentElement.dataset.motion = st.reduceMotion ? "reduced" : "";
   document.documentElement.dataset.text = st.largeText ? "large" : "";
   document.documentElement.dataset.density = st.density && st.density !== "cozy" ? st.density : "";

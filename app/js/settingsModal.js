@@ -124,17 +124,14 @@ function paneAppearance(st, rerender) {
     t.addEventListener("click", () => { st.theme = v; save(); applyPrefs(); rerender(); });
     return t;
   }));
-  const accents = h("div", { class: "color-swatches" },
-    [["meadow", "#9BCB4B"], ["sky", "#6FB7E8"], ["amber", "#E8B54B"], ["lavender", "#B48CE0"]].map(([v, col]) => {
-      const s = h("button", { class: "swatch" + (st.accent === v ? " on" : ""), style: `background:${col}`, title: v });
-      s.addEventListener("click", () => { st.accent = v; save(); applyPrefs(); rerender(); });
-      return s;
-    }));
-
+  // The accent picker (meadow/sky/amber/lavender) is gone. Organic pins the
+  // palette to terracotta + sage in its own :root block, which loads after
+  // app.css and so beat every [data-accent] rule — the swatches had not
+  // changed a pixel since that redesign, and the lavender one sat there as a
+  // purple button that did nothing.
   return h("div", null,
     group("Theme",
-      row("Color theme", "Pick the whole app's mood", themeTiles),
-      row("Accent color", "The color that runs through everything", accents)),
+      row("Color theme", "Pick the whole app's mood", themeTiles)),
     group("Text & density",
       row("Text size", `${st.fontScale}% of default`, stepCtl(st.fontScale, 85, 125, 5, "%", (v) => { st.fontScale = v; save(); applyPrefs(); })),
       row("Larger text", "Bump the base font a notch", sw("largeText")),
