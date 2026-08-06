@@ -57,10 +57,19 @@
    :not(#hero-sim *) — and the matching :not(#hero-sim) — carve the demo and
    everything inside it out of the rule. The demo animates a cursor across the
    real product UI; suppressing that would remove the thing the page exists to
-   show. Everything else on the site holds still. */
-*:not(#hero-sim):not(#hero-sim *),
-*:not(#hero-sim):not(#hero-sim *)::before,
-*:not(#hero-sim):not(#hero-sim *)::after {
+   show.
+
+   #page-beat is carved out for the same reason: it is the brand mark beating
+   over a page transition, and it is the one thing here that is not content.
+   The rule above is about the page you are READING holding still — the beat
+   only ever exists between pages, never while you are looking at one. Without
+   this exception it still painted, but frozen: a static mark on a wash, which
+   is worse than not doing it at all.
+
+   Everything else on the site holds still. */
+*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *),
+*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *)::before,
+*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *)::after {
   animation: none !important;
   transition: none !important;
 }

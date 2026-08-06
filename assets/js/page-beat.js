@@ -98,11 +98,16 @@
     root.classList.add("pb-out");
     buildBeat("out");
 
-    // Navigate once the beat has had a moment to register. Kept short — this
-    // is added latency on top of the real page load, so it buys presence, not
-    // patience. Navigation is scheduled unconditionally rather than off
-    // animationend, so a dropped animation frame can never strand the click.
-    setTimeout(function () { location.href = url.href; }, 260);
+    // Navigate almost immediately. The wash reaches full opacity in 160ms and
+    // the mark is beating from frame one (it no longer fades in, which is what
+    // previously hid the beat entirely at this delay), so 180ms is enough to
+    // register the transition without adding real latency — the beat carries
+    // on over the outgoing page while the browser fetches the next one, and
+    // loops if that takes a while.
+    //
+    // Scheduled unconditionally rather than off animationend, so a dropped
+    // animation frame can never strand the click.
+    setTimeout(function () { location.href = url.href; }, 180);
   });
 
   // Paint the arrival beat as early as possible, before first paint where the

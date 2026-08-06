@@ -26,20 +26,22 @@
     background: url("/assets/brand/mark.svg") center / contain no-repeat;
   }
 
-  /* leaving: fade up and hold, so the beat is still there as the document swaps */
+  /* leaving: wash up fast and hold, so the beat is still there as the
+     document swaps. This one is on the critical path — every ms here is added
+     latency on top of the real page load — so it is the shortest of the two. */
   .page-beat.pb-out {
-    animation: pageBeatOutWash 0.26s ease-out both;
+    animation: pageBeatOutWash 0.16s ease-out both;
   }
   .page-beat.pb-out .page-beat-mark {
-    animation: pageBeatMark 0.52s cubic-bezier(0.4, 0, 0.3, 1) both;
+    animation: pageBeatMark 0.34s cubic-bezier(0.33, 0, 0.25, 1) infinite;
   }
 
-  /* arriving: the mark beats once, then the wash clears off the loaded page */
+  /* arriving: the mark beats, then the wash clears off the loaded page */
   .page-beat.pb-in {
-    animation: pageBeatInWash 0.52s ease-out both;
+    animation: pageBeatInWash 0.34s ease-out both;
   }
   .page-beat.pb-in .page-beat-mark {
-    animation: pageBeatMark 0.52s cubic-bezier(0.4, 0, 0.3, 1) both;
+    animation: pageBeatMark 0.34s cubic-bezier(0.33, 0, 0.25, 1) both;
   }
 
   @keyframes pageBeatOutWash {
@@ -49,17 +51,22 @@
 
   @keyframes pageBeatInWash {
     0%   { opacity: 1; }
-    55%  { opacity: 1; }
+    62%  { opacity: 1; }
     100% { opacity: 0; }
   }
 
-  /* two beats and a rest — the brand's heartbeat */
+  /* Two distinct beats in 340ms. The mark starts fully opaque at full size —
+     fading in from a smaller scale swallowed the first beat inside the fade,
+     leaving only one visible squeeze. The wash carries the exit instead.
+     On the way OUT this loops, so a slow page keeps beating rather than
+     freezing on a static mark. */
   @keyframes pageBeatMark {
-    0%   { transform: scale(0.88); opacity: 0; }
-    20%  { transform: scale(1.07); opacity: 1; }
-    38%  { transform: scale(1);    opacity: 1; }
-    56%  { transform: scale(1.04); opacity: 1; }
-    100% { transform: scale(1);    opacity: 0; }
+    0%   { transform: scale(1);    opacity: 1; }
+    18%  { transform: scale(1.13); opacity: 1; }
+    36%  { transform: scale(1);    opacity: 1; }
+    54%  { transform: scale(1.09); opacity: 1; }
+    72%  { transform: scale(1);    opacity: 1; }
+    100% { transform: scale(1);    opacity: 1; }
   }
 
   /* The script bails out under reduced motion before any of this is built.
