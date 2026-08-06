@@ -87,7 +87,7 @@
 
     <script type="module">
         import {
-            emailSignIn, resetPassword, validateSignIn, friendlyError,
+            emailSignIn, resetPassword, validateSignIn, reportAuthError,
             setLoading, showError, clearError, redirect,
             initPasswordToggles, initSocialButtons,
         } from "/auth/auth.js";
@@ -121,8 +121,9 @@
                 await emailSignIn(email, password);
                 redirect();
             } catch (err) {
-                showError(banner, friendlyError(err));
                 setLoading(submitBtn, false);
+                // Holds the button and counts down if we're over the limit.
+                reportAuthError(banner, err, submitBtn);
             }
         });
 
@@ -140,7 +141,7 @@
                 await resetPassword(email);
                 showError(banner, "Reset link sent — check your inbox. It expires in an hour.", "success");
             } catch (err) {
-                showError(banner, friendlyError(err));
+                reportAuthError(banner, err);
             }
         });
     </script>

@@ -103,7 +103,7 @@
 
     <script type="module">
         import {
-            emailSignUp, validateSignUp, friendlyError,
+            emailSignUp, validateSignUp, reportAuthError,
             setLoading, showError, clearError, redirect,
             initPasswordToggles, initSocialButtons, markNewSignup,
         } from "/auth/auth.js";
@@ -164,8 +164,9 @@
                 markNewSignup(); // brand-new account → app rolls a starting theme
                 redirect();
             } catch (err) {
-                showError(banner, friendlyError(err));
                 setLoading(submitBtn, false);
+                // Holds the button and counts down if we're over the limit.
+                reportAuthError(banner, err, submitBtn);
             }
         });
     </script>
