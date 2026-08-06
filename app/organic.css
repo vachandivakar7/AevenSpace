@@ -420,6 +420,43 @@ body { background: var(--paper); }
 :root[data-theme="dark"] #boot .boot-mark {
     background-image: url("/assets/brand/mark-dark.svg");
 }
+/* ── the rail's beat: one pulse of the mark when you change section ──
+   Sits over the new screen, which is already painted and interactive
+   underneath — pointer-events:none so it never eats a click during its ~520ms.
+   The wash is the paper colour rather than a scrim: this is a brand beat, not
+   a modal, and dimming the screen behind it would make a 0ms render feel like
+   a wait. See beatOnSectionChange() in main.js for when it fires. */
+.view-beat {
+    /* Fixed, not absolute: #view scrolls and carries its own padding, so an
+       inset:0 absolute box would sit inside that padding and scroll away with
+       the content. `left` is set inline from the rail's measured width — see
+       beatOnSectionChange() for why the token cannot be used here. */
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 40;
+    display: grid; place-items: center;
+    pointer-events: none;
+    background: var(--paper);
+    animation: viewBeatWash .52s ease-out both;
+}
+.view-beat-mark {
+    width: 46px; height: 46px;
+    background: url("/assets/brand/mark.svg") center/contain no-repeat;
+    animation: viewBeatMark .52s cubic-bezier(.4, 0, .3, 1) both;
+}
+:root[data-theme="dark"] .view-beat-mark { background-image: url("/assets/brand/mark-dark.svg"); }
+@keyframes viewBeatWash {
+    0%   { opacity: 1; }
+    58%  { opacity: 1; }
+    100% { opacity: 0; }
+}
+@keyframes viewBeatMark {
+    0%   { transform: scale(.86); opacity: 0; }
+    22%  { transform: scale(1.06); opacity: 1; }
+    40%  { transform: scale(1);    opacity: 1; }
+    58%  { transform: scale(1.03); opacity: 1; }
+    100% { transform: scale(1);    opacity: 0; }
+}
+
 /* Respect reduced motion: keep the splash, drop the beat. */
 @media (prefers-reduced-motion: reduce) {
     #boot .boot-mark { animation: none; }
@@ -1752,6 +1789,9 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     #shell.sb-min #sidebar .sb-item[data-tip]::after, #sidebar .sb-item[data-tip]::after { display: none; }
     #shell.sb-min #sidebar .sb-label, #sidebar .sb-label { display: inline !important; font: 500 14px/1 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #shell.sb-min #sidebar .sb-head, #sidebar .sb-head { justify-content: flex-start; padding: 0 14px 14px; }
+    /* the rail is an off-canvas drawer here, so the beat spans the full
+       width — !important because the offset is set inline per-beat */
+    .view-beat { left: 0 !important; }
     /* the wordmark is redundant beside a full-width labeled drawer */
     #sidebar .sb-wordmark { display: none; }
 

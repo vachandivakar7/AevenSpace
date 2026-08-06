@@ -71,6 +71,7 @@ function route() {
   if (S.settings.showSketches !== false) decor.push(pageSketches());
   if (isForest && S.settings.showGrass !== false) decor.push(pageGrass());
   viewEl.innerHTML = ""; viewEl.append(...decor, inner); viewEl.scrollTop = 0;
+  beatOnSectionChange(sectionId, viewEl);
   if (typeof currentCleanup === "function") { try { currentCleanup(); } catch {} }
   currentCleanup = view.render(inner) || inner.querySelector("[data-cleanup]")?._cleanup || null;
   // any card that registered its own cleanup
@@ -81,6 +82,47 @@ function route() {
   // Floating Aeven bubble is superseded by Today's built-in Aeven rail.
   unmountAevenBubble();
   updateCounts();
+}
+
+/* ── the rail's beat ──
+ * Moving between sections flashes the brand mark over the new screen for a
+ * few hundred ms, beating once — the same mark and rhythm as the boot splash,
+ * so arriving anywhere in the app feels like the same act.
+ *
+ * A caveat worth keeping in mind if this is ever tuned: views render in ~0ms
+ * (synchronous, straight off localStorage), so this is NOT covering a wait —
+ * it is pacing. That is why it is deliberately brief, non-blocking (the real
+ * screen is already painted underneath and stays interactive), and fires only
+ * when the SECTION changes: on every tab switch or deep-page return it would
+ * read as lag rather than polish.
+ *
+ * Skipped entirely under reduced motion, where an unrequested flash is the
+ * exact thing the setting is asking us not to do. */
+let lastBeatSection = null;
+function beatOnSectionChange(sectionId, viewEl) {
+  const first = lastBeatSection === null;
+  const changed = sectionId !== lastBeatSection;
+  lastBeatSection = sectionId;
+  // the boot splash already covers the first paint — don't beat twice over it
+  if (first || !changed) return;
+  if (S.settings.reduceMotion) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+  const prev = document.querySelector(".view-beat");
+  if (prev) prev.remove();
+  // Anchor the overlay to the rail's MEASURED width rather than --sidebar-w:
+  // the root carries a --font-scale zoom, so the token resolves to a scaled
+  // value here and the wash would sit inset from the rail by that difference.
+  const railW = document.getElementById("sidebar")?.getBoundingClientRect().width || 0;
+  const beat = h("div", {
+    class: "view-beat", "aria-hidden": "true",
+    style: `left:${Math.round(railW)}px`,
+  }, h("span", { class: "view-beat-mark" }));
+  // on #shell so it is a sibling of the rail, not a child of the scrolling view
+  document.getElementById("shell").append(beat);
+  // self-removing: animationend rather than a timer, so the node cannot
+  // outlive its animation if the tab is backgrounded mid-transition
+  beat.addEventListener("animationend", () => beat.remove(), { once: true });
 }
 
 /* ── sidebar ──

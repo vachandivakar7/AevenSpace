@@ -1,0 +1,70 @@
+@layer components {
+  /* ── Page-transition beat ──
+     Landing pages are separate documents, so moving between them is a real
+     navigation with a real gap. The brand mark beats once over the page
+     colour to cover it — same mark and rhythm as the app's boot splash and
+     its rail transitions.
+
+     This is not an entrance animation: it never plays on content you are
+     reading, only between pages. See assets/js/page-beat.js.
+
+     Inert by construction — pointer-events:none and aria-hidden — so it can
+     never swallow the click it is decorating. */
+  .page-beat {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    background: var(--color-bg);
+    pointer-events: none;
+  }
+
+  .page-beat-mark {
+    width: 46px;
+    height: 46px;
+    background: url("/assets/brand/mark.svg") center / contain no-repeat;
+  }
+
+  /* leaving: fade up and hold, so the beat is still there as the document swaps */
+  .page-beat.pb-out {
+    animation: pageBeatOutWash 0.26s ease-out both;
+  }
+  .page-beat.pb-out .page-beat-mark {
+    animation: pageBeatMark 0.52s cubic-bezier(0.4, 0, 0.3, 1) both;
+  }
+
+  /* arriving: the mark beats once, then the wash clears off the loaded page */
+  .page-beat.pb-in {
+    animation: pageBeatInWash 0.52s ease-out both;
+  }
+  .page-beat.pb-in .page-beat-mark {
+    animation: pageBeatMark 0.52s cubic-bezier(0.4, 0, 0.3, 1) both;
+  }
+
+  @keyframes pageBeatOutWash {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  @keyframes pageBeatInWash {
+    0%   { opacity: 1; }
+    55%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* two beats and a rest — the brand's heartbeat */
+  @keyframes pageBeatMark {
+    0%   { transform: scale(0.88); opacity: 0; }
+    20%  { transform: scale(1.07); opacity: 1; }
+    38%  { transform: scale(1);    opacity: 1; }
+    56%  { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(1);    opacity: 0; }
+  }
+
+  /* The script bails out under reduced motion before any of this is built.
+     This is the belt-and-braces for a stylesheet that outlives that check. */
+  @media (prefers-reduced-motion: reduce) {
+    .page-beat { display: none; }
+  }
+}
