@@ -383,8 +383,48 @@ body { background: var(--paper); }
 #view[data-view="today"] .o-main-col { padding: 26px 44px 44px; }
 
 /* boot splash */
-#boot { background: var(--paper); }
-#boot .boot-word { font-family: var(--font-hero); color: var(--ink); }
+/* ── boot splash ──
+   The mark beats while the app comes up, then the whole splash fades into the
+   loaded app rather than being cut away. main.js already waits 600ms before
+   removing the node, but app.css dismissed it with `display:none`, so that
+   wait covered a transition that never ran and the splash vanished on a hard
+   frame. This gives it the fade the timing was always written for.
+
+   The beat is a real heartbeat rather than a sine pulse — two beats and a
+   rest, the same rhythm the Aeven mark uses while it thinks — so the splash
+   reads as the brand breathing rather than as a generic throbber. */
+#boot {
+    background: var(--paper);
+    opacity: 1;
+    transition: opacity .45s ease;
+}
+#boot.gone {
+    /* beats display:none from app.css, which would skip the fade entirely */
+    display: flex !important;
+    opacity: 0;
+    pointer-events: none;
+}
+#boot .boot-word { font-family: var(--font-hero); color: var(--ink); letter-spacing: -.01em; }
+#boot .boot-mark {
+    width: 62px; height: 62px;
+    animation: bootBeat 1.6s cubic-bezier(.4, 0, .3, 1) infinite;
+}
+@keyframes bootBeat {
+    0%, 100% { transform: scale(1);    opacity: .92; }
+    12%      { transform: scale(1.09); opacity: 1; }
+    24%      { transform: scale(1);    opacity: .95; }
+    36%      { transform: scale(1.06); opacity: 1; }
+    50%      { transform: scale(1);    opacity: .92; }
+}
+/* the light mark disappears on the dark paper — same swap as the rail's */
+:root[data-theme="dark"] #boot .boot-mark {
+    background-image: url("/assets/brand/mark-dark.svg");
+}
+/* Respect reduced motion: keep the splash, drop the beat. */
+@media (prefers-reduced-motion: reduce) {
+    #boot .boot-mark { animation: none; }
+}
+:root[data-motion="reduced"] #boot .boot-mark { animation: none; }
 
 /* ════════════ shared components, re-skinned ════════════ */
 .btn {
