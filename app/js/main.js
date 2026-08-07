@@ -3,7 +3,7 @@
 import { S, save, setUserScope, subscribe, Assignments, Courses, Wellness, streak, todayStr } from "./store.js";
 import { h, icon, iconEl, iconSolidEl, toast, popMenu, dismissMenu, fmt } from "./ui.js";
 import { initSession, signOutUser } from "./session.js";
-import { stampUsage, enforceRemoteFlags } from "./appFlags.js";
+import { stampUsage, startPresence, enforceRemoteFlags } from "./appFlags.js";
 import { pageVines, pageSketches, pageGrass, mountCornerSky } from "./decor.js";
 import { mountAevenBubble, unmountAevenBubble } from "./aevenBubble.js";
 import { showOnboarding, showAddCoursesPrompt } from "./onboarding.js";
@@ -350,6 +350,7 @@ async function boot() {
       const allowed = await enforceRemoteFlags(sess.user?.uid || null);
       if (!allowed) return; // account suspended or app in maintenance
       stampUsage();
+      startPresence();
     }
     applyPrefs();
     // Sidebar state: an explicit choice this device made wins; otherwise the

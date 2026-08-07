@@ -223,6 +223,30 @@ async function enterDashboard() {
   $("theme-btn").addEventListener("click", toggleTheme);
   $("refresh-btn").addEventListener("click", () => loadData(true).then(() => go(currentPage)));
 
+  /* Auto-refresh. "Online now" is a number that decays — five minutes after a
+     load it is telling you who WAS online, which is worse than not showing it.
+     Every 60s the whole store is re-read and the current page redrawn.
+     Deliberately paused while the tab is hidden: this is a full
+     collectionGroup read, and an admin tab left open on a second monitor
+     should not bill for it all day. Coming back refreshes immediately, so the
+     first thing you see is current rather than however old the tab is. */
+  const AUTO_MS = 60000;
+  let autoTimer = null;
+  const tick = async () => {
+    if (document.hidden) return;
+    // never stack a refresh on top of a slow one
+    if (tick._busy) return;
+    tick._busy = true;
+    try { await loadData(true); go(currentPage); } catch {} finally { tick._busy = false; }
+  };
+  const startAuto = () => { if (!autoTimer) autoTimer = setInterval(tick, AUTO_MS); };
+  const stopAuto = () => { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } };
+  startAuto();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopAuto();
+    else { startAuto(); tick(); }
+  });
+
   // Mobile: the sidebar is off-canvas below 760px with no other way to open
   // it, so wire the hamburger button + tap-outside-to-close.
   $("menu-btn").addEventListener("click", (e) => {
@@ -354,6 +378,18 @@ function normalizeUser(uid, S) {
     grade: p.grade || "",
     createdAt: meta.createdAt || p.createdAt || null,
     lastActive: meta.lastActive || null,
+    /* Presence. The app beats meta.lastActive every ~2 minutes while a tab is
+       visible AND being interacted with (see startPresence in appFlags.js), so
+       a beat inside the last 5 minutes means someone is genuinely at the
+       keyboard now. The window is deliberately wider than the 2-minute beat so
+       one skipped write — a slow sync, a moment of stillness — does not flip
+       somebody offline while they are sat there reading.
+
+       "Idle" is the honest middle: seen within the hour, but not right now. A
+       binary online/offline would have to call that either a lie or a miss. */
+    online: !!meta.lastActive && (Date.now() - meta.lastActive) < 5 * 60e3,
+    idle: !!meta.lastActive && (Date.now() - meta.lastActive) >= 5 * 60e3
+      && (Date.now() - meta.lastActive) < 60 * 60e3,
     onboarded: !!p.onboarded,
     device: meta.device || {},
     lang: meta.lang || "",
@@ -423,7 +459,12 @@ function stats() {
 
   return {
     total: USERS.length,
+    online: USERS.filter((u) => u.online).length,
+    idle: USERS.filter((u) => u.idle).length,
     dau: active(1), wau: active(7), mau: active(30),
+    /* Stickiness. DAU/MAU is the one ratio that says whether the product is a
+       habit or an occasional visit — 1.0 is "every user, every day". */
+    stickiness: active(30) ? active(1) / active(30) : null,
     signups7: signups(7), signups30: signups(30),
     returning, retention, churn,
     courses: sum((u) => u.courses),
@@ -610,10 +651,13 @@ RENDER.overview = (page) => {
     el("div", { class: "section-t" }, "Users"),
     el("div", { class: "grid c4" },
       kpi("Total users", fmt.n(s.total), `${fmt.n(s.signups7)} new this week`),
+      /* Live count first — it is the only number here that changes while you
+         are looking at it, and the one the dashboard did not have before. */
+      kpi("Online now", fmt.n(s.online), s.idle ? `${fmt.n(s.idle)} idle within the hour` : "at the keyboard"),
       kpi("Active today", fmt.n(s.dau), "DAU"),
-      kpi("Active this week", fmt.n(s.wau), "WAU"),
-      kpi("Active this month", fmt.n(s.mau), "MAU")),
+      kpi("Active this week", fmt.n(s.wau), "WAU")),
     el("div", { class: "grid c4", style: "margin-top:0.9rem" },
+      kpi("Active this month", fmt.n(s.mau), "MAU"),
       kpi("New signups · 30d", fmt.n(s.signups30), trendSub(s.signups7, s.signupsPrev7, "vs prev wk")),
       kpi("Returning users", fmt.n(s.returning)),
       kpi("Retention", fmt.pct(s.retention), "active ≤7d of 8–30d cohort"),
@@ -838,7 +882,7 @@ RENDER.users = (page) => {
   const wrap = el("div", { class: "card" });
   const search = el("input", { class: "input", placeholder: "Search name, email, school…", value: uState.q });
   const filterSel = el("select", { class: "input" },
-    ...[["all", "All users"], ["active", "Active ≤7d"], ["idle", "Idle >30d"], ["new", "New ≤7d"], ["suspended", "Suspended"], ["admin", "Admins"], ["integrated", "Has integration"]]
+    ...[["all", "All users"], ["online", "Online now"], ["active", "Active ≤7d"], ["idle", "Idle >30d"], ["new", "New ≤7d"], ["suspended", "Suspended"], ["admin", "Admins"], ["integrated", "Has integration"]]
       .map(([v, l]) => el("option", { value: v, ...(uState.filter === v ? { selected: "" } : {}) }, l)));
   const sortSel = el("select", { class: "input" },
     ...[["lastActive", "Last active"], ["createdAt", "Newest"], ["assignments", "Most assignments"], ["aiMsgs", "Most AI msgs"], ["name", "Name A–Z"]]
@@ -869,7 +913,8 @@ RENDER.users = (page) => {
     let rows = USERS.slice();
     const now = Date.now();
     if (uState.q) { const q = uState.q.toLowerCase(); rows = rows.filter((u) => (u.name + u.email + u.school).toLowerCase().includes(q)); }
-    if (uState.filter === "active") rows = rows.filter((u) => u.lastActive && now - u.lastActive < 7 * 86400e3);
+    if (uState.filter === "online") rows = rows.filter((u) => u.online);
+    else if (uState.filter === "active") rows = rows.filter((u) => u.lastActive && now - u.lastActive < 7 * 86400e3);
     else if (uState.filter === "idle") rows = rows.filter((u) => u.lastActive && now - u.lastActive > 30 * 86400e3);
     else if (uState.filter === "new") rows = rows.filter((u) => u.createdAt && now - u.createdAt < 7 * 86400e3);
     else if (uState.filter === "suspended") rows = rows.filter((u) => u._suspended);
@@ -891,10 +936,16 @@ RENDER.users = (page) => {
     const tb = el("tbody");
     slice.forEach((u) => {
       const av = el("span", { class: "avatar-sm", style: u.avatar ? `background-image:url(${u.avatar})` : "" }, u.avatar ? "" : (u.name[0] || "?").toUpperCase());
+      /* Presence first: whether someone is at the keyboard RIGHT NOW is the
+         most perishable fact on this row, so it outranks the slower labels.
+         Suspension still wins over everything — an account that cannot be used
+         must never read as healthy just because a tab is open. */
       const status = u._suspended ? el("span", { class: "badge red" }, "Suspended")
+        : u.online ? el("span", { class: "badge green live" }, "Online")
+        : u.idle ? el("span", { class: "badge amber" }, "Idle")
         : u._admin ? el("span", { class: "badge violet" }, "Admin")
         : (u.lastActive && now - u.lastActive < 7 * 86400e3) ? el("span", { class: "badge green" }, "Active")
-        : el("span", { class: "badge gray" }, "Idle");
+        : el("span", { class: "badge gray" }, "Away");
       // data-label drives the mobile card layout (see admin.css ≤620px) where
       // the table collapses to stacked labeled rows.
       const tr = el("tr", {},
@@ -955,6 +1006,10 @@ function openUser(u, refresh) {
       el("div", {}, el("b", { style: "font-size:1rem" }, u.name), el("div", { class: "t-mut", style: "font-size:0.78rem" }, u.email || "no email"))),
     kv("UID", el("span", { class: "t-mono" }, u.uid)),
     kv("School", u.school || "—"), kv("State", u.state || "—"), kv("Grade", u.grade || "—"),
+    kv("Presence", u.online ? el("span", { class: "badge green live" }, "Online now")
+      : u.idle ? el("span", { class: "badge amber" }, "Idle · seen within the hour")
+      : u.lastActive ? el("span", { class: "badge gray" }, `Away · ${fmt.ago(u.lastActive)}`)
+      : el("span", { class: "badge gray" }, "Never active")),
     kv("Joined", fmt.dt(u.createdAt)), kv("Last active", `${fmt.dt(u.lastActive)} (${fmt.ago(u.lastActive)})`),
     kv("Onboarded", u.onboarded ? "Yes" : "No"),
     kv("Device", `${u.device.type || "?"} · ${u.device.os || "?"} · ${u.device.browser || "?"}`),
@@ -1030,9 +1085,15 @@ function download(name, content, type) {
   a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
 }
 function exportUsersCSV() {
-  const cols = ["uid", "name", "email", "school", "state", "grade", "createdAt", "lastActive", "courses", "assignments", "assignmentsDone", "sessions", "studyMin", "aiConvos", "aiMsgs", "checkins"];
+  const cols = ["uid", "name", "email", "presence", "school", "state", "grade", "createdAt", "lastActive", "courses", "assignments", "assignmentsDone", "sessions", "studyMin", "aiConvos", "aiMsgs", "checkins"];
   const head = cols.join(",");
-  const rows = USERS.map((u) => cols.map((c) => { let v = u[c]; if (c === "createdAt" || c === "lastActive") v = v ? new Date(v).toISOString() : ""; return `"${String(v ?? "").replace(/"/g, '""')}"`; }).join(","));
+  const rows = USERS.map((u) => cols.map((c) => {
+    let v = u[c];
+    // presence is derived, not stored — spell it out rather than exporting two booleans
+    if (c === "presence") v = u.online ? "online" : u.idle ? "idle" : u.lastActive ? "away" : "never";
+    if (c === "createdAt" || c === "lastActive") v = v ? new Date(v).toISOString() : "";
+    return `"${String(v ?? "").replace(/"/g, '""')}"`;
+  }).join(","));
   download(`aevenspace-users-${todayStr()}.csv`, [head, ...rows].join("\n"), "text/csv");
   audit("export_users_csv", { count: USERS.length });
   toast("Exported CSV");

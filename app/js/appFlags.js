@@ -47,6 +47,52 @@ export function stampUsage() {
   save();
 }
 
+/** Keep `meta.lastActive` fresh while the tab is actually being used.
+ *
+ *  stampUsage() runs once at boot, so lastActive was really a session-START
+ *  time: someone who opened the app two hours ago and never closed the tab
+ *  looked identical to someone who left immediately. That is fine for "active
+ *  today" but useless for "online now", which the admin dashboard needs.
+ *
+ *  Cost is the whole design here. Every write is a billed Firestore operation
+ *  against the user's own store doc, so this is deliberately stingy:
+ *
+ *    · one write every 2 minutes at most, never on a timer alone
+ *    · only while the tab is VISIBLE — a backgrounded tab is not a person
+ *    · only after real interaction since the last beat, so a page left open
+ *      on a second monitor stops writing rather than beating forever
+ *
+ *  Worst case is ~30 writes/hour for someone genuinely working the whole time,
+ *  which is negligible next to the writes their actual edits produce. */
+const BEAT_MS = 120000;      // 2 minutes between writes at most
+let lastBeat = 0;
+let interacted = false;
+
+export function startPresence() {
+  const mark = () => { interacted = true; };
+  // passive: these must never delay a scroll or a keystroke
+  ["pointerdown", "keydown", "scroll", "focus"].forEach((ev) =>
+    window.addEventListener(ev, mark, { passive: true }));
+
+  const beat = () => {
+    if (document.hidden) return;            // not looking at it
+    if (!interacted) return;                // open, but idle
+    const now = Date.now();
+    if (now - lastBeat < BEAT_MS) return;   // too soon
+    lastBeat = now;
+    interacted = false;                     // require fresh activity for the next one
+    const m = (S.meta = S.meta || {});
+    m.lastActive = now;
+    m.activeDays = m.activeDays || {};
+    m.activeDays[todayStr()] = true;
+    save();
+  };
+
+  setInterval(beat, 30000);
+  // Coming back to the tab is itself a signal; beat as soon as it is allowed.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { interacted = true; beat(); } });
+}
+
 /* full-screen blocking notice (suspension / maintenance) */
 function blockApp(title, message, { showSignOut = true } = {}) {
   document.getElementById("boot")?.remove();

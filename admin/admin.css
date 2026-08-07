@@ -279,3 +279,16 @@ tbody tr:last-child td { border-bottom: none; }
     .nav-item { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* ── Live presence ──
+   The badge already draws its own dot via ::before; "online" just makes that
+   dot breathe so a live row is findable at a glance in a long table. Kept to
+   opacity — a scaling dot inside a text run nudges the baseline. */
+.badge.live::before { animation: liveDot 2s ease-in-out infinite; }
+@keyframes liveDot {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge.live::before { animation: none; }
+}
