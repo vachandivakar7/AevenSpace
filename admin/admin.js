@@ -36,14 +36,41 @@ const el = (t, a = {}, ...kids) => {
   for (const c of kids.flat()) if (c != null) n.append(c.nodeType ? c : document.createTextNode(c));
   return n;
 };
+/* Coerce anything that claims to be a timestamp into epoch milliseconds.
+ *
+ *  The app writes plain Date.now() numbers, but a value that has been through
+ *  Firestore can come back as a Timestamp object ({seconds, nanoseconds} or a
+ *  toDate()), and older/imported records can carry an ISO string. Every one of
+ *  those is truthy, so the old code sailed past its `if (!ts)` guard and then
+ *  did arithmetic on an object — which is how "last active" rendered as
+ *  "NaNd ago" and why nobody could ever be online: (now - object) is NaN, and
+ *  every comparison against NaN is false.
+ *
+ *  Returns null for anything it cannot make sense of, so callers get the
+ *  honest "never" instead of a nonsense number. */
+function ms(ts) {
+  if (ts == null) return null;
+  if (typeof ts === "number") return isFinite(ts) ? ts : null;
+  if (ts instanceof Date) { const t = ts.getTime(); return isNaN(t) ? null : t; }
+  if (typeof ts === "string") { const t = Date.parse(ts); return isNaN(t) ? null : t; }
+  if (typeof ts === "object") {
+    if (typeof ts.toMillis === "function") { try { return ts.toMillis(); } catch { return null; } }
+    if (typeof ts.toDate === "function") { try { const d = ts.toDate(); return isNaN(d) ? null : d.getTime(); } catch { return null; } }
+    if (typeof ts.seconds === "number") return ts.seconds * 1000 + Math.round((ts.nanoseconds || 0) / 1e6);
+    if (typeof ts._seconds === "number") return ts._seconds * 1000 + Math.round((ts._nanoseconds || 0) / 1e6);
+  }
+  return null;
+}
+
 const fmt = {
   n: (x) => (x == null ? "—" : Number(x).toLocaleString()),
   pct: (x) => (x == null || isNaN(x) ? "—" : `${(x * 100).toFixed(1)}%`),
-  date: (ts) => (ts ? new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—"),
-  dt: (ts) => (ts ? new Date(ts).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"),
+  date: (ts) => { const t = ms(ts); return t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—"; },
+  dt: (ts) => { const t = ms(ts); return t ? new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; },
   ago: (ts) => {
-    if (!ts) return "never";
-    const s = (Date.now() - ts) / 1000;
+    const t = ms(ts);
+    if (!t) return "never";
+    const s = (Date.now() - t) / 1000;
     if (s < 60) return "just now"; if (s < 3600) return `${Math.floor(s / 60)}m ago`;
     if (s < 86400) return `${Math.floor(s / 3600)}h ago`; return `${Math.floor(s / 86400)}d ago`;
   },
@@ -376,8 +403,8 @@ function normalizeUser(uid, S) {
     school: p.school || "",
     state: p.state || "",
     grade: p.grade || "",
-    createdAt: meta.createdAt || p.createdAt || null,
-    lastActive: meta.lastActive || null,
+    createdAt: ms(meta.createdAt) || ms(p.createdAt) || null,
+    lastActive: ms(meta.lastActive) || null,
     /* Presence. The app beats meta.lastActive every ~2 minutes while a tab is
        visible AND being interacted with (see startPresence in appFlags.js), so
        a beat inside the last 5 minutes means someone is genuinely at the
@@ -392,9 +419,9 @@ function normalizeUser(uid, S) {
        "unknown" rather than a guess — it fills in the next time they load. */
     authProviders: meta.authProviders || "",
     emailVerified: meta.emailVerified === true,
-    online: !!meta.lastActive && (Date.now() - meta.lastActive) < 5 * 60e3,
-    idle: !!meta.lastActive && (Date.now() - meta.lastActive) >= 5 * 60e3
-      && (Date.now() - meta.lastActive) < 60 * 60e3,
+    online: !!ms(meta.lastActive) && (Date.now() - ms(meta.lastActive)) < 5 * 60e3,
+    idle: !!ms(meta.lastActive) && (Date.now() - ms(meta.lastActive)) >= 5 * 60e3
+      && (Date.now() - ms(meta.lastActive)) < 60 * 60e3,
     onboarded: !!p.onboarded,
     device: meta.device || {},
     lang: meta.lang || "",
