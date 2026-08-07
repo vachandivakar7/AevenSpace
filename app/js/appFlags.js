@@ -31,11 +31,40 @@ function deviceInfo() {
   return { browser, os, type: mobile ? "mobile" : "desktop" };
 }
 
-/** Record usage metadata into S.meta (synced to Firestore with the store). */
-export function stampUsage() {
+/** How this account signs in, from Firebase's own record of it.
+ *
+ *  providerData is the authoritative list — an account created with a password
+ *  and later linked to Google carries both, so this returns every provider
+ *  rather than picking one and quietly hiding the other. The admin cares about
+ *  the real answer: "google", "password", or "google+password".
+ *
+ *  Falls back to providerId on the user object for the rare case where
+ *  providerData is empty (some anonymous/custom-token flows). */
+function authProviders(user) {
+  if (!user) return "";
+  const ids = (user.providerData || [])
+    .map((p) => p && p.providerId)
+    .filter(Boolean)
+    .map((id) => (id === "google.com" ? "google" : id === "password" ? "password" : id));
+  if (!ids.length && user.providerId) return user.providerId === "firebase" ? "" : user.providerId;
+  return Array.from(new Set(ids)).sort().join("+");
+}
+
+/** Record usage metadata into S.meta (synced to Firestore with the store).
+ *  `user` is the Firebase user (null in demo/offline mode). */
+export function stampUsage(user) {
   const now = Date.now();
   const m = (S.meta = S.meta || {});
   if (!m.createdAt) m.createdAt = now;
+  /* Sign-in method. Recorded on every boot rather than once at creation, so an
+     account that later links Google (or drops it) corrects itself instead of
+     showing whatever was true on the day it signed up. */
+  const providers = authProviders(user);
+  if (providers) m.authProviders = providers;
+  // Firebase's own creation timestamp beats our first-boot guess when present.
+  const created = user && user.metadata && user.metadata.creationTime;
+  if (created) { const t = Date.parse(created); if (!isNaN(t)) m.createdAt = t; }
+  if (user && typeof user.emailVerified === "boolean") m.emailVerified = user.emailVerified;
   m.lastActive = now;
   m.device = deviceInfo();
   m.lang = navigator.language || "";

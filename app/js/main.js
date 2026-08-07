@@ -349,7 +349,7 @@ async function boot() {
     if (!demoMode) {
       const allowed = await enforceRemoteFlags(sess.user?.uid || null);
       if (!allowed) return; // account suspended or app in maintenance
-      stampUsage();
+      stampUsage(sess.user);
       startPresence();
     }
     applyPrefs();

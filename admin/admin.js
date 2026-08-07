@@ -387,6 +387,11 @@ function normalizeUser(uid, S) {
 
        "Idle" is the honest middle: seen within the hour, but not right now. A
        binary online/offline would have to call that either a lie or a miss. */
+    /* How they sign in, as recorded by the app from Firebase providerData.
+       Accounts that predate this being tracked have nothing stored, which is
+       "unknown" rather than a guess — it fills in the next time they load. */
+    authProviders: meta.authProviders || "",
+    emailVerified: meta.emailVerified === true,
     online: !!meta.lastActive && (Date.now() - meta.lastActive) < 5 * 60e3,
     idle: !!meta.lastActive && (Date.now() - meta.lastActive) >= 5 * 60e3
       && (Date.now() - meta.lastActive) < 60 * 60e3,
@@ -460,6 +465,9 @@ function stats() {
   return {
     total: USERS.length,
     online: USERS.filter((u) => u.online).length,
+    authGoogle: USERS.filter((u) => u.authProviders.includes("google")).length,
+    authPassword: USERS.filter((u) => u.authProviders.includes("password")).length,
+    authUnknown: USERS.filter((u) => !u.authProviders).length,
     idle: USERS.filter((u) => u.idle).length,
     dau: active(1), wau: active(7), mau: active(30),
     /* Stickiness. DAU/MAU is the one ratio that says whether the product is a
@@ -660,8 +668,12 @@ RENDER.overview = (page) => {
       kpi("Active this month", fmt.n(s.mau), "MAU"),
       kpi("New signups · 30d", fmt.n(s.signups30), trendSub(s.signups7, s.signupsPrev7, "vs prev wk")),
       kpi("Returning users", fmt.n(s.returning)),
-      kpi("Retention", fmt.pct(s.retention), "active ≤7d of 8–30d cohort"),
-      kpi("Churn rate", fmt.pct(s.churn), "idle &gt;30d")),
+      kpi("Retention", fmt.pct(s.retention), "active ≤7d of 8–30d cohort")),
+    el("div", { class: "grid c4", style: "margin-top:0.9rem" },
+      kpi("Churn rate", fmt.pct(s.churn), "idle &gt;30d"),
+      kpi("Google sign-in", fmt.n(s.authGoogle), s.authUnknown ? `${fmt.n(s.authUnknown)} not yet recorded` : "of all accounts"),
+      kpi("Password sign-in", fmt.n(s.authPassword), "email + password"),
+      kpi("Email verified", fmt.n(USERS.filter((u) => u.emailVerified).length), "of all accounts")),
     el("div", { class: "grid c4", style: "margin-top:0.9rem" },
       kpi("Stickiness", fmt.pct(s.stickiness), "DAU / MAU"),
       kpi("WoW active growth", s.wowGrowth == null ? "—" : signed(s.wowGrowth), "vs previous week"),
@@ -882,7 +894,7 @@ RENDER.users = (page) => {
   const wrap = el("div", { class: "card" });
   const search = el("input", { class: "input", placeholder: "Search name, email, school…", value: uState.q });
   const filterSel = el("select", { class: "input" },
-    ...[["all", "All users"], ["online", "Online now"], ["active", "Active ≤7d"], ["idle", "Idle >30d"], ["new", "New ≤7d"], ["suspended", "Suspended"], ["admin", "Admins"], ["integrated", "Has integration"]]
+    ...[["all", "All users"], ["online", "Online now"], ["active", "Active ≤7d"], ["idle", "Idle >30d"], ["new", "New ≤7d"], ["suspended", "Suspended"], ["admin", "Admins"], ["integrated", "Has integration"], ["google", "Google sign-in"], ["password", "Password sign-in"]]
       .map(([v, l]) => el("option", { value: v, ...(uState.filter === v ? { selected: "" } : {}) }, l)));
   const sortSel = el("select", { class: "input" },
     ...[["lastActive", "Last active"], ["createdAt", "Newest"], ["assignments", "Most assignments"], ["aiMsgs", "Most AI msgs"], ["name", "Name A–Z"]]
@@ -920,6 +932,8 @@ RENDER.users = (page) => {
     else if (uState.filter === "suspended") rows = rows.filter((u) => u._suspended);
     else if (uState.filter === "admin") rows = rows.filter((u) => u._admin);
     else if (uState.filter === "integrated") rows = rows.filter((u) => u.integrations.length);
+    else if (uState.filter === "google") rows = rows.filter((u) => u.authProviders.includes("google"));
+    else if (uState.filter === "password") rows = rows.filter((u) => u.authProviders.includes("password"));
     rows.sort((a, b) => {
       if (uState.sort === "name") return (a.name || "").localeCompare(b.name || "");
       return (b[uState.sort] || 0) - (a[uState.sort] || 0);
@@ -932,7 +946,7 @@ RENDER.users = (page) => {
     body.innerHTML = "";
     const table = el("table");
     table.append(el("thead", {}, el("tr", {},
-      ...["User", "School", "Joined", "Last active", "Assign.", "AI", "Status"].map((h) => el("th", {}, h)))));
+      ...["User", "Sign-in", "School", "Joined", "Last active", "Assign.", "AI", "Status"].map((h) => el("th", {}, h)))));
     const tb = el("tbody");
     slice.forEach((u) => {
       const av = el("span", { class: "avatar-sm", style: u.avatar ? `background-image:url(${u.avatar})` : "" }, u.avatar ? "" : (u.name[0] || "?").toUpperCase());
@@ -950,6 +964,7 @@ RENDER.users = (page) => {
       // the table collapses to stacked labeled rows.
       const tr = el("tr", {},
         el("td", { "data-label": "User", class: "td-user" }, av, el("span", {}, el("b", {}, u.name), u.email ? el("div", { class: "t-mut", style: "font-size:0.72rem" }, u.email) : null)),
+        el("td", { "data-label": "Sign-in" }, authBadge(u)),
         el("td", { "data-label": "School", class: "t-mut" }, u.school || "—"),
         el("td", { "data-label": "Joined", class: "t-mut" }, fmt.date(u.createdAt)),
         el("td", { "data-label": "Last active", class: "t-mut" }, fmt.ago(u.lastActive)),
@@ -1006,6 +1021,8 @@ function openUser(u, refresh) {
       el("div", {}, el("b", { style: "font-size:1rem" }, u.name), el("div", { class: "t-mut", style: "font-size:0.78rem" }, u.email || "no email"))),
     kv("UID", el("span", { class: "t-mono" }, u.uid)),
     kv("School", u.school || "—"), kv("State", u.state || "—"), kv("Grade", u.grade || "—"),
+    kv("Sign-in method", authBadge(u)),
+    kv("Email verified", u.emailVerified ? "Yes" : "No"),
     kv("Presence", u.online ? el("span", { class: "badge green live" }, "Online now")
       : u.idle ? el("span", { class: "badge amber" }, "Idle · seen within the hour")
       : u.lastActive ? el("span", { class: "badge gray" }, `Away · ${fmt.ago(u.lastActive)}`)
@@ -1084,8 +1101,19 @@ function download(name, content, type) {
   const blob = new Blob([content], { type }); const a = el("a");
   a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
 }
+/* Sign-in method as a badge. Google and password are visually distinct
+   because they behave differently in support: a password account can be sent
+   a reset, a Google one cannot. Both = the account has linked the two. */
+function authBadge(u) {
+  const a = u.authProviders || "";
+  if (a.includes("google") && a.includes("password")) return el("span", { class: "badge violet" }, "Google + Password");
+  if (a.includes("google")) return el("span", { class: "badge blue" }, "Google");
+  if (a.includes("password")) return el("span", { class: "badge gray" }, "Password");
+  return el("span", { class: "badge gray", title: "Not recorded yet — fills in next time this user opens the app" }, "Unknown");
+}
+
 function exportUsersCSV() {
-  const cols = ["uid", "name", "email", "presence", "school", "state", "grade", "createdAt", "lastActive", "courses", "assignments", "assignmentsDone", "sessions", "studyMin", "aiConvos", "aiMsgs", "checkins"];
+  const cols = ["uid", "name", "email", "authProviders", "emailVerified", "presence", "school", "state", "grade", "createdAt", "lastActive", "courses", "assignments", "assignmentsDone", "sessions", "studyMin", "aiConvos", "aiMsgs", "checkins"];
   const head = cols.join(",");
   const rows = USERS.map((u) => cols.map((c) => {
     let v = u[c];
