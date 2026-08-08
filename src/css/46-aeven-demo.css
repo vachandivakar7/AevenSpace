@@ -1,0 +1,173 @@
+@layer components {
+  /* ── Demo 01 · the Aeven conversation ──────────────────────────────────────
+     A self-contained replay of one exchange: the mark resolves, the greeting
+     settles, a question types itself, and the answer streams back.
+
+     Ported from a standalone prototype, with three things changed to make it
+     part of this site rather than a page pasted into it:
+
+       · colours come from the site tokens, not the prototype's own hexes, so
+         it follows the palette (and would follow a future dark mode) instead
+         of pinning its own cream;
+       · type is the site's --font-body / --font-heading — the prototype
+         pulled Inter off Google Fonts, which would have been a third webfont
+         request for one component;
+       · it sizes to its container with aspect-ratio rather than filling the
+         viewport height.
+
+     Everything is scoped under .ad-stage. The showcase's own demo styles key
+     off .fx-ai and friends, so there is no overlap. */
+  .ad-stage {
+    --ad-sunk: var(--color-surface, #EBE1CE);
+    --ad-line: var(--color-border, #DFD3BC);
+    --ad-clay: var(--color-accent, #C1763D);
+    --ad-clay-soft: var(--color-accent-400, #D9A276);
+    --ad-moss: var(--color-accent-2, #6F8156);
+    --ad-ink: var(--color-text, #181613);
+    --ad-muted: var(--color-text-soft, #A2978A);
+    --ad-ease: cubic-bezier(.22, .9, .24, 1);
+    --ad-ease-soft: cubic-bezier(.4, 0, .2, 1);
+
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--color-bg, #F2EADB);
+    border: 1px solid var(--ad-line);
+    font-family: var(--font-body);
+    color: var(--ad-ink);
+  }
+
+  /* persistent chrome */
+  .ad-chrome { position: absolute; top: 18px; left: 18px; display: flex; gap: 8px; z-index: 5; }
+  .ad-chip {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--ad-line);
+    display: grid; place-items: center;
+    color: var(--ad-muted); background: transparent;
+  }
+  .ad-chip svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; }
+
+  .ad-mark circle { fill: none; stroke-width: 1.7; vector-effect: non-scaling-stroke; }
+  .ad-ring-a { stroke: var(--ad-clay); }
+  .ad-ring-b { stroke: var(--ad-moss); }
+
+  /* empty state */
+  .ad-hero {
+    position: absolute; left: 0; right: 0; top: 39%;
+    transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0 20px;
+    transition: opacity .5s var(--ad-ease-soft), transform .6s var(--ad-ease), filter .5s linear;
+  }
+  .ad-hero.is-gone { opacity: 0; transform: translateY(-50%) translateY(-18px); filter: blur(6px); pointer-events: none; }
+  .ad-hero .ad-mark { width: 62px; height: 37px; opacity: 0; }
+  .ad-hero.is-lit .ad-mark { animation: adMarkIn .9s var(--ad-ease) forwards; }
+  @keyframes adMarkIn { to { opacity: 1; } }
+  .ad-hero .ad-mark circle { stroke-dasharray: 82; stroke-dashoffset: 82; }
+  .ad-hero.is-lit .ad-ring-a { animation: adDraw .8s var(--ad-ease-soft) forwards, adSlideA .9s var(--ad-ease) forwards; }
+  .ad-hero.is-lit .ad-ring-b { animation: adDraw .8s .08s var(--ad-ease-soft) forwards, adSlideB .9s .08s var(--ad-ease) forwards; }
+  @keyframes adDraw { to { stroke-dashoffset: 0; } }
+  @keyframes adSlideA { from { transform: translateX(-7px); } to { transform: none; } }
+  @keyframes adSlideB { from { transform: translateX(7px); } to { transform: none; } }
+
+  .ad-headline {
+    font-family: var(--font-heading);
+    font-weight: var(--font-heading-weight, 400);
+    font-size: clamp(20px, 2.4vw, 30px);
+    letter-spacing: -.005em; line-height: 1.12;
+    margin: 22px 0 0; text-align: center; max-width: 16ch;
+  }
+  .ad-headline .ad-w { display: inline-block; opacity: 0; transform: translateY(14px); filter: blur(5px); }
+  .ad-headline .ad-w.is-in {
+    opacity: 1; transform: none; filter: none;
+    transition: opacity .55s var(--ad-ease-soft), transform .7s var(--ad-ease), filter .55s linear;
+  }
+
+  /* thread */
+  .ad-thread {
+    position: absolute; top: 0; left: 0; right: 0;
+    padding: 58px clamp(14px, 2vw, 26px) 0;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .ad-bubble {
+    align-self: flex-end; max-width: 78%;
+    background: var(--ad-sunk); border: 1px solid rgba(0, 0, 0, .045);
+    border-radius: 14px; padding: 10px 15px;
+    font-size: clamp(12px, .95vw, 14px); line-height: 1.45;
+    opacity: 0; transform: translateY(26px) scale(.985);
+  }
+  .ad-bubble.is-in { opacity: 1; transform: none; transition: opacity .45s var(--ad-ease-soft), transform .7s var(--ad-ease); }
+
+  .ad-reply { display: flex; gap: 11px; align-items: flex-start; opacity: 0; }
+  .ad-reply.is-in { opacity: 1; transition: opacity .35s var(--ad-ease-soft); }
+  .ad-reply .ad-mark { width: 26px; height: 16px; flex: none; margin-top: 3px; }
+  .ad-reply.is-thinking .ad-mark { animation: adBreathe 1.15s var(--ad-ease-soft) infinite; }
+  @keyframes adBreathe {
+    0%, 100% { opacity: .42; transform: scale(.94); }
+    50%      { opacity: 1;   transform: scale(1.04); }
+  }
+  .ad-reply p { margin: 0; font-size: clamp(12px, .95vw, 14px); line-height: 1.62; }
+  .ad-reply .ad-w { opacity: 0; filter: blur(4px); }
+  .ad-reply .ad-w.is-in { opacity: 1; filter: none; transition: opacity .3s var(--ad-ease-soft), filter .3s linear; }
+
+  /* composer */
+  .ad-composer {
+    position: absolute; left: 50%; bottom: clamp(12px, 3vh, 22px);
+    width: 92%;
+    transform: translateX(-50%) translateY(var(--ad-dy, 0px));
+    display: flex; align-items: center; gap: 8px;
+    background: var(--ad-sunk); border: 1.5px solid var(--ad-clay);
+    border-radius: 999px; padding: 10px 8px 10px clamp(14px, 1.6vw, 20px);
+    opacity: 0;
+    transition: transform .85s var(--ad-ease), width .85s var(--ad-ease), opacity .5s var(--ad-ease-soft);
+  }
+  .ad-composer.is-in { opacity: 1; }
+  .ad-composer.is-centered { width: min(420px, 84%); }
+
+  .ad-field { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; height: 20px; }
+  .ad-ghost { position: absolute; left: 0; color: var(--ad-muted); font-size: clamp(12px, .95vw, 14px); transition: opacity .25s linear; }
+  .ad-ghost.is-hidden { opacity: 0; }
+  .ad-typed { font-size: clamp(12px, .95vw, 14px); white-space: nowrap; overflow: hidden; }
+  .ad-caret { width: 1.5px; height: 1.15em; background: var(--ad-ink); opacity: 0; margin-left: 1px; flex: none; border-radius: 1px; }
+  .ad-caret.is-on { animation: adBlink 1.05s steps(1, end) infinite; }
+  @keyframes adBlink { 0%, 49% { opacity: .85; } 50%, 100% { opacity: 0; } }
+
+  .ad-pip { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--ad-clay-soft); }
+  .ad-pip.is-live { animation: adPip 2.4s var(--ad-ease-soft) infinite; }
+  @keyframes adPip { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.1); } }
+
+  .ad-send {
+    width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%;
+    background: var(--ad-clay); display: grid; place-items: center;
+    transition: transform .35s var(--ad-ease);
+  }
+  .ad-send svg {
+    width: 16px; height: 16px; fill: none; stroke: var(--color-bg, #FBF6EC);
+    stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round;
+    transition: transform .5s var(--ad-ease), opacity .3s linear;
+  }
+  .ad-send.is-pressed { transform: scale(.88); }
+  .ad-send.is-fired svg { transform: translate(16px, -16px) scale(.7); opacity: 0; }
+
+  @media (max-width: 900px) {
+    .ad-stage { aspect-ratio: 5 / 4; }
+  }
+  @media (max-width: 640px) {
+    .ad-stage { aspect-ratio: 3 / 4; }
+    .ad-composer { padding: 9px 7px 9px 14px; }
+    .ad-bubble { max-width: 88%; }
+  }
+
+  /* The site kills animation globally (80-motion.css) and exempts only the
+     demos by id; this component is inside #aeven-ai's media column, so it is
+     covered by that carve-out. Reduced motion still stops everything and the
+     script paints the finished conversation instead. */
+  @media (prefers-reduced-motion: reduce) {
+    .ad-stage *, .ad-stage *::before, .ad-stage *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

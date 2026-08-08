@@ -7,6 +7,7 @@ permalink: "/"
 heroSim: true
 pageScripts:
   - home-showcase
+  - aeven-demo
 ---
 <section id="top" style="max-width:1240px;margin:0 auto;padding:78px 32px 0;position:relative">
   <div class="hero-copy" style="position:relative;z-index:1;max-width:900px;margin:0 auto">
@@ -125,37 +126,40 @@ pageScripts:
     </div>
 
     <div class="fx-col-media">
-      <div class="fx-demo fx-ai" data-demo="ai" aria-hidden="true">
-        <div class="fx-head">
-          <span class="fx-mark"><svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="fxlm"><circle cx="16.5" cy="24" r="15.5"/></clipPath></defs><circle cx="16.5" cy="24" r="15.5" fill="var(--color-accent)"/><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2)"/><g clip-path="url(#fxlm)"><circle cx="31.5" cy="24" r="15.5" fill="var(--color-accent-2-800)"/></g></svg></span>
-          <span class="fx-head-t">Aeven</span>
-          <span class="fx-head-ctx">Reading your week · 4 courses</span>
+      {#- Demo 01 replays one real exchange with Aeven. Decorative — the copy
+          beside it makes the same point in text — so the whole stage is
+          hidden from assistive tech rather than read out as a conversation
+          that never happened. Driven by assets/js/aeven-demo.js, which only
+          runs it while it is on screen. -#}
+      <div class="ad-stage" id="aeven-demo" aria-hidden="true">
+        <div class="ad-chrome">
+          <div class="ad-chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></div>
+          <div class="ad-chip"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
         </div>
 
-        <div class="fx-ai-body">
-          <div class="fx-msg fx-msg--ai fx-msg--greet"><p>Morning, Maya. I've read your week — four courses, three deadlines and a test. What do you want to look at?</p></div>
-          <div class="fx-msg fx-msg--me fx-anim"><p>I have a biology test Friday, a precalc quiz tomorrow, and two assignments due.</p></div>
-          <div class="fx-dots fx-anim"><i></i><i></i><i></i></div>
-          <div class="fx-msg fx-msg--ai fx-anim"><p data-type>Four things across three days. The precalc quiz is closest, so it goes tonight — here's the rest, broken down.</p></div>
+        <div class="ad-hero">
+          <svg class="ad-mark" viewBox="0 0 74 44" aria-hidden="true"><circle class="ad-ring-a" cx="30" cy="22" r="13"/><circle class="ad-ring-b" cx="44" cy="22" r="13"/></svg>
+          <h3 class="ad-headline"></h3>
+        </div>
 
-          <div class="fx-plan fx-anim">
-            <div class="fx-plan-head"><span class="fx-k">Study plan · through Friday</span><span class="fx-plan-total">2h 55m</span></div>
-            <ul class="fx-plan-list">
-              <li class="fx-plan-row fx-anim"><span class="fx-when">Tonight<b>6:30 pm</b></span><span class="fx-plan-b"><span class="t">Precalc — practice set 4</span><span class="m">Precalculus · quiz tomorrow</span></span><span class="fx-dur">45m</span><span class="fx-prio hi"></span></li>
-              <li class="fx-plan-row fx-anim"><span class="fx-when">Tonight<b>7:40 pm</b></span><span class="fx-plan-b"><span class="t">English response — first draft</span><span class="m">English II · due Wednesday</span></span><span class="fx-dur">30m</span><span class="fx-prio md"></span></li>
-              <li class="fx-plan-row fx-anim"><span class="fx-when">Wed<b>4:00 pm</b></span><span class="fx-plan-b"><span class="t">Biology unit 4 — notes to flashcards</span><span class="m">Biology · test Friday</span></span><span class="fx-dur">40m</span><span class="fx-prio md"></span></li>
-              <li class="fx-plan-row fx-anim"><span class="fx-when">Thu<b>4:30 pm</b></span><span class="fx-plan-b"><span class="t">Biology practice test, full run</span><span class="m">Biology · last block before Friday</span></span><span class="fx-dur">60m</span><span class="fx-prio lo"></span></li>
-            </ul>
-            <div class="fx-plan-foot">
-              <span class="fx-plan-note" data-done="4 blocks added — Thursday evening still free.">Thursday evening kept free.</span>
-              <span class="fx-btn" data-done="Added">Add to my week</span>
-            </div>
+        <div class="ad-thread">
+          <div class="ad-bubble"></div>
+          <div class="ad-reply">
+            <svg class="ad-mark" viewBox="0 0 74 44" aria-hidden="true"><circle class="ad-ring-a" cx="30" cy="22" r="13"/><circle class="ad-ring-b" cx="44" cy="22" r="13"/></svg>
+            <p></p>
           </div>
         </div>
 
-        <div class="fx-composer">
-          <span class="fx-composer-t" data-type="I have a biology test Friday, a precalc quiz tomorrow, and two assignments due.">Ask Aeven about your week…</span><span class="fx-caret"></span>
-          <span class="fx-send" aria-hidden="true"><svg class="icon icon--bold" style="--icon-size:13px"><use href="/assets/sprite.svg#check"/></svg></span>
+        <div class="ad-composer is-centered">
+          <div class="ad-field">
+            <span class="ad-ghost">Ask Aeven anything…</span>
+            <span class="ad-typed"></span>
+          </div>
+          <span class="ad-caret"></span>
+          <span class="ad-pip"></span>
+          <button class="ad-send" type="button" tabindex="-1" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M21 3 3 10.2l7.3 2.6 2.6 7.3z"/><path d="M21 3 10.3 12.8"/></svg>
+          </button>
         </div>
       </div>
     </div>
