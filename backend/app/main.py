@@ -27,8 +27,18 @@ from app.config import Settings, get_settings
 from app.database import create_all, engine, ping
 from app.errors import REQUEST_ID_HEADER, RequestContextMiddleware, register_exception_handlers
 from app.logging_config import configure_logging
-from app.routers import health, tasks
-from app.security import API_KEY_HEADER_NAME
+from app.routers import (
+    auth,
+    blocks,
+    comments,
+    demo,
+    health,
+    pages,
+    realtime,
+    search,
+    tasks,
+    workspaces,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -87,9 +97,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "Backend API for AevenSpace.\n\n"
-            f"Authenticated endpoints require the `{API_KEY_HEADER_NAME}` header. "
-            "`GET /api/health` is public."
+            "A collaborative document workspace.\n\n"
+            "**Everything is a block.** A page is an ordered tree of blocks — "
+            "paragraphs, headings, to-dos, toggles, images — and blocks nest "
+            "inside each other. Pages nest inside pages to form the sidebar.\n\n"
+            "**Authentication.** `POST /api/auth/signup` or `/login` returns an "
+            "access token; send it as `Authorization: Bearer <token>`. Only "
+            "`GET /api/health` and the auth endpoints are public.\n\n"
+            "**Live collaboration.** Subscribe to `ws://…/api/ws/pages/{page_id}"
+            "?token=…` to receive other people's edits as they happen."
         ),
         lifespan=lifespan,
         # Docs can be switched off per environment; they are on by default.
@@ -101,12 +117,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     _configure_middleware(app, settings)
     register_exception_handlers(app)
 
+    # Order is presentational only — FastAPI matches on the fully-qualified
+    # path, so no route here shadows another. It sets the section order in /docs.
     app.include_router(health.router, prefix=API_PREFIX)
+    app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(workspaces.router, prefix=API_PREFIX)
+    app.include_router(pages.router, prefix=API_PREFIX)
+    app.include_router(blocks.router, prefix=API_PREFIX)
+    app.include_router(comments.router, prefix=API_PREFIX)
+    app.include_router(search.router, prefix=API_PREFIX)
     app.include_router(tasks.router, prefix=API_PREFIX)
+    app.include_router(realtime.router, prefix=API_PREFIX)
+    if settings.enable_demo:
+        app.include_router(demo.router)
 
     @app.get("/", include_in_schema=False)
     def root() -> RedirectResponse:
-        """Send a browser hitting the bare host to the docs."""
+        """Send a browser hitting the bare host somewhere useful."""
+        if settings.enable_demo:
+            return RedirectResponse(url="/demo")
         return RedirectResponse(url="/docs" if settings.enable_docs else f"{API_PREFIX}/health")
 
     return app
@@ -143,8 +172,8 @@ def _configure_middleware(app: FastAPI, settings: Settings) -> None:
         allow_origin_regex=settings.cors_origin_regex,
         # Only enable with an explicit origin list; cookies cross-origin need it.
         allow_credentials=settings.cors_allow_credentials,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", API_KEY_HEADER_NAME, REQUEST_ID_HEADER],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-API-Key", REQUEST_ID_HEADER],
         # Without this the frontend's JS cannot read the header off the response.
         expose_headers=[REQUEST_ID_HEADER],
         # Cache the preflight so a burst of writes isn't doubled by OPTIONS.

@@ -21,7 +21,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models import Task, TaskStatus
-from app.schemas import TaskCreate
+from app.schemas.legacy_task import TaskCreate
 
 logger = logging.getLogger(__name__)
 
@@ -30,14 +30,18 @@ logger = logging.getLogger(__name__)
 MAX_PAGE_SIZE = 100
 
 
-def create_task(db: Session, payload: TaskCreate) -> Task:
+def create_task(db: Session, payload: TaskCreate, *, owner_id: str) -> Task:
     """Insert one task and return it, fully populated.
 
-    The client cannot set ``id``/``created_at``/``updated_at``: they are not on
-    ``TaskCreate``, and only fields listed there are copied across.
+    ``owner_id`` is a parameter rather than a body field on purpose: the caller
+    passes the authenticated user's id, so a client cannot write a task onto
+    someone else's list by naming them.
+
+    The client also cannot set ``id``/``created_at``/``updated_at``: they are
+    not on ``TaskCreate``, and only fields listed there are copied across.
     """
     task = Task(
-        owner_id=payload.owner_id,
+        owner_id=owner_id,
         title=payload.title,
         description=payload.description,
         status=payload.status,
@@ -57,7 +61,7 @@ def create_task(db: Session, payload: TaskCreate) -> Task:
         db.refresh(task)
     except SQLAlchemyError:
         db.rollback()
-        logger.exception("Failed to insert task for owner_id=%s", payload.owner_id)
+        logger.exception("Failed to insert task for owner_id=%s", owner_id)
         raise
 
     logger.info("Created task id=%s for owner_id=%s", task.id, task.owner_id)

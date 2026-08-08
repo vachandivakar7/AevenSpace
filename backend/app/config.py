@@ -17,6 +17,7 @@ configuration therefore fails at startup with a precise message rather than at
 from __future__ import annotations
 
 import logging
+import secrets
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -147,6 +148,7 @@ class Settings:
     debug: bool
     log_level: str
     enable_docs: bool
+    enable_demo: bool
 
     # ── database ──
     database_url: str
@@ -159,6 +161,10 @@ class Settings:
 
     # ── security ──
     api_keys: tuple[str, ...]
+    jwt_secret: str
+    access_token_minutes: int
+    refresh_token_days: int
+    signups_open: bool
     cors_origins: tuple[str, ...]
     cors_origin_regex: str | None
     cors_allow_credentials: bool
@@ -190,16 +196,30 @@ def _build_settings() -> Settings:
     # ── cross-field validation ──────────────────────────────────────────────
     # Each of these is a real production incident caught at boot instead.
 
-    if is_production and not api_keys:
-        raise ConfigError(
-            "API_KEYS must be set in production — the write endpoints refuse "
-            "every request without it."
-        )
     if not api_keys:
-        logger.warning(
-            "API_KEYS is empty: authenticated endpoints will reject all requests. "
-            "Set API_KEYS in backend/.env before calling POST /api/tasks."
+        logger.info(
+            "API_KEYS is empty. Only the optional service endpoints need it; user "
+            "traffic authenticates with JWTs from /api/auth/login."
         )
+
+    # The JWT signing key. Everything a signed-in user can do rests on this one
+    # secret, so a default is only tolerable outside production — and even then
+    # it is per-process, which logs users out on restart rather than shipping a
+    # publicly known key.
+    jwt_secret = _get_str("JWT_SECRET")
+    if is_production and not jwt_secret:
+        raise ConfigError(
+            "JWT_SECRET must be set in production. Generate one with:\n"
+            '  python -c "import secrets; print(secrets.token_urlsafe(48))"'
+        )
+    if not jwt_secret:
+        jwt_secret = secrets.token_urlsafe(48)
+        logger.warning(
+            "JWT_SECRET is not set; using a random per-process key. Every restart "
+            "invalidates existing sessions. Set JWT_SECRET in backend/.env."
+        )
+    elif len(jwt_secret) < 32:
+        raise ConfigError("JWT_SECRET must be at least 32 characters.")
 
     if "*" in cors_origins and cors_allow_credentials:
         # The browser rejects this combination anyway, and treating it as
@@ -224,6 +244,8 @@ def _build_settings() -> Settings:
         debug=_get_bool("DEBUG", not is_production),
         log_level=(_get_str("LOG_LEVEL", "INFO") or "INFO").upper(),
         enable_docs=_get_bool("ENABLE_DOCS", True),
+        # A harness, not a product surface: off in production unless asked for.
+        enable_demo=_get_bool("ENABLE_DEMO", not is_production),
         database_url=database_url,
         db_pool_size=_get_int("DB_POOL_SIZE", 5),
         db_max_overflow=_get_int("DB_MAX_OVERFLOW", 10),
@@ -235,6 +257,11 @@ def _build_settings() -> Settings:
         db_echo=_get_bool("DB_ECHO", False),
         auto_create_tables=_get_bool("AUTO_CREATE_TABLES", False),
         api_keys=api_keys,
+        jwt_secret=jwt_secret,
+        # Short, because an access token cannot be revoked before it expires.
+        access_token_minutes=_get_int("ACCESS_TOKEN_MINUTES", 30),
+        refresh_token_days=_get_int("REFRESH_TOKEN_DAYS", 30),
+        signups_open=_get_bool("SIGNUPS_OPEN", True),
         cors_origins=cors_origins,
         cors_origin_regex=_get_str("CORS_ORIGIN_REGEX"),
         cors_allow_credentials=cors_allow_credentials,

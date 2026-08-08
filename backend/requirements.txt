@@ -2,10 +2,15 @@
 # Pinned exactly: two deploys from the same commit must install the same code.
 
 fastapi==0.121.2
-uvicorn[standard]==0.38.0
+uvicorn[standard]==0.38.0          # includes websockets, needed for realtime
 sqlalchemy==2.0.44
 pydantic==2.12.4
+email-validator==2.3.0             # pydantic EmailStr
 python-dotenv==1.2.1
+PyJWT==2.10.1                      # access/refresh tokens
+
+# Password hashing uses hashlib.scrypt from the standard library — memory-hard,
+# and one less dependency than bcrypt or argon2.
 
 # ── database drivers ─────────────────────────────────────────────────────────
 # Both are listed so the same image runs against either engine. Drop whichever

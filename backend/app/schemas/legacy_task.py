@@ -19,6 +19,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models import TaskPriority, TaskStatus
+from app.schemas.common import ErrorDetail  # noqa: F401  (re-exported for callers)
 
 # Reusable constrained types, so the same rule is not re-spelled per model.
 Title = Annotated[str, Field(min_length=1, max_length=200)]
@@ -53,7 +54,6 @@ class TaskCreate(BaseModel):
         str_strip_whitespace=True,
         json_schema_extra={
             "example": {
-                "owner_id": "K3nQ8yZt1aRcV0pLmXsE",
                 "title": "Finish AP Bio lab report",
                 "description": "Sections 3 and 4, plus the graph.",
                 "status": "todo",
@@ -63,7 +63,6 @@ class TaskCreate(BaseModel):
         },
     )
 
-    owner_id: OwnerId
     title: Title
     description: Description
     status: TaskStatus = TaskStatus.TODO
@@ -136,69 +135,3 @@ class TaskListResponse(BaseModel):
     limit: int
     offset: int
     items: list[TaskRead]
-
-
-class HealthResponse(BaseModel):
-    """Body of ``GET /api/health``."""
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "status": "ok",
-                "service": "AevenSpace API",
-                "version": "1.0.0",
-                "environment": "production",
-                "database": "connected",
-                "uptime_seconds": 8213.4,
-                "timestamp": "2026-08-08T12:00:00Z",
-            }
-        }
-    )
-
-    status: Literal["ok", "degraded"]
-    service: str
-    version: str
-    environment: str
-    database: Literal["connected", "unavailable"]
-    uptime_seconds: float
-    timestamp: datetime
-
-
-class ErrorDetail(BaseModel):
-    """One field-level validation failure."""
-
-    field: str
-    message: str
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str | None = None
-    details: list[ErrorDetail] | None = None
-
-
-class ErrorResponse(BaseModel):
-    """Every non-2xx response from this API has this shape.
-
-    One envelope for all failures means the frontend writes one error handler
-    rather than guessing between FastAPI's ``detail`` string, its validation
-    array, and whatever a 500 produces.
-    """
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "success": False,
-                "error": {
-                    "code": "validation_error",
-                    "message": "The request body failed validation.",
-                    "request_id": "9f1c7a2e-6b41-4d0a-9f2e-3c5b8d1a7e40",
-                    "details": [{"field": "body.title", "message": "Field required"}],
-                },
-            }
-        }
-    )
-
-    success: Literal[False] = False
-    error: ErrorBody

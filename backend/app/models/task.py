@@ -1,33 +1,27 @@
-"""ORM models — the database schema in Python.
+"""Tasks — a lightweight to-do list, kept separate from the block tree.
 
-Currently one table, ``tasks``, which is the sample structure the rest of the
-stack is built around. New models go in this module (or a package of modules
-importing the same ``Base``) so ``Base.metadata`` sees all of them.
+A checkbox inside a document is a ``BlockType.TO_DO`` block. This table is the
+other thing: a user's standalone task list, not anchored to any page. The two
+are deliberately different bounded contexts rather than one overloaded model.
 
-Portability rules followed here, so the same models run on PostgreSQL and
-MySQL without edits:
+Portability rules followed here, as everywhere in this package:
 
 * ``BigInteger`` gets an ``Integer`` variant for SQLite, whose AUTOINCREMENT
   only works on ``INTEGER PRIMARY KEY``.
-* Enums are stored as ``VARCHAR`` plus a CHECK constraint (``native_enum=False``)
-  rather than a native PostgreSQL ``ENUM`` type — native enums need a DDL
-  migration to add a single value.
-* Timestamps are ``DateTime(timezone=True)`` and **always written in UTC**.
-  PostgreSQL stores them as ``timestamptz``; MySQL has no timezone-aware type
-  and stores the UTC instant, which is why the application, not the database,
-  owns the conversion.
+* Enums are stored as ``VARCHAR`` plus a CHECK constraint rather than a native
+  PostgreSQL ``ENUM`` — native enums need a DDL migration to add one value.
+* Timestamps are ``DateTime(timezone=True)`` and always written in UTC.
 """
 
 from __future__ import annotations
 
 import enum
-from datetime import datetime, timezone
+from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     DateTime,
-    Enum,
     Index,
     Integer,
     String,
@@ -36,13 +30,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import Base
+from app.models.workspace import portable_enum
 
-
-def utcnow() -> datetime:
-    """Timezone-aware current time. Never use ``datetime.utcnow()`` — it
-    returns a naive value that silently compares wrong against aware ones."""
-    return datetime.now(timezone.utc)
+from app.models.base import Base, utcnow
 
 
 class TaskStatus(str, enum.Enum):
@@ -58,23 +48,6 @@ class TaskPriority(str, enum.Enum):
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
-
-
-def _portable_enum(enum_cls: type[enum.Enum], name: str) -> Enum:
-    """VARCHAR + CHECK constraint storing the enum's *values*.
-
-    ``values_callable`` matters: without it SQLAlchemy persists the member
-    *names* (``IN_PROGRESS``) while the API speaks in values (``in_progress``),
-    and every raw SQL query written against the table is subtly wrong.
-    """
-    return Enum(
-        enum_cls,
-        name=name,
-        native_enum=False,
-        length=20,
-        validate_strings=True,
-        values_callable=lambda cls: [member.value for member in cls],
-    )
 
 
 class Task(Base):
@@ -108,14 +81,14 @@ class Task(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     status: Mapped[TaskStatus] = mapped_column(
-        _portable_enum(TaskStatus, "task_status"),
+        portable_enum(TaskStatus, "task_status"),
         nullable=False,
         default=TaskStatus.TODO,
         server_default=TaskStatus.TODO.value,
     )
 
     priority: Mapped[TaskPriority] = mapped_column(
-        _portable_enum(TaskPriority, "task_priority"),
+        portable_enum(TaskPriority, "task_priority"),
         nullable=False,
         default=TaskPriority.MEDIUM,
         server_default=TaskPriority.MEDIUM.value,

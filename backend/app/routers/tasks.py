@@ -1,8 +1,16 @@
-"""Task endpoints.
+"""Task endpoints — a user's standalone to-do list.
 
-Every route here is behind ``require_api_key`` — declared once on the router
-rather than repeated per handler, so a route added later is authenticated by
+A checkbox inside a document is a ``to_do`` block; this is the other thing, a
+personal list that is not anchored to a page.
+
+Every route is behind the same user authentication as the rest of the API —
+declared once on the router, so a route added later is authenticated by
 default rather than by remembering.
+
+**Ownership comes from the token, never from the body.** An earlier version
+took ``owner_id`` as a request field, which meant any caller could read or
+write another user's tasks by changing one string. The field is gone; the
+signed-in user is the owner.
 
 The handlers are thin on purpose: validate (Pydantic, before the function is
 even called), delegate (``crud``), shape the response. Database failures are
@@ -15,28 +23,24 @@ from __future__ import annotations
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
-from sqlalchemy.orm import Session
-
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from app import crud
-from app.database import get_db
+from app.deps import CurrentUser, DbSession
 from app.errors import HTTP_422
 from app.models import TaskStatus
-from app.schemas import (
-    ErrorResponse,
+from app.schemas.common import ErrorResponse
+from app.schemas.legacy_task import (
     TaskCreate,
     TaskCreatedResponse,
     TaskListResponse,
     TaskRead,
 )
-from app.security import require_api_key
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/tasks",
     tags=["tasks"],
-    dependencies=[Depends(require_api_key)],
     responses={
         status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse, "description": "Missing or invalid API key"},
         HTTP_422: {"model": ErrorResponse, "description": "Validation failed"},
@@ -58,18 +62,17 @@ router = APIRouter(
 )
 def create_task(
     payload: TaskCreate,
-    db: Annotated[Session, Depends(get_db)],
-    caller: Annotated[str, Depends(require_api_key)],
+    user: CurrentUser,
+    db: DbSession,
 ) -> TaskCreatedResponse:
     """``POST /api/tasks``.
 
     ``payload`` is already validated by the time this runs — FastAPI rejects a
-    malformed body with a 422 before entering the function. ``caller`` is the
-    API key's fingerprint, logged so a bad write can be traced to a client
-    without the key ever appearing in a log line.
+    malformed body with a 422 before entering the function. The owner is taken
+    from the access token, so a caller can only ever create their own tasks.
     """
-    task = crud.create_task(db, payload)
-    logger.info("Task %s created by client %s", task.id, caller)
+    task = crud.create_task(db, payload, owner_id=user.id)
+    logger.info("Task %s created by user %s", task.id, user.id)
     return TaskCreatedResponse(data=TaskRead.model_validate(task))
 
 
@@ -80,10 +83,8 @@ def create_task(
     description="Paginated tasks, newest first, optionally filtered by owner and status.",
 )
 def list_tasks(
-    db: Annotated[Session, Depends(get_db)],
-    owner_id: Annotated[
-        str | None, Query(max_length=128, description="Restrict to one user's tasks.")
-    ] = None,
+    user: CurrentUser,
+    db: DbSession,
     task_status: Annotated[
         TaskStatus | None, Query(alias="status", description="Restrict to one lifecycle state.")
     ] = None,
@@ -91,8 +92,9 @@ def list_tasks(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> TaskListResponse:
     """``GET /api/tasks``."""
+    # Scoped to the caller unconditionally — there is no parameter that widens it.
     items, total = crud.list_tasks(
-        db, owner_id=owner_id, status=task_status, limit=limit, offset=offset
+        db, owner_id=user.id, status=task_status, limit=limit, offset=offset
     )
     return TaskListResponse(
         total=total,
@@ -109,12 +111,17 @@ def list_tasks(
     responses={status.HTTP_404_NOT_FOUND: {"model": ErrorResponse, "description": "No such task"}},
 )
 def get_task(
-    db: Annotated[Session, Depends(get_db)],
+    user: CurrentUser,
+    db: DbSession,
     task_id: Annotated[int, Path(ge=1, description="The task's primary key.")],
 ) -> TaskRead:
-    """``GET /api/tasks/{task_id}``."""
+    """``GET /api/tasks/{task_id}``.
+
+    A task belonging to someone else is reported as missing rather than
+    forbidden — a 403 would confirm the id exists.
+    """
     task = crud.get_task(db, task_id)
-    if task is None:
+    if task is None or task.owner_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=f"No task with id {task_id}."
         )

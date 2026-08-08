@@ -1,5 +1,6 @@
-"""HTTP routers, one module per resource."""
+"""HTTP routers, one module per resource.
 
-from app.routers import health, tasks
-
-__all__ = ["health", "tasks"]
+Kept import-free so that ``from app.routers import auth, pages`` in main.py
+does not pull every module in on any single import — a router that imports a
+service that imports a router is a cycle waiting to happen.
+"""
