@@ -1,0 +1,157 @@
+@layer components {
+  /* ── Demo 02 · the daily check-in ──────────────────────────────────────────
+     Replays a whole check-in: the mood sweeps and lands, the three dials
+     answer themselves, save resolves the card into the day it produced, and
+     the 14-day trend draws alongside.
+
+     Same porting rules as demo 01 (46-aeven-demo.css): site tokens rather
+     than the prototype's own hexes, the site's typefaces rather than a third
+     webfont, and sized to its column instead of the viewport.
+
+     The prototype was a two-column dashboard at full width. Here it lives in
+     a media column roughly half a page wide, so the grid collapses to one
+     column much earlier and the trend card sits under the form rather than
+     beside it. Scoped under .ck-stage throughout. */
+  .ck-stage {
+    --ck-surface: var(--color-surface, #F1E8D4);
+    --ck-surface-2: #EADFC8;
+    --ck-chip: #EDE3CE;
+    --ck-line: var(--color-border, #E0D5BE);
+    --ck-empty: #FBF8F0;
+    --ck-clay: var(--color-accent, #C0703A);
+    --ck-rust: var(--color-accent-700, #A75B2B);
+    --ck-moss: var(--color-accent-2, #6E8156);
+    --ck-ink: var(--color-text, #1C1A17);
+    --ck-muted: var(--color-text-soft, #8C8375);
+    --ck-ease: cubic-bezier(.22, .9, .24, 1);
+    --ck-soft: cubic-bezier(.4, 0, .2, 1);
+
+    position: relative;
+    width: 100%;
+    padding: clamp(14px, 1.4vw, 20px);
+    border-radius: 18px;
+    background: var(--color-bg, #F3EBDC);
+    border: 1px solid var(--ck-line);
+    font-family: var(--font-body);
+    color: var(--ck-ink);
+    overflow: hidden;
+  }
+  .ck-stage .ck-serif { font-family: var(--font-heading); font-weight: var(--font-heading-weight, 400); letter-spacing: -.005em; }
+
+  .ck-title { font-size: clamp(17px, 1.5vw, 22px); margin: 0 0 clamp(10px, 1vw, 14px); }
+
+  /* One column: the media slot is far narrower than the prototype's page. */
+  .ck-grid { display: grid; gap: clamp(10px, 1vw, 14px); grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .ck-card { background: var(--ck-surface); border: 1px solid var(--ck-line); border-radius: 16px; }
+
+  .ck-rise { opacity: 0; transform: translateY(18px); }
+  .ck-rise.is-in { opacity: 1; transform: none; transition: opacity .55s var(--ck-soft), transform .8s var(--ck-ease); }
+  .ck-fade { opacity: 0; }
+  .ck-fade.is-in { opacity: 1; transition: opacity .5s var(--ck-soft); }
+
+  /* the card swaps between the form and the resulting plan */
+  .ck-faces { position: relative; transition: height .75s var(--ck-ease); }
+  .ck-face { padding: clamp(14px, 1.3vw, 20px); }
+  .ck-face.ck-form { transition: opacity .4s var(--ck-soft), transform .6s var(--ck-ease), filter .4s linear; }
+  .ck-face.ck-form.is-gone { opacity: 0; transform: translateY(-10px); filter: blur(5px); pointer-events: none; }
+  .ck-face.ck-result { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+  .ck-face.ck-result.is-on { opacity: 1; transition: opacity .5s var(--ck-soft); }
+
+  .ck-hello { font-size: clamp(15px, 1.3vw, 19px); margin: 0 0 8px; }
+  .ck-ask { font-size: 11.5px; font-weight: 600; margin: 0 0 9px; color: var(--ck-ink); opacity: .8; }
+
+  .ck-moods { display: flex; gap: 5px; }
+  .ck-chip {
+    flex: 1; min-width: 0; background: var(--ck-chip); border: 1px solid var(--ck-line);
+    border-radius: 11px; padding: 8px 2px 7px; text-align: center;
+    font-size: 10.5px; color: var(--ck-ink);
+    transition: background .3s var(--ck-soft), color .3s var(--ck-soft),
+                border-color .3s var(--ck-soft), transform .45s var(--ck-ease);
+  }
+  .ck-chip .ck-dot { width: 9px; height: 9px; border-radius: 50%; margin: 0 auto 5px; transition: background .3s var(--ck-soft); }
+  .ck-chip.is-scan { transform: translateY(-3px); background: #E7DBC1; }
+  .ck-chip.is-sel { background: var(--ck-clay); border-color: var(--ck-clay); color: #FFF8EE; transform: translateY(-3px); }
+  .ck-chip.is-sel .ck-dot { background: #FFF8EE; }
+
+  .ck-metrics { background: var(--ck-surface-2); border-radius: 13px; padding: clamp(10px, 1vw, 14px); margin: clamp(10px, 1vw, 14px) 0; }
+  .ck-metric + .ck-metric { border-top: 1px solid rgba(0, 0, 0, .055); margin-top: 10px; padding-top: 10px; }
+  .ck-mhead { display: flex; align-items: baseline; gap: 7px; margin-bottom: 7px; }
+  .ck-mname { font-size: 9.5px; font-weight: 600; letter-spacing: .1em; color: var(--ck-ink); opacity: .78; }
+  .ck-mhint { font-size: 10px; color: var(--ck-muted); }
+  .ck-mval { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--ck-c); opacity: 0; transform: translateY(4px); }
+  .ck-mval.is-in { opacity: 1; transform: none; transition: opacity .4s var(--ck-soft), transform .5s var(--ck-ease); }
+  .ck-bars { display: flex; gap: 5px; }
+  .ck-bar {
+    flex: 1; height: clamp(20px, 1.8vw, 26px); border-radius: 9px; background: var(--ck-empty);
+    position: relative; transition: box-shadow .4s var(--ck-soft);
+  }
+  .ck-bar i {
+    position: absolute; inset: 0; border-radius: inherit; background: var(--ck-c);
+    transform: scaleX(0); transform-origin: left center;
+    transition: transform .52s var(--ck-ease);
+  }
+  .ck-bar.is-on i { transform: none; }
+  .ck-bar.is-edge { box-shadow: 0 0 0 2px var(--ck-surface-2), 0 0 0 3.5px var(--ck-c); }
+
+  .ck-more { display: inline-block; border: 1px solid var(--ck-line); border-radius: 999px; padding: 7px 12px; font-size: 10.5px; font-weight: 500; color: var(--ck-ink); }
+  .ck-foot { border-top: 1px solid var(--ck-line); margin: clamp(10px, 1vw, 14px) calc(-1 * clamp(14px, 1.3vw, 20px)) 0; padding: clamp(10px, 1vw, 14px) clamp(14px, 1.3vw, 20px) 0; display: flex; justify-content: flex-end; }
+  .ck-save {
+    background: var(--ck-clay); color: #FFF8EE; border: 0; border-radius: 999px;
+    padding: 9px 16px; font-size: 11.5px; font-weight: 600; font-family: inherit;
+    transition: transform .35s var(--ck-ease), box-shadow .35s var(--ck-soft);
+  }
+  .ck-save.is-pressed { transform: scale(.955); }
+
+  /* the resolved plan */
+  .ck-check {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--ck-moss);
+    display: grid; place-items: center; margin-bottom: 14px;
+    opacity: 0; transform: scale(.55);
+  }
+  .ck-check.is-in { opacity: 1; transform: none; transition: opacity .3s linear, transform .75s cubic-bezier(.2, 1.3, .35, 1); }
+  .ck-check svg { width: 19px; height: 19px; fill: none; stroke: #FBF7EE; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .ck-check path { stroke-dasharray: 30; stroke-dashoffset: 30; }
+  .ck-check.is-in path { animation: ckTick .5s .18s var(--ck-soft) forwards; }
+  @keyframes ckTick { to { stroke-dashoffset: 0; } }
+
+  .ck-rhead { font-size: clamp(15px, 1.3vw, 19px); margin: 0 0 6px; }
+  .ck-rsub { font-size: 11.5px; line-height: 1.5; color: var(--ck-muted); margin: 0 0 12px; max-width: 46ch; }
+
+  .ck-row {
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 2px; border-top: 1px solid var(--ck-line);
+    opacity: 0; transform: translateY(10px);
+  }
+  .ck-row:last-of-type { border-bottom: 1px solid var(--ck-line); }
+  .ck-row.is-in { opacity: 1; transform: none; transition: opacity .45s var(--ck-soft), transform .6s var(--ck-ease); }
+  .ck-row .ck-t { color: var(--ck-rust); font-size: 11px; width: 52px; flex: none; }
+  .ck-row .ck-n { font-weight: 600; font-size: 11.5px; flex: 1; min-width: 0; }
+  .ck-row .ck-d { color: var(--ck-muted); font-size: 11px; flex: none; }
+  .ck-again { display: inline-block; margin-top: 12px; border: 1px solid var(--ck-line); border-radius: 999px; padding: 7px 13px; font-size: 11px; font-weight: 600; }
+
+  /* the 14-day trend */
+  .ck-mood { padding: clamp(12px, 1.1vw, 16px); }
+  .ck-mtitle { display: flex; align-items: center; gap: 7px; font-size: clamp(13px, 1.1vw, 16px); margin: 0 0 11px; }
+  .ck-mtitle svg { width: 14px; height: 14px; stroke: var(--ck-muted); fill: none; stroke-width: 1.8; stroke-linecap: round; }
+  .ck-tiles { display: flex; gap: 5px; flex-wrap: wrap; }
+  .ck-tile { flex: 1 1 54px; background: #F4ECDA; border: 1px solid var(--ck-line); border-radius: 10px; padding: 7px 8px; }
+  .ck-tile b { display: block; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+  .ck-tile.ck-green b { color: #7C9160; }
+  .ck-tile span { display: block; margin-top: 3px; font-size: 7.5px; letter-spacing: .08em; color: var(--ck-muted); line-height: 1.3; }
+
+  .ck-chart { margin-top: 13px; }
+  .ck-chart svg { width: 100%; height: auto; display: block; }
+  .ck-area { fill: #E1D4BA; opacity: 0; transition: opacity .7s var(--ck-soft); }
+  .ck-area.is-in { opacity: .85; }
+  .ck-line { fill: none; stroke: var(--ck-rust); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+  .ck-pt { fill: var(--ck-rust); opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.4); }
+  .ck-pt.is-in { opacity: 1; transform: scale(1); transition: opacity .3s linear, transform .5s cubic-bezier(.2, 1.3, .35, 1); }
+  .ck-axis { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--ck-muted); margin-top: 5px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ck-stage *, .ck-stage *::before, .ck-stage *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

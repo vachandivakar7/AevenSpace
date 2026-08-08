@@ -8,6 +8,7 @@ heroSim: true
 pageScripts:
   - home-showcase
   - aeven-demo
+  - checkin-demo
 ---
 <section id="top" style="max-width:1240px;margin:0 auto;padding:78px 32px 0;position:relative">
   <div class="hero-copy" style="position:relative;z-index:1;max-width:900px;margin:0 auto">
@@ -178,48 +179,92 @@ pageScripts:
     </div>
 
     <div class="fx-col-media">
-      <div class="fx-demo fx-well" data-demo="well" aria-hidden="true">
-        <div class="fx-head">
-          <span class="fx-head-ctx">Wednesday · 8:12 am</span>
-        </div>
+      {#- Demo 02 replays a full daily check-in and the day it produces.
+          Decorative — the copy beside it makes the same point — so the whole
+          stage is hidden from assistive tech. Driven by
+          assets/js/checkin-demo.js, which runs it only while on screen. -#}
+      <div class="ck-stage" id="checkin-demo" aria-hidden="true">
+        <h3 class="ck-title ck-serif ck-rise">Daily check-in</h3>
 
-        <div class="fx-well-body">
-          <p class="fx-well-q">How's this week going?</p>
-          <div class="fx-moods">
-            <span class="fx-mood"><i style="background:#b98a6e"></i><b>Rough</b></span>
-            <span class="fx-mood"><i style="background:#c6a583"></i><b>Low</b></span>
-            <span class="fx-mood is-pick"><i style="background:#b4b08c"></i><b>Okay</b></span>
-            <span class="fx-mood"><i style="background:#8fb566"></i><b>Good</b></span>
-            <span class="fx-mood"><i style="background:#6fa83b"></i><b>Great</b></span>
-          </div>
+        <div class="ck-grid">
+          <section class="ck-card ck-card-main ck-rise">
+            <div class="ck-faces">
 
-          <div class="fx-refl fx-anim">
-            <span class="fx-k fx-k--sage">What your week looks like</span>
-            <p>Four late nights in a row. The weeks you've called <em>good</em> both had two evenings with nothing scheduled at all.</p>
-          </div>
+              <div class="ck-face ck-form">
+                <h4 class="ck-hello ck-serif">Good morning, Sam.</h4>
+                <p class="ck-ask">Where are you at this morning?</p>
 
-          <div class="fx-balance">
-            <div class="fx-bal-head"><span class="fx-k">Study balance</span><span class="fx-bal-meta">Hours per evening</span></div>
-            <div class="fx-bars">
-              <span class="fx-bar" style="--h:34%"><i></i><b>M</b></span>
-              <span class="fx-bar" style="--h:52%"><i></i><b>T</b></span>
-              <span class="fx-bar" style="--h:44%"><i></i><b>W</b></span>
-              <span class="fx-bar fx-bar--over" style="--h:100%;--h2:56%"><i></i><b>T</b><em>3h 40m</em></span>
-              <span class="fx-bar" style="--h:30%;--h2:48%"><i></i><b>F</b></span>
-              <span class="fx-bar" style="--h:14%"><i></i><b>S</b></span>
-              <span class="fx-bar" style="--h:22%"><i></i><b>S</b></span>
+                <div class="ck-moods">
+                  <div class="ck-chip"><span class="ck-dot" style="background:#6E6A62"></span>Rough</div>
+                  <div class="ck-chip"><span class="ck-dot" style="background:#6E6A62"></span>Low</div>
+                  <div class="ck-chip"><span class="ck-dot" style="background:#F0B79A"></span>Okay</div>
+                  <div class="ck-chip"><span class="ck-dot" style="background:#C0703A"></span>Good</div>
+                  <div class="ck-chip"><span class="ck-dot" style="background:#A8BE92"></span>Great</div>
+                </div>
+
+                <div class="ck-metrics">
+                  <div class="ck-metric" style="--ck-c:var(--ck-clay)">
+                    <div class="ck-mhead"><span class="ck-mname">ENERGY</span><span class="ck-mhint">how much is in the tank</span><span class="ck-mval">Steady</span></div>
+                    <div class="ck-bars"><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span></div>
+                  </div>
+                  <div class="ck-metric" style="--ck-c:var(--ck-rust)">
+                    <div class="ck-mhead"><span class="ck-mname">STRESS</span><span class="ck-mhint">how loud is your head</span><span class="ck-mval">Moderate</span></div>
+                    <div class="ck-bars"><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span></div>
+                  </div>
+                  <div class="ck-metric" style="--ck-c:var(--ck-moss)">
+                    <div class="ck-mhead"><span class="ck-mname">FOCUS</span><span class="ck-mhint">can you hold a thought</span><span class="ck-mval">Present</span></div>
+                    <div class="ck-bars"><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span><span class="ck-bar"><i></i></span></div>
+                  </div>
+                </div>
+
+                <span class="ck-more">+ Say a little more (optional)</span>
+
+                <div class="ck-foot">
+                  <button class="ck-save" type="button" tabindex="-1">Save &amp; see my day</button>
+                </div>
+              </div>
+
+              <div class="ck-face ck-result">
+                <div class="ck-check"><svg viewBox="0 0 24 24"><path d="M5 12.6 10 17.4 19 7.2"/></svg></div>
+                <h4 class="ck-rhead ck-serif">Logged. Here's the shape of it.</h4>
+                <p class="ck-rsub">Today is built for moderate stress and steady energy. You can nudge any of it on the plan.</p>
+                <div class="ck-rows">
+                  <div class="ck-row"><span class="ck-t">4:10 pm</span><span class="ck-n">APUSH DBQ outline — the hard one first</span><span class="ck-d">35 min</span></div>
+                  <div class="ck-row"><span class="ck-t">5:00 pm</span><span class="ck-n">Chem problem set 4</span><span class="ck-d">35 min</span></div>
+                  <div class="ck-row"><span class="ck-t">6:00 pm</span><span class="ck-n">Spanish reading, pulled from Thursday</span><span class="ck-d">35 min</span></div>
+                </div>
+                <span class="ck-again ck-fade">Change my answers</span>
+              </div>
+
             </div>
-          </div>
+          </section>
 
-          <div class="fx-tiles">
-            <div class="fx-tile"><b>9h 20m</b><span>Focus time this week</span></div>
-            <div class="fx-tile"><b>4 of 7</b><span>Evenings you kept free</span></div>
-          </div>
-
-          <div class="fx-well-note fx-anim">
-            <span class="fx-note-ico"><svg class="icon icon--bold" style="--icon-size:12px"><use href="/assets/sprite.svg#sparkle"/></svg></span>
-            <span>Thursday was carrying three deadlines. The Gatsby essay moved to Friday — tonight is clear.</span>
-          </div>
+          <aside class="ck-card ck-mood ck-card-mood ck-rise">
+            <h4 class="ck-mtitle ck-serif">
+              <svg viewBox="0 0 24 24"><path d="M4 20V13M9.5 20V7M15 20v-9M20.5 20V4"/></svg>
+              Mood · last 14 days
+            </h4>
+            <div class="ck-tiles">
+              <div class="ck-tile ck-green"><b data-to="3.5">0.0</b><span>AVG MOOD</span></div>
+              <div class="ck-tile"><b data-text="Okay">—</b><span>TODAY</span></div>
+              <div class="ck-tile"><b data-to="3.5">0.0</b><span>AVG ENERGY</span></div>
+              <div class="ck-tile"><b data-to="3.5">0.0</b><span>AVG STRESS</span></div>
+              <div class="ck-tile"><b data-to="2.8">0.0</b><span>AVG FOCUS</span></div>
+            </div>
+            <div class="ck-chart">
+              <svg viewBox="0 0 520 200" preserveAspectRatio="none" style="height:120px" aria-hidden="true">
+                <path class="ck-area" d="M18,62 L118,62 L218,62 L318,156 L418,48 L502,106 L502,190 L18,190 Z"/>
+                <polyline class="ck-line" points="18,62 118,62 218,62 318,156 418,48 502,106"/>
+                <circle class="ck-pt" cx="18" cy="62" r="5"/>
+                <circle class="ck-pt" cx="118" cy="62" r="5"/>
+                <circle class="ck-pt" cx="218" cy="62" r="5"/>
+                <circle class="ck-pt" cx="318" cy="156" r="5"/>
+                <circle class="ck-pt" cx="418" cy="48" r="5"/>
+                <circle class="ck-pt" cx="502" cy="106" r="5"/>
+              </svg>
+              <div class="ck-axis"><span>Jul 25</span><span>today</span></div>
+            </div>
+          </aside>
         </div>
       </div>
     </div>

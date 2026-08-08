@@ -59,8 +59,8 @@
    real product UI; suppressing that would remove the thing the page exists to
    show.
 
-   #aeven-demo is the Aeven conversation replay in section 01 — same
-   reasoning as the hero: the motion IS the demonstration.
+   #aeven-demo and #checkin-demo are the replays in sections 01 and 02 —
+   same reasoning as the hero: the motion IS the demonstration.
 
    #page-beat is carved out for the same reason: it is the brand mark beating
    over a page transition, and it is the one thing here that is not content.
@@ -70,9 +70,9 @@
    is worse than not doing it at all.
 
    Everything else on the site holds still. */
-*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *),
-*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *)::before,
-*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *)::after {
+*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *):not(#checkin-demo):not(#checkin-demo *),
+*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *):not(#checkin-demo):not(#checkin-demo *)::before,
+*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *):not(#checkin-demo):not(#checkin-demo *)::after {
   animation: none !important;
   transition: none !important;
 }
