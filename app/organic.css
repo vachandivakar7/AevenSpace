@@ -1063,6 +1063,14 @@ textarea.input { border-radius: var(--radius-sm); }
     position: fixed; inset: 0; z-index: 360;
     display: grid; place-items: center; padding: 24px;
     opacity: 0;
+    /* The single grid track must not be allowed to size to the card's own
+       760px. place-items:center makes the track content-sized, so the card's
+       max-width:100% resolved against 760 rather than the viewport and the
+       modal ran 760px wide inside a 390px phone — half of it unreachable
+       off-screen. Pinning the track to the container is the fix; min-content
+       0 lets it shrink below the card's intrinsic width. */
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
 }
 .qa-overlay.on { opacity: 1; }
 .qa-backdrop { position: absolute; inset: 0; background: rgba(46,43,37,.5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
@@ -1908,10 +1916,17 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
        tinted plate behind a wide text row reads as a pressed button, so rest
        goes transparent and only hover/active carry a fill (Aeven included). */
     #shell.sb-min #sidebar .sb-item, #sidebar .sb-item {
-        width: 100% !important; height: auto; padding: 10px 12px; justify-content: flex-start;
+        /* 44px min: these are the primary navigation on a phone and were
+           coming out 42px tall, just under the floor. */
+        width: 100% !important; height: auto; min-height: 48px;
+        padding: 12px; justify-content: flex-start;
         gap: 12px; border-radius: var(--radius-sm);
         background: none; transform: none;
     }
+    /* the account button sits at the very bottom of a tall drawer — give it
+       the same reachable height as the nav rows above it */
+    #sidebar .sb-user { min-height: 48px; width: 100%; border-radius: var(--radius-sm); }
+    #sidebar .sb-foot { padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
     #shell.sb-min #sidebar .sb-item[data-view="aeven"], #sidebar .sb-item[data-view="aeven"] { background: none; }
     #shell.sb-min #sidebar .sb-item:hover, #sidebar .sb-item:hover { transform: none; background: rgba(var(--ink-rgb), 0.07); }
     #shell.sb-min #sidebar .sb-item.active, #sidebar .sb-item.active { background: var(--ink); }
@@ -1924,6 +1939,62 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     .view-beat { left: 0 !important; }
     /* the wordmark is redundant beside a full-width labeled drawer */
     #sidebar .sb-wordmark { display: none; }
+
+    /* ── Reclaim the rail's gutter ──
+       .o-main-col carries 26px/44px padding so Today's content clears the
+       desktop rail. The phone rule further down could never override it: the
+       desktop one is `#view[data-view="today"] .o-main-col`, an ID plus an
+       attribute, which outranks a plain class inside a media query. On a
+       390px screen that left 44px — 11% of the width — as a phantom gutter
+       where the rail used to be. Matched specificity here so it actually
+       lands. */
+    #view[data-view="today"] .o-main-col,
+    .o-with-rail > .o-main-col { padding: 18px 16px 40px; }
+    #view { padding: 16px 16px 40px; }
+
+    /* The ⌘K hint is meaningless without a keyboard, and it is eating width
+       on the one row that needs it most. */
+    .o-search kbd { display: none; }
+    .o-search { padding: 12px 16px; font-size: 15px; }
+
+    /* ── Touch targets ──
+       Apple's 44px floor, applied where the audit found real misses. The
+       checkboxes were the worst: 24–26px, barely half the minimum, on the
+       primary action of the whole app (ticking work off). They keep their
+       drawn size and gain the rest as invisible padding, so the layout does
+       not change — only the area a thumb can land on. */
+    .op-check, .or-check {
+        position: relative;
+    }
+    .op-check::after, .or-check::after {
+        content: ""; position: absolute; top: 50%; left: 50%;
+        width: 44px; height: 44px; transform: translate(-50%, -50%);
+    }
+    .o-btn, .btn, .oc-new-btn, .ci-ghost, .catc-add {
+        min-height: 44px;
+    }
+    .catc-chip, .catc-segbtn, .calg-segbtn, .calbtn {
+        min-height: 40px; padding-top: 10px; padding-bottom: 10px;
+    }
+    .catc-khan { width: 44px; height: 44px; }
+    /* the check-in's five-step meters are tap targets, not decoration */
+    .ci-step { min-height: 44px; }
+
+    /* Rows are the densest thing on a phone; a little air makes them
+       scannable without turning three items into a whole screen. */
+    .o-prio-row { padding-top: 14px; padding-bottom: 14px; }
+
+    /* Assignments carries the most controls per row of any screen, and was
+       the worst offender in the audit. Same treatment as the other
+       checkboxes — drawn size unchanged, hit area grown underneath — plus
+       real height on the filter chips and the small round row buttons. */
+    .o-mini, .o-lens-item { min-height: 44px; }
+    .o-mini { min-width: 44px; }
+    .or-check::after {
+        content: ""; position: absolute; top: 50%; left: 50%;
+        width: 44px; height: 44px; transform: translate(-50%, -50%);
+    }
+    .or-check { position: relative; }
 
     /* each screen's own top row (search · context · add) wraps instead of overflowing */
     .o-top { flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
