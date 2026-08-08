@@ -1750,6 +1750,136 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     .tp-head { flex-direction: column; align-items: stretch; }
 }
 
+/* ════════════ Onboarding — the first ninety seconds ════════════
+
+   This overlay was the last screen still wearing the pre-Organic design: a
+   shouted uppercase title in a fixed-height card with 160px of dead space
+   under two inputs, and six progress dots announcing a long form before the
+   visitor had typed a character. It is also the very first thing a new
+   account ever sees, which makes it the worst possible place to look
+   unfinished.
+
+   Rebuilt on the same rules as the rest of the app: the display serif at its
+   natural case, generous paper, one idea per screen, and the brand mark
+   present but quiet. The card grows to its content instead of reserving room
+   for the longest step. */
+.ob-overlay {
+    background: rgba(46, 43, 37, 0.34);
+    backdrop-filter: blur(10px) saturate(1.1);
+    -webkit-backdrop-filter: blur(10px) saturate(1.1);
+    padding: 24px;
+    transition: opacity .32s ease;
+}
+.ob-card {
+    max-width: 520px;
+    background: var(--paper);
+    border: none;
+    border-radius: 32px;
+    box-shadow: 0 24px 70px rgba(46, 43, 37, 0.22);
+    padding: 38px 40px 30px;
+    transform: translateY(14px) scale(.985);
+    transition: transform .42s cubic-bezier(.22, 1, .3, 1), opacity .32s ease;
+}
+
+/* The mark, sized as a signature rather than a logo lockup. */
+.ob-mark {
+    display: block; width: 34px; height: 34px; margin: 0 auto 22px;
+    background: url("/assets/brand/mark.svg") center/contain no-repeat;
+}
+:root[data-theme="dark"] .ob-mark { background-image: url("/assets/brand/mark-dark.svg"); }
+
+/* Progress as a single filling line: it says "you are moving" without
+   counting the steps out in advance the way a row of dots does. */
+.ob-dots {
+    display: block; position: relative;
+    height: 2px; margin: 0 0 26px;
+    background: rgba(var(--ink-rgb), .09); border-radius: 999px;
+    overflow: hidden;
+}
+.ob-dots span { display: none; }
+.ob-dots::after {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    width: var(--ob-progress, 0%);
+    background: var(--acc); border-radius: 999px;
+    transition: width .5s cubic-bezier(.22, 1, .3, 1);
+}
+
+.ob-title {
+    font: 400 34px/1.12 var(--font-hero);
+    text-transform: none;            /* the old rule shouted this in caps */
+    letter-spacing: -.02em;
+    color: var(--ink); text-align: center;
+    margin: 0 0 10px; text-wrap: balance;
+}
+.ob-sub {
+    font: 400 15.5px/1.55 var(--font-ui);
+    color: rgba(var(--ink-rgb), .62);
+    text-align: center; margin: 0 auto 26px; max-width: 40ch;
+    text-wrap: pretty;
+}
+/* Grows with the step instead of reserving space for the tallest one. */
+.ob-body { min-height: 0; }
+
+.ob-step { animation: obStepIn .42s cubic-bezier(.22, 1, .3, 1) both; }
+@keyframes obStepIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.ob-choices { gap: 8px; }
+.ob-choice {
+    border: 1px solid var(--border); background: var(--surface);
+    border-radius: 999px; padding: 13px 20px;
+    font: 500 14.5px/1 var(--font-ui); color: var(--ink);
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.ob-choice:hover { background: var(--surface-2); border-color: var(--border-strong); transform: translateY(-1px); }
+.ob-choice.on {
+    background: var(--acc); border-color: transparent; color: var(--paper); font-weight: 600;
+}
+
+/* The grid scrolls, but the old hard max-height cut a row clean in half with
+   no hint there was more — it read as a rendering fault rather than a
+   scrollable list. A row-height-aligned max plus a fade at the bottom edge
+   says "there is more below" without a scrollbar sitting in the middle of
+   the card. */
+.ob-avatars {
+    gap: 10px;
+    max-height: 232px;
+    padding: 2px 2px 6px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 26px), transparent 100%);
+    scrollbar-width: none;
+}
+.ob-avatars::-webkit-scrollbar { width: 0; height: 0; }
+.ob-avatar {
+    border-radius: 999px; border: 2px solid transparent;
+    background: var(--surface);
+    transition: transform .2s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)), border-color .18s ease;
+}
+.ob-avatar:hover { transform: scale(1.08); }
+.ob-avatar.on { border-color: var(--acc); transform: scale(1.06); }
+/* .avatar.lg is a 24px-radius square elsewhere in the app; here it previews a
+   set of circles, so it takes their shape. */
+/* .avatar.lg (two classes) outranks a single .ob-avatar-preview, so this has
+   to match on both to win the border-radius. */
+.avatar.lg.ob-avatar-preview {
+    border: none; border-radius: 999px;
+    box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--acc), 0 8px 22px rgba(46,43,37,.16);
+}
+
+.ob-nav { margin-top: 28px; align-items: center; }
+.ob-skip {
+    font: 500 13.5px/1 var(--font-ui);
+    color: rgba(var(--ink-rgb), .5);
+}
+.ob-skip:hover { color: var(--ink); }
+
+@media (max-width: 560px) {
+    .ob-card { padding: 30px 22px 24px; border-radius: 26px; }
+    .ob-title { font-size: 27px; }
+}
+
 /* ════════════ Organic phone layout ════════════
    The 84px icon rail has no room on a phone, and #topbar is normally
    display:none (each screen owns its own header) — so on narrow screens we

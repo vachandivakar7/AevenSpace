@@ -107,12 +107,12 @@ export function showOnboarding() {
 
     const STEPS = [
       // 1 — name
-      () => step("Welcome to AevenSpace", "Let's start with your name.",
+      () => step("Welcome to AevenSpace", "Two minutes and it's yours. Start with your name.",
         h("div", { class: "form-grid" },
           field("First name", h("input", { class: "input", placeholder: "Alex", value: draft.firstName, onInput: (e) => (draft.firstName = e.target.value) })),
           field("Last name", h("input", { class: "input", placeholder: "Johnson", value: draft.lastName, onInput: (e) => (draft.lastName = e.target.value) })))),
       // 2 — age (date of birth)
-      () => step("How old are you?", "Your birthday helps us tailor AevenSpace to you.",
+      () => step(`Hi, ${draft.firstName.trim() || "there"}.`, "Your birthday, so the workload we plan is right for your year.",
         h("div", { class: "stack" },
           field("Date of birth", h("input", { class: "input", type: "date", value: draft.dob, onInput: (e) => (draft.dob = e.target.value) })))),
       // 3 — profile picture (animal avatars)
@@ -131,11 +131,11 @@ export function showOnboarding() {
           return b;
         }));
         paintAvatarPreview();
-        return step("Pick your avatar", "Choose an animal that's you. You can change it anytime.",
+        return step("Pick a face", "Any of them. You can change it whenever you like.",
           h("div", { class: "stack", style: "gap:1rem;align-items:center" }, avatarPreview, grid));
       },
       // 4 — school + state + grade
-      () => step("Where do you study?", "Your state lets us show the courses offered where you study.",
+      () => step("Where do you study?", "Your state decides which courses we can offer you — the rest is optional.",
         h("div", { class: "stack", style: "gap:0.8rem" },
           field("School / institution", h("input", { class: "input", placeholder: "e.g. Lincoln High School", value: draft.school, onInput: (e) => (draft.school = e.target.value) })),
           field("State", h("select", { class: "select", onChange: (e) => (draft.state = e.target.value) },
@@ -143,18 +143,23 @@ export function showOnboarding() {
             US_STATES.map((s) => h("option", { value: s, selected: draft.state === s }, s)))),
           field("Grade / year", h("input", { class: "input", placeholder: "e.g. 11th grade, Sophomore", value: draft.grade, onInput: (e) => (draft.grade = e.target.value) })))),
       // 5 — heard from
-      () => step("Where'd you hear about us?", "",
+      () => step("How did you find us?", "Genuinely useful to know, and the last required thing.",
         h("div", { class: "ob-choices" }, HEARD_FROM.map((src) =>
           h("button", { class: "ob-choice" + (draft.heardFrom === src ? " on" : ""), onClick: (e) => { draft.heardFrom = src; e.currentTarget.parentElement.querySelectorAll(".ob-choice").forEach((b) => b.classList.remove("on")); e.currentTarget.classList.add("on"); render(); } }, src)))),
       // 6 — goal
-      () => step("What do you hope to achieve?", "A sentence is plenty — Aeven uses this to keep suggestions relevant.",
+      () => step("What would make this term go well?", "A sentence is plenty. Aeven reads it when it plans your week.",
         h("div", { class: "stack" },
           field("Your goal", h("textarea", { class: "input", rows: 3, placeholder: "e.g. Stay on top of deadlines and stress less before exams", value: draft.goal, onInput: (e) => (draft.goal = e.target.value) })))),
     ];
 
     const render = () => {
       card.innerHTML = "";
-      const dots = h("div", { class: "ob-dots" }, STEPS.map((_, idx) => h("span", { class: idx === i ? "on" : "" })));
+      /* Progress reads as a filling line rather than a row of dots — see
+         .ob-dots in organic.css. The width is the fraction of steps BEHIND
+         you, so step one shows an empty track (nothing done yet) and the
+         last step shows it nearly full rather than already complete. */
+      const dots = h("div", { class: "ob-dots" });
+      dots.style.setProperty("--ob-progress", `${Math.round((i / STEPS.length) * 100)}%`);
       const backBtn = i > 0 ? h("button", { class: "btn sm", onClick: () => { i--; render(); } }, iconEl("chevL", 13), "Back") : h("span");
       const isLast = i === STEPS.length - 1;
       // Steps 0–2 (name, birthday, avatar) are required — no skip until after.
@@ -170,7 +175,10 @@ export function showOnboarding() {
       const skipLink = i >= MANDATORY
         ? h("button", { class: "ob-skip", onClick: () => finish(true) }, "Skip the rest")
         : h("span");
-      card.append(dots, STEPS[i](), h("div", { class: "ob-nav" }, backBtn, h("div", { style: "flex:1" }), skipLink, nextBtn));
+      // the mark is decorative here — the title says the name — so it stays
+      // out of the a11y tree rather than being announced on every step
+      const mark = h("span", { class: "ob-mark", "aria-hidden": "true" });
+      card.append(mark, dots, STEPS[i](), h("div", { class: "ob-nav" }, backBtn, h("div", { style: "flex:1" }), skipLink, nextBtn));
     };
     render();
   });
