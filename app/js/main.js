@@ -20,6 +20,13 @@ import courseEdit from "./views/courseEdit.js";
 import learnView from "./views/learn.js";
 import quizView from "./views/quiz.js";
 import { SECTIONS, EXTRA_VIEWS, LEGACY_ROUTES, ROUTE_SECTION } from "./sections.js";
+import { initInstallPrompt, registerServiceWorker } from "./installPrompt.js";
+
+// Offline support and "add to home screen". Registered at import time so it
+// starts alongside the app rather than waiting on the session check — the
+// worker is useful even to a signed-out visitor.
+registerServiceWorker();
+initInstallPrompt();
 
 // The 7 flat sections drive the rail. Extra views (deep pages, off-rail
 // screens like wellness/projects) are reachable by hash only.

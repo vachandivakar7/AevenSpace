@@ -7,6 +7,20 @@
 <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
     <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+
+    <!-- Installable to the home screen. The app has its own manifest rather
+         than reusing /site.webmanifest so that start_url and scope point at
+         /app: tapping the installed icon opens the product, not the marketing
+         homepage. -->
+    <link rel="manifest" href="/app/manifest.webmanifest">
+    <meta name="theme-color" content="#f5ead8">
+    <!-- Safari has no manifest support for standalone display; these are the
+         iOS equivalents. black-translucent lets the page paint under the
+         status bar, which is why the viewport above sets viewport-fit=cover. -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AevenSpace">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">

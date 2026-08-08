@@ -1,0 +1,29 @@
+{
+  "id": "/app",
+  "name": "AevenSpace",
+  "short_name": "AevenSpace",
+  "description": "One workspace for the school day.",
+  "start_url": "/app",
+  "scope": "/app",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#f5ead8",
+  "theme_color": "#f5ead8",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/assets/brand/favicon-32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "/assets/brand/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/assets/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today", "short_name": "Today", "url": "/app#today",
+      "icons": [{ "src": "/assets/brand/icon-512.png", "sizes": "512x512" }] },
+    { "name": "Assignments", "short_name": "Assignments", "url": "/app#assignments",
+      "icons": [{ "src": "/assets/brand/icon-512.png", "sizes": "512x512" }] },
+    { "name": "Check-in", "short_name": "Check-in", "url": "/app#wellness",
+      "icons": [{ "src": "/assets/brand/icon-512.png", "sizes": "512x512" }] },
+    { "name": "Ask Aeven", "short_name": "Aeven", "url": "/app#aeven",
+      "icons": [{ "src": "/assets/brand/icon-512.png", "sizes": "512x512" }] }
+  ]
+}
