@@ -1,0 +1,261 @@
+@layer components {
+  /* ── Demo 03 · integrations ────────────────────────────────────────────────
+     Replays connecting a source: Google Calendar goes through the consent
+     dialog, Canvas connects straight through, and a sync sweeps both.
+
+     Same porting rules as demos 01 and 02 (46-aeven-demo.css,
+     47-checkin-demo.css): site tokens rather than the prototype's own hexes,
+     the site's typefaces rather than a third webfont, and sized to its column
+     instead of the viewport.
+
+     The prototype was a full-page settings screen that scrolled. Here it lives
+     in a media column roughly 570px wide, so nothing scrolls: type and spacing
+     step down until all six sources fit at once, which they have to — the
+     banner counts "of 6", and a count you cannot see the whole of is not a
+     count. Scoped under .ig-stage throughout.
+
+     Section 03 is .fx-sec--alt, so its ground is --color-surface. The stage is
+     the lighter --color-bg on top of that and rows are the same sunk mix the
+     rest of that section uses, which is why they are not simply --color-surface
+     like demo 02's cards. */
+  .ig-stage {
+    --ig-line: var(--rule-soft, rgba(32, 30, 29, .1));
+    --ig-sunk: color-mix(in srgb, var(--color-surface, #ebddc5) 62%, var(--color-bg, #f5ead8));
+    --ig-chip: color-mix(in srgb, var(--color-surface, #ebddc5) 84%, var(--color-bg, #f5ead8));
+    --ig-clay: var(--color-accent, #c67139);
+    --ig-clay-cta: var(--color-accent-cta, #9c5626);
+    --ig-rust: var(--color-accent-700, #8c491a);
+    --ig-moss: var(--color-accent-2, #7a8a5e);
+    --ig-moss-ink: var(--color-accent-2-800, #3d472b);
+    --ig-mint: var(--color-accent-2-100, #f0fae1);
+    --ig-mint-deep: var(--color-accent-2-200, #e1eecc);
+    --ig-ink: var(--color-text, #201e1d);
+    --ig-muted: var(--text-tertiary, rgba(32, 30, 29, .65));
+    --ig-cream: #fff8ee;
+    --ig-pad: clamp(14px, 1.4vw, 20px);
+    --ig-ease: cubic-bezier(.22, .9, .24, 1);
+    --ig-soft: cubic-bezier(.4, 0, .2, 1);
+
+    position: relative;
+    width: 100%;
+    padding: var(--ig-pad);
+    border-radius: 18px;
+    background: var(--color-bg, #f5ead8);
+    border: 1px solid var(--ig-line);
+    font-family: var(--font-body);
+    color: var(--ig-ink);
+    overflow: hidden;
+  }
+  .ig-stage .ig-serif { font-family: var(--font-heading); font-weight: var(--font-heading-weight, 400); letter-spacing: -.005em; }
+
+  /* The loop cross-fades rather than snapping six rows back to disconnected.
+     A class rather than a Web Animation with fill:forwards, so that halting
+     mid-fade — which an IntersectionObserver can do at any moment — cannot
+     leave the stage parked at opacity 0. reset() clears it unconditionally. */
+  .ig-cycle { transition: opacity .4s var(--ig-soft); }
+  .ig-cycle.is-out { opacity: 0; }
+
+  /* The modal dims what is behind it. */
+  .ig-page { transition: filter .45s var(--ig-soft), transform .5s var(--ig-soft); }
+  .ig-page.is-dim { filter: blur(2.5px); transform: scale(.994); }
+
+  .ig-rise { opacity: 0; transform: translateY(16px); }
+  .ig-rise.is-in { opacity: 1; transform: none; transition: opacity .5s var(--ig-soft), transform .7s var(--ig-ease); }
+
+  .ig-title { font-size: clamp(17px, 1.5vw, 22px); margin: 0 0 6px; }
+  .ig-lede { font-size: 11.5px; line-height: 1.55; color: var(--ig-muted); margin: 0 0 clamp(10px, 1vw, 14px); max-width: 60ch; }
+
+  /* ── status banner ──────────────────────────────────────────────────────── */
+  .ig-banner {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 9px;
+    background: var(--ig-mint); border-radius: 13px;
+    padding: 10px 10px 10px 14px; margin-bottom: clamp(10px, 1vw, 14px);
+    transition: background .6s var(--ig-soft);
+  }
+  .ig-banner.is-full { background: var(--ig-mint-deep); }
+  .ig-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex: none;
+    background: var(--color-accent-2-400, #aebf92);
+    transition: background .5s var(--ig-soft);
+  }
+  .ig-dot.is-live { background: var(--ig-moss); animation: igPulse 2.2s var(--ig-soft) infinite; }
+  @keyframes igPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(122, 138, 94, .45); }
+    55% { box-shadow: 0 0 0 6px rgba(122, 138, 94, 0); }
+  }
+  .ig-btext { font-size: 11.5px; min-width: 0; }
+  .ig-btext .ig-count { font-weight: 600; display: inline-block; }
+  .ig-btext .ig-count.is-pop { animation: igPop .5s var(--ig-ease); }
+  @keyframes igPop {
+    from { transform: translateY(6px) scale(.86); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  /* The separator is CSS rather than markup so that the narrow layout below,
+     where this becomes its own line, does not start that line with a stray
+     middot. It reserves its space from the start either way — the note fading
+     in must not reflow the six rows under it. */
+  .ig-synced { color: var(--ig-moss-ink); opacity: 0; transition: opacity .4s var(--ig-soft); }
+  .ig-synced::before { content: ' · '; }
+  .ig-synced.is-in { opacity: 1; }
+  .ig-syncall {
+    margin-left: auto; flex: none;
+    background: var(--color-neutral-100, #f9f4ed);
+    border: 1px solid var(--color-accent-2-300, #ccdbb2);
+    border-radius: 999px; padding: 6px 12px;
+    font-size: 10.5px; font-weight: 500; color: var(--color-neutral-900, #2e2b25);
+    transition: transform .3s var(--ig-ease);
+  }
+  .ig-syncall.is-pressed { transform: scale(.95); }
+  /* Fills as sources connect — the count made continuous. The track matters:
+     without one the fill reads as a stray underline under the text rather
+     than as two thirds of a meter still to go. */
+  .ig-banner::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: color-mix(in srgb, var(--ig-moss) 18%, transparent);
+  }
+  .ig-bprog {
+    position: absolute; left: 0; bottom: 0; z-index: 1;
+    height: 2px; width: 0; border-radius: 0 999px 999px 0;
+    background: var(--ig-moss); opacity: .7;
+    transition: width .9s var(--ig-ease);
+  }
+
+  .ig-eyebrow { font-size: 9px; font-weight: 600; letter-spacing: .14em; color: var(--ig-rust); margin: 0 0 8px; }
+
+  /* ── source rows ────────────────────────────────────────────────────────── */
+  .ig-rows { display: flex; flex-direction: column; gap: 7px; }
+  .ig-row {
+    position: relative; overflow: hidden;
+    display: flex; align-items: flex-start; gap: 11px;
+    background: var(--ig-sunk); border: 1px solid var(--ig-line);
+    border-radius: 14px; padding: 11px 12px;
+    transition: background .6s var(--ig-soft), border-color .6s var(--ig-soft);
+  }
+  /* The sync sweep. One shared pass used two ways: on a loop while a source is
+     connecting, and once through when a sync touches an already-connected one. */
+  .ig-row::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent 22%, rgba(255, 255, 255, .55) 50%, transparent 78%);
+    transform: translateX(-110%);
+  }
+  .ig-row.is-working::after { animation: igSweep 1.05s linear infinite; }
+  .ig-row.is-flash::after { animation: igSweep .85s var(--ig-soft) 1; }
+  @keyframes igSweep { to { transform: translateX(110%); } }
+  .ig-row.is-done { background: color-mix(in srgb, var(--ig-mint) 40%, var(--ig-sunk)); border-color: var(--color-accent-2-300, #ccdbb2); }
+
+  .ig-ico {
+    width: 34px; height: 34px; flex: none; border-radius: 10px;
+    background: var(--color-neutral-100, #f9f4ed);
+    display: grid; place-items: center;
+    transition: box-shadow .5s var(--ig-soft);
+  }
+  .ig-row.is-done .ig-ico { box-shadow: 0 0 0 2px var(--color-bg, #f5ead8), 0 0 0 3px var(--ig-moss); }
+  .ig-ico img, .ig-ico svg { width: 20px; height: 20px; display: block; }
+
+  .ig-body { flex: 1; min-width: 0; }
+  .ig-rhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ig-name { font-size: 12.5px; font-weight: 600; margin: 0; }
+  .ig-badge {
+    font-size: 8px; font-weight: 600; letter-spacing: .09em;
+    background: var(--ig-chip); color: var(--ig-muted);
+    border-radius: 5px; padding: 4px 6px; white-space: nowrap;
+    transition: background .4s var(--ig-soft), color .4s var(--ig-soft);
+  }
+  .ig-badge.is-ok { background: var(--color-accent-2-200, #e1eecc); color: var(--ig-moss-ink); }
+  .ig-badge.is-pop { animation: igPop .45s var(--ig-ease); }
+  .ig-desc { margin: 5px 0 0; color: var(--ig-muted); font-size: 10.5px; line-height: 1.5; max-width: 58ch; }
+  .ig-meta { margin: 5px 0 0; font-size: 10px; color: var(--ig-moss-ink); opacity: 0; transform: translateY(4px); }
+  .ig-meta b { font-weight: 600; }
+  .ig-meta.is-in { opacity: 1; transform: none; transition: opacity .45s var(--ig-soft), transform .55s var(--ig-ease); }
+
+  .ig-cta {
+    flex: none; align-self: center;
+    background: var(--ig-clay-cta); color: var(--ig-cream);
+    border: 1px solid var(--ig-clay-cta); border-radius: 999px;
+    padding: 7px 14px; font-size: 10.5px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-width: 88px; white-space: nowrap;
+    transition: transform .3s var(--ig-ease), background .45s var(--ig-soft),
+                color .45s var(--ig-soft), border-color .45s var(--ig-soft);
+  }
+  .ig-cta.is-pressed { transform: scale(.94); }
+  .ig-cta.is-done { background: transparent; color: var(--ig-moss-ink); border-color: var(--color-accent-2-300, #ccdbb2); }
+  .ig-cta svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .ig-spin {
+    width: 10px; height: 10px; border-radius: 50%; flex: none;
+    border: 2px solid rgba(255, 248, 238, .35); border-top-color: var(--ig-cream);
+    animation: igSpin .7s linear infinite;
+  }
+  @keyframes igSpin { to { transform: rotate(360deg); } }
+
+  /* ── consent dialog ─────────────────────────────────────────────────────── */
+  .ig-scrim {
+    position: absolute; inset: 0; z-index: 3;
+    background: rgba(46, 43, 37, .42);
+    display: grid; place-items: center; padding: 18px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .4s var(--ig-soft);
+  }
+  .ig-scrim.is-on { opacity: 1; }
+  .ig-modal {
+    width: min(400px, 100%);
+    background: var(--color-neutral-100, #f9f4ed);
+    border-radius: 20px; box-shadow: var(--shadow-xl);
+    transform: translateY(12px) scale(.955); opacity: 0;
+    transition: transform .5s var(--ig-ease), opacity .35s var(--ig-soft);
+  }
+  .ig-scrim.is-on .ig-modal { transform: none; opacity: 1; }
+  .ig-mtop { padding: 18px 18px 15px; }
+  .ig-mhead { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 11px; }
+  .ig-mtitle { font-size: 15px; letter-spacing: .02em; margin: 0; flex: 1; }
+  .ig-x { width: 16px; height: 16px; flex: none; color: var(--ig-muted); }
+  .ig-x svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+  .ig-mtop p { margin: 0 0 9px; font-size: 10.5px; line-height: 1.55; color: var(--text-secondary, rgba(32, 30, 29, .72)); }
+  .ig-mtop p b { font-weight: 600; color: var(--ig-ink); }
+  .ig-note { background: var(--ig-sunk); border-radius: 11px; padding: 10px 12px; font-size: 10px; line-height: 1.55; color: var(--text-secondary, rgba(32, 30, 29, .72)); }
+  .ig-mfoot {
+    border-top: 1px solid var(--ig-line); padding: 12px 18px;
+    display: flex; justify-content: flex-end; align-items: center; gap: 9px;
+  }
+  .ig-ghost { border: 1px solid var(--color-neutral-300, #dcd3c4); border-radius: 999px; padding: 7px 14px; font-size: 10.5px; font-weight: 500; color: var(--ig-ink); }
+  .ig-primary {
+    background: var(--ig-clay-cta); color: var(--ig-cream); border-radius: 999px;
+    padding: 8px 16px; font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-width: 148px; white-space: nowrap;
+    transition: transform .3s var(--ig-ease);
+  }
+  .ig-primary.is-pressed { transform: scale(.955); }
+  .ig-primary svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Below the showcase's single-column breakpoint the stage is the full page
+     width, so the rows have room to breathe again rather than less. Under
+     560px the CTA drops beneath the copy — at that width it and a two-line
+     description cannot share a line without the description going to five. */
+  @media (max-width: 560px) {
+    .ig-row { flex-wrap: wrap; }
+    .ig-cta { width: 100%; align-self: stretch; margin-top: 2px; }
+    .ig-lede { font-size: 11px; }
+    .ig-primary { min-width: 0; flex: 1; }
+
+    /* "· synced just now" no longer fits beside the count here, and letting it
+       wrap on its own left an empty second line in the banner for most of the
+       loop — reserved but invisible, which reads as a gap rather than as a
+       line waiting to be filled. Made a line on purpose instead. The banner
+       wraps too, so the button drops below rather than crushing the count on
+       the narrowest screens. */
+    .ig-banner { flex-wrap: wrap; }
+    .ig-btext { line-height: 1.5; }
+    .ig-synced { display: block; }
+    .ig-synced::before { content: none; }
+    .ig-syncall { padding: 6px 9px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ig-stage *, .ig-stage *::before, .ig-stage *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

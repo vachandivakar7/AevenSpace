@@ -9,6 +9,7 @@ pageScripts:
   - home-showcase
   - aeven-demo
   - checkin-demo
+  - integrations-demo
 ---
 <section id="top" style="max-width:1240px;margin:0 auto;padding:78px 32px 0;position:relative">
   <div class="hero-copy" style="position:relative;z-index:1;max-width:900px;margin:0 auto">
@@ -283,52 +284,110 @@ pageScripts:
     </div>
 
     <div class="fx-col-media">
-      <div class="fx-demo fx-lms" data-demo="lms" aria-hidden="true">
-        <div class="fx-head">
-          <span class="fx-head-ctx">Takes about a minute</span>
-        </div>
+      {#- Demo 03 replays connecting a source: Google Calendar through the
+          Google consent dialog, Canvas straight through without one, then a
+          sync across both. The six sources, their descriptions and the
+          two-way note are the real ones from the product's Integrations
+          screen (app/js/views/integrations.js), not stand-ins.
 
-        <div class="fx-lms-body">
-          <ul class="fx-prov">
-            <li class="fx-prov-row is-target">
-              <span class="lg lg--img"><img src="/assets/brand/integrations/canvas.png" alt="" width="30" height="30" loading="lazy" decoding="async"></span>
-              <span class="nm">Canvas<em>westbrook.instructure.com</em></span>
-              <span class="fx-state"><span class="fx-spin"></span><span class="lab">Connected</span></span>
-            </li>
-            <li class="fx-prov-row">
-              <span class="lg lg--img"><img src="/assets/brand/integrations/classroom.svg" alt="" width="30" height="30" loading="lazy" decoding="async"></span>
-              <span class="nm">Google Classroom<em>Not connected</em></span>
-              <span class="fx-state"><span class="lab">Connect</span></span>
-            </li>
-            <li class="fx-prov-row">
-              <span class="lg lg--img"><img src="/assets/brand/integrations/schoology.svg" alt="" width="30" height="30" loading="lazy" decoding="async"></span>
-              <span class="nm">Schoology<em>Not connected</em></span>
-              <span class="fx-state"><span class="lab">Connect</span></span>
-            </li>
-          </ul>
+          Decorative — the copy beside it makes the same point in text — so
+          the whole stage is hidden from assistive tech rather than read out
+          as a settings screen that cannot be operated. Nothing inside is
+          focusable for the same reason. Driven by
+          assets/js/integrations-demo.js, which runs it only while on screen. -#}
+      <div class="ig-stage ig-cycle" id="integrations-demo" aria-hidden="true">
+        <div class="ig-page">
+          <h3 class="ig-title ig-serif ig-rise ig-intro">Integrations</h3>
+          <p class="ig-lede ig-rise ig-intro">Pull coursework and tasks in from the tools you already use. Aeven schedules them into your day around your energy and stress check-ins.</p>
 
-          <div class="fx-sync fx-anim">
-            <div class="fx-sync-head"><span class="fx-k">Importing courses</span><span class="fx-sync-count">4 of 4</span></div>
-            <div class="fx-prog"><i></i></div>
-            <ul class="fx-courses">
-              <li class="fx-course fx-anim"><span class="chk"><svg class="icon icon--max" style="--icon-size:11px"><use href="/assets/sprite.svg#check"/></svg></span><span class="nm">AP Psychology</span><span class="mt">18 assignments</span></li>
-              <li class="fx-course fx-anim"><span class="chk"><svg class="icon icon--max" style="--icon-size:11px"><use href="/assets/sprite.svg#check"/></svg></span><span class="nm">AP Precalculus</span><span class="mt">22 assignments</span></li>
-              <li class="fx-course fx-anim"><span class="chk"><svg class="icon icon--max" style="--icon-size:11px"><use href="/assets/sprite.svg#check"/></svg></span><span class="nm">English II Honors</span><span class="mt">11 assignments</span></li>
-              <li class="fx-course fx-anim"><span class="chk"><svg class="icon icon--max" style="--icon-size:11px"><use href="/assets/sprite.svg#check"/></svg></span><span class="nm">Biology</span><span class="mt">14 assignments</span></li>
-            </ul>
+          <div class="ig-banner ig-rise ig-intro">
+            <span class="ig-dot"></span>
+            <span class="ig-btext"><b class="ig-count">0</b> of 6 sources connected<span class="ig-synced">synced just now</span></span>
+            <span class="ig-syncall">Sync all now</span>
+            <span class="ig-bprog"></span>
           </div>
 
-          <div class="fx-landed fx-anim">
-            <div class="fx-landed-head"><span class="fx-k">Sorted onto your calendar</span><span class="fx-landed-meta">65 items</span></div>
-            <ul class="fx-landed-list">
-              <li class="fx-landed-row fx-anim"><span class="cd" style="background:var(--color-accent)"></span><span class="t">Unit 4 test — cells &amp; energy</span><span class="dd">Fri</span></li>
-              <li class="fx-landed-row fx-anim"><span class="cd" style="background:var(--color-accent-2-600)"></span><span class="t">Practice set 4</span><span class="dd">Tomorrow</span></li>
-              <li class="fx-landed-row fx-anim"><span class="cd" style="background:var(--color-accent-700)"></span><span class="t">Reading response — ch. 6</span><span class="dd">Wed</span></li>
-            </ul>
+          <p class="ig-eyebrow ig-rise ig-intro">CONNECTED SOURCES</p>
+
+          <div class="ig-rows">
+            <article class="ig-row ig-rise" data-ig="canvas">
+              <span class="ig-ico"><img src="/assets/brand/integrations/canvas.png" alt="" width="20" height="20" loading="lazy" decoding="async"></span>
+              <div class="ig-body">
+                <div class="ig-rhead"><h4 class="ig-name">Canvas</h4><span class="ig-badge">NOT CONNECTED</span></div>
+                <p class="ig-desc">Assignment due dates, quiz windows and module deadlines from every enrolled course.</p>
+                <p class="ig-meta">Synced just now · <b>24</b> items pulled in</p>
+              </div>
+              <span class="ig-cta">Connect</span>
+            </article>
+
+            <article class="ig-row ig-rise" data-ig="gcal">
+              <span class="ig-ico"><img src="/assets/brand/integrations/gcal.svg" alt="" width="20" height="20" loading="lazy" decoding="async"></span>
+              <div class="ig-body">
+                <div class="ig-rhead"><h4 class="ig-name">Google Calendar</h4><span class="ig-badge">NOT CONNECTED</span></div>
+                <p class="ig-desc">Two-way. Deadlines and Classroom coursework come in; your study blocks go out to your phone's calendar.</p>
+                <p class="ig-meta">Synced just now · <b>18</b> items pulled in</p>
+              </div>
+              <span class="ig-cta">Connect</span>
+            </article>
+
+            <article class="ig-row ig-rise" data-ig="classroom">
+              <span class="ig-ico"><img src="/assets/brand/integrations/classroom.svg" alt="" width="20" height="20" loading="lazy" decoding="async"></span>
+              <div class="ig-body">
+                <div class="ig-rhead"><h4 class="ig-name">Google Classroom</h4><span class="ig-badge">NOT CONNECTED</span></div>
+                <p class="ig-desc">Coursework from classes your school runs through Classroom, via each class calendar's secret iCal link. Connecting Google Calendar above covers this too, with no links to paste.</p>
+              </div>
+              <span class="ig-cta">Connect</span>
+            </article>
+
+            <article class="ig-row ig-rise" data-ig="schoology">
+              <span class="ig-ico"><img src="/assets/brand/integrations/schoology.svg" alt="" width="20" height="20" loading="lazy" decoding="async"></span>
+              <div class="ig-body">
+                <div class="ig-rhead"><h4 class="ig-name">Schoology</h4><span class="ig-badge">NOT CONNECTED</span></div>
+                <p class="ig-desc">Assignments, tests and events from every course, straight off your Schoology calendar.</p>
+              </div>
+              <span class="ig-cta">Connect</span>
+            </article>
+
+            <article class="ig-row ig-rise" data-ig="todoist">
+              <span class="ig-ico"><img src="/assets/brand/integrations/todoist.svg" alt="" width="20" height="20" loading="lazy" decoding="async"></span>
+              <div class="ig-body">
+                <div class="ig-rhead"><h4 class="ig-name">Todoist</h4><span class="ig-badge">NOT CONNECTED</span></div>
+                <p class="ig-desc">Personal tasks and projects flow into your plan as flexible blocks — projects come in as courses.</p>
+              </div>
+              <span class="ig-cta">Connect</span>
+            </article>
+
+            {#- The universal importer is the one source with no brand behind
+                it, so it carries the app's own calendar glyph in moss rather
+                than a logo — same fallback the real screen makes. -#}
+            <article class="ig-row ig-rise" data-ig="ics">
+              <span class="ig-ico"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--color-accent-2);stroke-width:1.8;stroke-linecap:round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></span>
+              <div class="ig-body">
+                <div class="ig-rhead"><h4 class="ig-name">Calendar feed (.ics)</h4><span class="ig-badge">NOT CONNECTED</span></div>
+                <p class="ig-desc">Universal importer — Moodle, Blackboard, PowerSchool or any Google Calendar. Paste the feed URL or upload the file.</p>
+              </div>
+              <span class="ig-cta">Connect</span>
+            </article>
           </div>
         </div>
 
-        <p class="fx-lms-foot"><span class="fx-lock"><svg class="icon icon--bold" style="--icon-size:11px"><use href="/assets/sprite.svg#lock"/></svg></span>Read-only sync — nothing you write here goes back to school</p>
+        <div class="ig-scrim">
+          <div class="ig-modal">
+            <div class="ig-mtop">
+              <div class="ig-mhead">
+                <h4 class="ig-mtitle ig-serif">Connect Google Calendar</h4>
+                <span class="ig-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+              </div>
+              <p>You'll sign in with Google and choose which calendars AevenSpace can see. Coursework from Google Classroom shows up here too.</p>
+              <p>This one works <b>both ways</b>: deadlines come in, and your study blocks can be pushed back out so they appear on your phone's calendar.</p>
+              <div class="ig-note">AevenSpace talks straight to Google from this browser — no server in between. You can disconnect any time, which also revokes the access at Google.</div>
+            </div>
+            <div class="ig-mfoot">
+              <span class="ig-ghost">Cancel</span>
+              <span class="ig-primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Continue with Google</span></span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
