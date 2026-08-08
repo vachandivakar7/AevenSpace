@@ -1,0 +1,14 @@
+# AevenSpace backend — runtime dependencies.
+# Pinned exactly: two deploys from the same commit must install the same code.
+
+fastapi==0.121.2
+uvicorn[standard]==0.38.0
+sqlalchemy==2.0.44
+pydantic==2.12.4
+python-dotenv==1.2.1
+
+# ── database drivers ─────────────────────────────────────────────────────────
+# Both are listed so the same image runs against either engine. Drop whichever
+# one you are not using to keep the image smaller.
+psycopg[binary]==3.2.12   # PostgreSQL  (postgresql+psycopg://)
+PyMySQL==1.1.2            # MySQL/MariaDB (mysql+pymysql://)
