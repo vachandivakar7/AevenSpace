@@ -59,12 +59,20 @@ function styles() {
     .aeven-install {
       position: fixed; left: 50%; transform: translateX(-50%);
       bottom: calc(1rem + env(safe-area-inset-bottom));
-      z-index: 900; display: flex; align-items: center; gap: .75rem;
-      max-width: min(28rem, calc(100vw - 2rem));
-      padding: .7rem .8rem .7rem 1rem; border-radius: 999px;
+      z-index: 900; display: flex; align-items: center; gap: .5rem;
+      /* An explicit width, not just a max: a flex row sized to its content
+         hands the text whatever the buttons leave over, which on a 390px
+         phone is about 170px — enough to wrap "Add AevenSpace to your home
+         screen" onto five lines and turn the pill into a blob. */
+      width: min(27rem, calc(100vw - 1.5rem));
+      box-sizing: border-box;
+      padding: .7rem .7rem .7rem 1rem;
+      /* A rounded rectangle rather than a full pill: 999px on something two
+         lines tall reads as an oval, not a bar. */
+      border-radius: 14px;
       background: #2b2721; color: #f5ead8;
       box-shadow: 0 10px 30px rgba(0,0,0,.28);
-      font: 500 14px/1.35 Figtree, system-ui, sans-serif;
+      font: 500 14px/1.3 Figtree, system-ui, sans-serif;
       animation: aeven-install-in .35s cubic-bezier(.2,.8,.3,1);
     }
     @keyframes aeven-install-in {
@@ -74,10 +82,10 @@ function styles() {
     @media (prefers-reduced-motion: reduce) {
       .aeven-install { animation: none; }
     }
-    .aeven-install p { margin: 0; flex: 1; }
+    .aeven-install p { margin: 0; flex: 1 1 auto; min-width: 0; }
     .aeven-install button {
       font: inherit; border: 0; border-radius: 999px; cursor: pointer;
-      padding: .45rem .9rem; white-space: nowrap;
+      padding: .45rem .85rem; white-space: nowrap; flex: 0 0 auto;
     }
     .aeven-install .go { background: #f5ead8; color: #2b2721; font-weight: 600; }
     .aeven-install .no {
@@ -131,7 +139,7 @@ function pill(message, actionLabel, onAction) {
 /* ── install ─────────────────────────────────────────────────────────── */
 
 function offerInstall() {
-  pill("Add AevenSpace to your home screen", "Add", async (close) => {
+  pill("Add to your home screen", "Add", async (close) => {
     if (!deferredPrompt) return close();
     close();
     deferredPrompt.prompt();
@@ -148,7 +156,7 @@ function offerInstall() {
 function offerIOSInstructions() {
   // Safari has no install API, so the best available move is telling the user
   // where the button is.
-  pill("Add to your home screen: tap Share, then “Add to Home Screen”.", null, () => {});
+  pill("To install: tap Share, then “Add to Home Screen”.", null, () => {});
 }
 
 /* ── public ──────────────────────────────────────────────────────────── */
