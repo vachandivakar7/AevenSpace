@@ -101,7 +101,12 @@
     display: grid; place-items: center; transition: box-shadow .5s var(--ig-soft);
   }
   .ig-row.is-done .ig-ico { box-shadow: 0 0 0 2px var(--color-bg, #F3EBDC), 0 0 0 3.5px var(--ig-moss); }
-  .ig-ico svg { width: 19px; height: 19px; }
+  /* Real brand marks (assets/brand/integrations) rather than hand-drawn
+     approximations — a wrong logo on a page about connecting to those very
+     services is the detail people notice. object-fit guards the one raster
+     among them (canvas.png) against being stretched. */
+  .ig-ico svg,
+  .ig-ico img { width: 19px; height: 19px; object-fit: contain; display: block; }
 
   .ig-body { flex: 1; min-width: 0; }
   .ig-rhead { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
