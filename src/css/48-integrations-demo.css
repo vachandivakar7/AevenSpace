@@ -1,0 +1,197 @@
+@layer components {
+  /* ── Demo 03 · integrations ────────────────────────────────────────────────
+     Replays two sources connecting: Google Calendar goes through a consent
+     dialog, Canvas connects straight through, then a sync sweeps both. The
+     counter and the banner's progress bar track it.
+
+     Ported under the same rules as demos 01 and 02 — site tokens rather than
+     the prototype's hexes, the site's typefaces rather than a Google-hosted
+     Inter, gated on visibility, sized to its column.
+
+     The prototype was a full settings page: six source rows at 52px icons
+     with 62ch of description each. That will not fit a half-page media
+     column, so this shows the two rows the story actually needs and drops
+     the rest — the copy beside it already lists what else connects. Type,
+     icons and padding all step down to match.
+
+     The modal is positioned inside the stage, not the viewport: a demo that
+     dims the whole page to show its own dialog would read as the site having
+     opened one. Scoped under .ig-stage throughout. */
+  .ig-stage {
+    --ig-surface: #F0E7D3;
+    --ig-line: var(--color-border, #E1D7C1);
+    --ig-clay: var(--color-accent, #B4682F);
+    --ig-moss: var(--color-accent-2, #6E8156);
+    --ig-moss-ink: #4F6140;
+    --ig-mint: #EEF5DF;
+    --ig-ink: var(--color-text, #1C1A17);
+    --ig-muted: var(--color-text-soft, #8A8173);
+    --ig-ease: cubic-bezier(.22, .9, .24, 1);
+    --ig-soft: cubic-bezier(.4, 0, .2, 1);
+
+    position: relative;
+    width: 100%;
+    border-radius: 18px;
+    background: var(--color-bg, #F3EBDC);
+    border: 1px solid var(--ig-line);
+    font-family: var(--font-body);
+    color: var(--ig-ink);
+    overflow: hidden;
+  }
+  .ig-stage .ig-serif { font-family: var(--font-heading); font-weight: var(--font-heading-weight, 400); }
+
+  .ig-page {
+    padding: clamp(14px, 1.4vw, 20px);
+    transition: filter .45s var(--ig-soft), transform .5s var(--ig-soft);
+  }
+  .ig-page.is-dim { filter: blur(3px); transform: scale(.995); }
+
+  .ig-rise { opacity: 0; transform: translateY(16px); }
+  .ig-rise.is-in { opacity: 1; transform: none; transition: opacity .5s var(--ig-soft), transform .7s var(--ig-ease); }
+
+  .ig-title { font-size: clamp(16px, 1.4vw, 21px); margin: 0 0 5px; letter-spacing: -.005em; }
+  .ig-lede { margin: 0 0 clamp(11px, 1.1vw, 15px); color: var(--ig-muted); font-size: 11.5px; line-height: 1.5; max-width: 62ch; }
+
+  /* status banner */
+  .ig-banner {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--ig-mint); border-radius: 12px;
+    padding: 10px 10px 10px 13px; margin-bottom: clamp(11px, 1.1vw, 15px);
+    transition: background .6s var(--ig-soft);
+  }
+  .ig-banner.is-full { background: #E6F0D2; }
+  .ig-dot { width: 7px; height: 7px; border-radius: 50%; background: #A9B98F; flex: none; transition: background .5s var(--ig-soft); }
+  .ig-dot.is-live { background: var(--ig-moss); animation: igPulse 2.2s var(--ig-soft) infinite; }
+  @keyframes igPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(110,129,86,.45); } 55% { box-shadow: 0 0 0 6px rgba(110,129,86,0); } }
+  .ig-btext { font-size: 11.5px; }
+  .ig-btext b { font-weight: 600; display: inline-block; }
+  .ig-btext b.is-pop { animation: igPop .5s var(--ig-ease); }
+  @keyframes igPop { 0% { transform: translateY(7px) scale(.86); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .ig-synced { margin-left: 6px; color: var(--ig-moss-ink); font-size: 11px; opacity: 0; transition: opacity .4s var(--ig-soft); }
+  .ig-synced.is-in { opacity: 1; }
+  .ig-syncall {
+    margin-left: auto; background: #FAF6EA; border: 1px solid #DDE3CC;
+    padding: 7px 12px; font-size: 11px; font-weight: 500; color: var(--ig-ink);
+  }
+  .ig-bprog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--ig-moss); opacity: .55; transition: width .9s var(--ig-ease); }
+
+  .ig-eyebrow { font-size: 9.5px; font-weight: 600; letter-spacing: .14em; color: var(--ig-clay); margin: 0 0 8px; }
+
+  /* source rows */
+  .ig-row {
+    position: relative; overflow: hidden;
+    display: flex; align-items: flex-start; gap: 12px;
+    background: var(--ig-surface); border: 1px solid var(--ig-line); border-radius: 13px;
+    padding: 12px 13px; margin-bottom: 9px;
+    transition: background .6s var(--ig-soft), border-color .6s var(--ig-soft);
+  }
+  .ig-row::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent 22%, rgba(255,255,255,.62) 50%, transparent 78%);
+    transform: translateX(-110%);
+  }
+  .ig-row.is-working::after { animation: igSweep 1.05s linear infinite; }
+  .ig-row.is-flash::after { animation: igSweep .85s var(--ig-soft) 1; }
+  @keyframes igSweep { to { transform: translateX(110%); } }
+  .ig-row.is-done { background: #F1EDDA; border-color: #D6D9BF; }
+
+  .ig-ico {
+    width: 34px; height: 34px; flex: none; border-radius: 10px; background: #E9DFCA;
+    display: grid; place-items: center; transition: box-shadow .5s var(--ig-soft);
+  }
+  .ig-row.is-done .ig-ico { box-shadow: 0 0 0 2px var(--color-bg, #F3EBDC), 0 0 0 3.5px var(--ig-moss); }
+  .ig-ico svg { width: 19px; height: 19px; }
+
+  .ig-body { flex: 1; min-width: 0; }
+  .ig-rhead { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ig-rname { font-size: 13px; font-weight: 600; margin: 0; }
+  .ig-badge {
+    font-size: 8px; font-weight: 600; letter-spacing: .09em;
+    background: #E7DDC7; color: #7C7364; border-radius: 5px; padding: 3px 6px;
+    transition: background .4s var(--ig-soft), color .4s var(--ig-soft);
+  }
+  .ig-badge.is-ok { background: #DCE8C6; color: var(--ig-moss-ink); }
+  .ig-badge.is-pop { animation: igPop .45s var(--ig-ease); }
+  .ig-desc { margin: 5px 0 0; color: var(--ig-muted); font-size: 11px; line-height: 1.5; max-width: 52ch; }
+  .ig-meta { margin: 5px 0 0; font-size: 10.5px; color: var(--ig-moss-ink); opacity: 0; transform: translateY(5px); }
+  .ig-meta.is-in { opacity: 1; transform: none; transition: opacity .45s var(--ig-soft), transform .55s var(--ig-ease); }
+
+  /* buttons */
+  .ig-btn {
+    position: relative; overflow: hidden; isolation: isolate;
+    font: inherit; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    transform: translateZ(0); backface-visibility: hidden;
+    transition: background .5s var(--ig-soft), color .5s var(--ig-soft),
+                border-color .5s var(--ig-soft), box-shadow .45s var(--ig-soft);
+  }
+  .ig-btn .ig-lbl {
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: opacity .22s var(--ig-soft), transform .34s var(--ig-ease), filter .22s linear;
+  }
+  .ig-btn.is-swapping .ig-lbl { opacity: 0; transform: translateY(-6px); filter: blur(2px); }
+  .ig-btn svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+  @keyframes igTap {
+    0% { transform: scale(1); } 26% { transform: scale(.952); }
+    62% { transform: scale(1.008); } 100% { transform: scale(1); }
+  }
+  .ig-btn.is-tapped { animation: igTap .46s cubic-bezier(.32, .72, .24, 1); }
+  .ig-ripple {
+    position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; border-radius: 50%;
+    background: currentColor; opacity: .22; pointer-events: none; z-index: -1;
+    transform: translate(-50%, -50%) scale(0);
+    animation: igRipple .62s cubic-bezier(.22, .9, .24, 1) forwards;
+  }
+  @keyframes igRipple { to { transform: translate(-50%, -50%) scale(16); opacity: 0; } }
+
+  .ig-cta {
+    flex: none; align-self: center;
+    background: var(--ig-clay); color: #FCF7EC; border: 1px solid var(--ig-clay);
+    padding: 7px 14px; font-size: 11px; font-weight: 600; min-width: 92px;
+  }
+  .ig-cta.is-done { background: transparent; color: var(--ig-moss-ink); border-color: #BFCCA6; }
+  .ig-spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; opacity: .9; animation: igSpin .7s linear infinite; }
+  @keyframes igSpin { to { transform: rotate(360deg); } }
+
+  /* consent dialog — scoped to the stage, never the viewport */
+  .ig-scrim {
+    position: absolute; inset: 0; background: rgba(38, 32, 24, .42);
+    opacity: 0; pointer-events: none; transition: opacity .4s var(--ig-soft);
+    display: grid; place-items: center; padding: 16px;
+  }
+  .ig-scrim.is-on { opacity: 1; }
+  .ig-modal {
+    width: min(400px, 100%); background: #F6EFDF; border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(60, 40, 20, .28);
+    transform: translateY(14px) scale(.955); opacity: 0;
+    transition: transform .5s var(--ig-ease), opacity .35s var(--ig-soft);
+  }
+  .ig-scrim.is-on .ig-modal { transform: none; opacity: 1; }
+  .ig-mtop { padding: 16px 18px 14px; }
+  .ig-mhead { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .ig-mtitle { font-size: clamp(14px, 1.2vw, 17px); margin: 0; flex: 1; }
+  .ig-x { width: 16px; height: 16px; flex: none; color: #6B6252; }
+  .ig-x svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+  .ig-mtop p { margin: 0 0 9px; font-size: 11px; line-height: 1.55; color: #3C372F; }
+  .ig-note { background: #E7D9C4; border-radius: 9px; padding: 10px 12px; font-size: 10.5px; line-height: 1.5; color: #3C372F; }
+  .ig-mfoot { border-top: 1px solid rgba(0, 0, 0, .06); padding: 11px 18px; display: flex; justify-content: flex-end; gap: 8px; }
+  .ig-ghostbtn { background: transparent; border: 1px solid #D9CEB8; padding: 7px 14px; font-size: 11px; font-weight: 500; color: var(--ig-ink); }
+  .ig-primary {
+    background: var(--ig-clay); color: #FCF7EC; border: 1px solid var(--ig-clay);
+    padding: 8px 15px; font-size: 11px; font-weight: 600; min-width: 150px;
+  }
+
+  @media (max-width: 560px) {
+    .ig-row { flex-wrap: wrap; }
+    .ig-cta { width: 100%; margin-top: 4px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ig-stage *, .ig-stage *::before, .ig-stage *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
