@@ -59,8 +59,8 @@
    real product UI; suppressing that would remove the thing the page exists to
    show.
 
-   #aeven-demo, #checkin-demo and #integrations-demo are the replays in
-   sections 01-03 — same reasoning as the hero: the motion IS the
+   #aeven-demo, #checkin-demo, #integrations-demo and #day-demo are the
+   replays in sections 01-04 — same reasoning as the hero: the motion IS the
    demonstration.
 
    #page-beat is carved out for the same reason: it is the brand mark beating
@@ -71,9 +71,9 @@
    is worse than not doing it at all.
 
    Everything else on the site holds still. */
-*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *):not(#checkin-demo):not(#checkin-demo *):not(#integrations-demo):not(#integrations-demo *),
-*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *):not(#checkin-demo):not(#checkin-demo *):not(#integrations-demo):not(#integrations-demo *)::before,
-*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *):not(#checkin-demo):not(#checkin-demo *):not(#integrations-demo):not(#integrations-demo *)::after {
+*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *):not(#checkin-demo):not(#checkin-demo *):not(#integrations-demo):not(#integrations-demo *):not(#day-demo):not(#day-demo *),
+*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *):not(#checkin-demo):not(#checkin-demo *):not(#integrations-demo):not(#integrations-demo *):not(#day-demo):not(#day-demo *)::before,
+*:not(#hero-sim):not(#hero-sim *):not(#page-beat):not(#page-beat *):not(#aeven-demo):not(#aeven-demo *):not(#checkin-demo):not(#checkin-demo *):not(#integrations-demo):not(#integrations-demo *):not(#day-demo):not(#day-demo *)::after {
   animation: none !important;
   transition: none !important;
 }

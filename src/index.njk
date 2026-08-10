@@ -6,10 +6,10 @@ ogTitle: "AevenSpace"
 permalink: "/"
 heroSim: true
 pageScripts:
-  - home-showcase
   - aeven-demo
   - checkin-demo
   - integrations-demo
+  - day-demo
 ---
 <section id="top" style="max-width:1240px;margin:0 auto;padding:78px 32px 0;position:relative">
   <div class="hero-copy" style="position:relative;z-index:1;max-width:900px;margin:0 auto">
@@ -375,48 +375,163 @@ pageScripts:
     </div>
 
     <div class="fx-col-media">
-      <div class="fx-demo fx-work" data-demo="work" aria-hidden="true">
-        <div class="fx-head">
-          <span class="fx-seg"><b class="is-on">All work</b><b>Today</b><b>Week</b></span>
+      {#- Demo 04 replays a day being accepted and then re-tuned: each block is
+          kept, then "Lighter" is chosen and the whole plan answers at once.
+          The prototype was a full-width two-column screen; here the columns
+          stack, since side-by-side would be unreadable in this slot.
+          Decorative, so hidden from assistive tech. Driven by
+          assets/js/day-demo.js, which runs it only while on screen. -#}
+      <div class="dy-stage" id="day-demo" aria-hidden="true">
+
+        <div class="dy-top dy-rise">
+          <div>
+            <h4 class="dy-h1 dy-serif">Three things, in the right order.</h4>
+            <p class="dy-lede">No check-in yet today — this is the steady default. Check in and the day reshapes around how you feel.</p>
+          </div>
+          <button class="dy-btn dy-start" type="button" tabindex="-1"><span class="dy-lbl">Start the first block</span></button>
         </div>
 
-        <div class="fx-work-stage">
-          <div class="fx-panel is-on" data-panel="all">
-            <p class="fx-panel-k"><span class="lab-a">6 things, nowhere in particular</span><span class="lab-b">Sorted by what's due first</span></p>
-            <ul class="fx-cards">
-              <li class="fx-card" style="--rot:-2.6deg;--mx:9px;--my:124px;--sy:0px"><span class="fx-card-b"><span class="t">Practice set 4</span><span class="m"><span class="cd" style="background:var(--color-accent-2-600)"></span>AP Precalculus · <span class="due due--now">due tomorrow</span></span></span><span class="fx-est">45m</span><span class="fx-prio hi"></span></li>
-              <li class="fx-card" style="--rot:1.8deg;--mx:-7px;--my:310px;--sy:62px"><span class="fx-card-b"><span class="t">Reading response — ch. 6</span><span class="m"><span class="cd" style="background:var(--color-accent-700)"></span>English II Honors · <span class="due">Wed</span></span></span><span class="fx-est">30m</span><span class="fx-prio md"></span></li>
-              <li class="fx-card" style="--rot:-1.2deg;--mx:11px;--my:62px;--sy:124px"><span class="fx-card-b"><span class="t">Unit 4 test — cells &amp; energy</span><span class="m"><span class="cd" style="background:var(--color-accent)"></span>Biology · <span class="due">Fri</span></span></span><span class="fx-est">2h</span><span class="fx-prio hi"></span></li>
-              <li class="fx-card" style="--rot:3.1deg;--mx:-5px;--my:248px;--sy:186px"><span class="fx-card-b"><span class="t">Memory &amp; encoding notes</span><span class="m"><span class="cd" style="background:var(--color-accent-400)"></span>AP Psychology · <span class="due">Fri</span></span></span><span class="fx-est">25m</span><span class="fx-prio md"></span></li>
-              <li class="fx-card" style="--rot:-3.4deg;--mx:6px;--my:0px;--sy:248px"><span class="fx-card-b"><span class="t">Gatsby essay — full draft</span><span class="m"><span class="cd" style="background:var(--color-accent-700)"></span>English II Honors · <span class="due">Mon</span></span></span><span class="fx-est">1h 30m</span><span class="fx-prio lo"></span></li>
-              <li class="fx-card" style="--rot:2.2deg;--mx:-9px;--my:186px;--sy:310px"><span class="fx-card-b"><span class="t">Lab safety module</span><span class="m"><span class="cd" style="background:var(--color-accent)"></span>Biology · <span class="due">next Thu</span></span></span><span class="fx-est">20m</span><span class="fx-prio lo"></span></li>
-            </ul>
-          </div>
-
-          <div class="fx-panel" data-panel="today">
-            <p class="fx-panel-k"><span class="lab-s">Wednesday · three things</span></p>
-            <ul class="fx-today">
-              <li class="fx-today-row"><span class="n">1</span><span class="fx-card-b"><span class="t">Practice set 4</span><span class="m">AP Precalculus · quiz tomorrow</span></span><span class="fx-est">45m</span></li>
-              <li class="fx-today-row"><span class="n">2</span><span class="fx-card-b"><span class="t">Reading response — ch. 6</span><span class="m">English II Honors · due 11:59 pm</span></span><span class="fx-est">30m</span></li>
-              <li class="fx-today-row"><span class="n">3</span><span class="fx-card-b"><span class="t">Memory &amp; encoding notes</span><span class="m">AP Psychology · get ahead of Friday</span></span><span class="fx-est">25m</span></li>
-            </ul>
-            <div class="fx-today-foot">
-              <div><span class="fx-k">Planned today</span><b>1h 40m</b></div>
-              <div><span class="fx-k">Free after</span><b>7:20 pm</b></div>
-              <div class="fx-today-tag">3 hidden until tomorrow</div>
+        <section class="dy-panel dy-rise">
+          <div class="dy-pgrid">
+            <div>
+              <p class="dy-nocheck">NO CHECK-IN YET</p>
+              <p class="dy-checkin">Check in now →</p>
+            </div>
+            <div class="dy-dials">
+              <div class="dy-dial">
+                <div class="dy-dhead"><span class="dy-dname">ENERGY</span><span class="dy-dval">Steady</span></div>
+                <div class="dy-pbars"><i class="dy-pb"></i><i class="dy-pb"></i><i class="dy-pb"></i><i class="dy-pb"></i><i class="dy-pb"></i></div>
+              </div>
+              <div class="dy-dial">
+                <div class="dy-dhead"><span class="dy-dname">STRESS</span><span class="dy-dval">Moderate</span></div>
+                <div class="dy-pbars"><i class="dy-pb"></i><i class="dy-pb"></i><i class="dy-pb"></i><i class="dy-pb"></i><i class="dy-pb"></i></div>
+              </div>
+              <div class="dy-dial">
+                <div class="dy-dhead"><span class="dy-dname">FOCUS</span><span class="dy-dval">Present</span></div>
+                <div class="dy-pbars"><i class="dy-pb"></i><i class="dy-pb"></i><i class="dy-pb"></i><i class="dy-pb"></i><i class="dy-pb"></i></div>
+              </div>
             </div>
           </div>
-
-          <div class="fx-panel" data-panel="week">
-            <p class="fx-panel-k"><span class="lab-s">This week</span></p>
-            <div class="fx-week">
-              <div class="fx-day"><span class="dn">Mon</span><span class="fx-chip fx-chip--own" style="--c:var(--color-neutral-500)">Café shift 5–8</span></div>
-              <div class="fx-day"><span class="dn">Tue</span><span class="fx-chip" style="--c:var(--color-accent-2-600)">Practice set 4</span></div>
-              <div class="fx-day is-today"><span class="dn">Wed</span><span class="fx-chip" style="--c:var(--color-accent-700)">Reading response</span><span class="fx-chip" style="--c:var(--color-accent-400)">Psych notes</span></div>
-              <div class="fx-day"><span class="dn">Thu</span><span class="fx-chip" style="--c:var(--color-accent)">Bio practice test</span><span class="fx-chip fx-chip--own" style="--c:var(--color-neutral-500)">Track, 4 pm</span></div>
-              <div class="fx-day"><span class="dn">Fri</span><span class="fx-chip" style="--c:var(--color-accent)">Unit 4 test</span><span class="fx-chip fx-chip--soft" style="--c:var(--color-accent-2-600)">Free evening</span></div>
+          <div class="dy-prow">
+            <span>Feeling different than you said?</span>
+            <div class="dy-seg">
+              <span class="dy-segthumb"></span>
+              <button type="button" tabindex="-1">Lighter</button>
+              <button type="button" tabindex="-1" class="is-on">As checked in</button>
+              <button type="button" tabindex="-1">I can do more</button>
             </div>
           </div>
+        </section>
+
+        <div class="dy-cols">
+          <section class="dy-daycol dy-rise">
+            <div class="dy-chead">
+              <h4 class="dy-serif">Your day</h4>
+              <span class="dy-cnote dy-blockcount">3 STUDY BLOCKS</span>
+            </div>
+
+            <ul class="dy-timeline">
+              <span class="dy-railfill"></span>
+            <li class="dy-slot">
+              <div class="dy-when">11:00</div>
+              <div class="dy-block">
+                <p class="dy-eyebrow">PLACED BY AEVEN · STUDY BLOCK</p>
+                <h5 class="dy-btitle">Write thesis chapter 3 introduction — <span class="dy-dur">25</span> min</h5>
+                <p class="dy-bnote">Free period, and you work best before lunch.</p>
+                <div class="dy-actwrap">
+                  <div class="dy-acts">
+                    <button class="dy-btn dy-keep" type="button" tabindex="-1"><span class="dy-lbl">Keep it</span></button>
+                    <span class="dy-link">Move</span><span class="dy-link is-dim">Not today</span>
+                  </div>
+                  <div class="dy-keptag">
+                    <svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></svg>Kept — locked to 11:00
+                  </div>
+                </div>
+              </div>
+            </li>
+            <li class="dy-slot">
+              <div class="dy-when">4:00</div>
+              <div class="dy-block">
+                <p class="dy-eyebrow">PLACED BY AEVEN · STUDY BLOCK</p>
+                <h5 class="dy-btitle">Lab report: osmosis experiment — <span class="dy-dur">25</span> min</h5>
+                <p class="dy-bnote">Hardest thing first while your focus is present.</p>
+                <div class="dy-actwrap">
+                  <div class="dy-acts">
+                    <button class="dy-btn dy-keep" type="button" tabindex="-1"><span class="dy-lbl">Keep it</span></button>
+                    <span class="dy-link">Move</span><span class="dy-link is-dim">Not today</span>
+                  </div>
+                  <div class="dy-keptag">
+                    <svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></svg>Kept — locked to 4:00
+                  </div>
+                </div>
+              </div>
+            </li>
+            <li class="dy-slot">
+              <div class="dy-when">5:10</div>
+              <div class="dy-block">
+                <p class="dy-eyebrow">PLACED BY AEVEN · STUDY BLOCK</p>
+                <h5 class="dy-btitle">Problem set 4 — integrals — <span class="dy-dur">25</span> min</h5>
+                <p class="dy-bnote">Calculus II · due Thursday</p>
+                <div class="dy-actwrap">
+                  <div class="dy-acts">
+                    <button class="dy-btn dy-keep" type="button" tabindex="-1"><span class="dy-lbl">Keep it</span></button>
+                    <span class="dy-link">Move</span><span class="dy-link is-dim">Not today</span>
+                  </div>
+                  <div class="dy-keptag">
+                    <svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></svg>Kept — locked to 5:10
+                  </div>
+                </div>
+              </div>
+            </li>
+            </ul>
+
+            <div class="dy-done">
+              <div class="dy-dot"></div>
+              <div class="dy-when" style="padding-top:0">7:40</div>
+              <div>
+                <p class="dy-dtitle">Done for the day</p>
+                <p class="dy-dsub">That's the whole plan. Anything left is dated, not late.</p>
+              </div>
+            </div>
+          </section>
+
+          <aside class="dy-sidecol dy-rise">
+            <section class="dy-sec">
+              <div class="dy-chead"><h4 class="dy-serif">Why it looks like this</h4></div>
+              <p class="dy-sub">Three decisions Aeven made for you today.</p>
+              <div>
+                <div class="dy-reason">Stress reads moderate, so the day runs at full block length with breaks between.</div>
+                <div class="dy-reason">Blocks are 25 minutes because your focus is present — long enough to get somewhere, short enough to finish.</div>
+                <div class="dy-reason">2 items moved to later this week. Every one still lands before its due date.</div>
+              </div>
+            </section>
+
+            <section class="dy-sec">
+              <div class="dy-loadhead">
+                <h4 class="dy-serif">Today's load</h4>
+                <span class="dy-focus">1h 15m of focus</span>
+              </div>
+              <div class="dy-loadcard">
+                <div class="dy-lbars">
+                  <i class="dy-lb is-on"></i><i class="dy-lb is-on"></i><i class="dy-lb is-on"></i><i class="dy-lb"></i><i class="dy-lb"></i><i class="dy-lb"></i>
+                </div>
+                <p class="dy-loadnote">A little under a usual day — sustainable, and it keeps the streak alive.</p>
+              </div>
+            </section>
+
+            <section class="dy-sec">
+              <div class="dy-loadhead">
+                <h4 class="dy-serif">Moved off today</h4>
+                <span class="dy-cnote dy-movedcount" style="margin-left:auto">2 items</span>
+              </div>
+              <p class="dy-sub">Nothing is dropped — only re-dated, and nothing here is late.</p>
+              <div>
+                <div class="dy-moved"><span class="dy-od">Thu</span><span class="dy-pip"></span><span class="dy-nm">Read chapters 7–9 and annotate</span><span class="dy-mn">45m</span></div>
+                <div class="dy-moved"><span class="dy-od">Fri</span><span class="dy-pip"></span><span class="dy-nm">Essay outline: industrial revolution</span><span class="dy-mn">50m</span></div>
+                <div class="dy-moved is-hidden dy-moved-new"><span class="dy-od">Thu</span><span class="dy-pip"></span><span class="dy-nm">Problem set 4 — integrals</span><span class="dy-mn">25m</span></div>
+              </div>
+            </section>
+          </aside>
         </div>
       </div>
     </div>
