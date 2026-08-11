@@ -5,14 +5,11 @@
 import { S, save, resetDemo, clearAllData } from "./store.js";
 import { h, icon, iconEl, toast, switchEl, seg, confirmModal, closeModal } from "./ui.js";
 import { applyPrefs } from "./views/account.js";
-import { mountCornerSky } from "./decor.js";
 import { signOutUser, changePassword, saveDisplayName } from "./session.js";
 import { AEVEN_VOICES, setAevenVoice, speak, stopSpeaking } from "./voice.js";
 
 const US_STATES = ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
 const initials = (name) => { const n = (name || "You").trim().split(/\s+/); return ((n[0]?.[0] || "A") + (n[1]?.[0] || "")).toUpperCase(); };
-
-const WIDGET_NAMES = { stats: "Quick stats", today: "Next up", week: "Weekly progress", wellbeing: "Well-being", deadlines: "Deadlines", insights: "Aeven's read", courses: "Courses", activity: "Recent activity" };
 
 /* Two real themes plus follow-the-OS. The old six (Sky, Space, Forest, Sunset,
    Night) were tiles you could click that changed nothing — the Organic
@@ -136,13 +133,13 @@ function paneAppearance(st, rerender) {
       row("Text size", `${st.fontScale}% of default`, stepCtl(st.fontScale, 85, 125, 5, "%", (v) => { st.fontScale = v; save(); applyPrefs(); })),
       row("Larger text", "Bump the base font a notch", sw("largeText")),
       row("Density", "How tightly content is packed", selectCtl(st.density, [["compact", "Compact"], ["cozy", "Cozy"], ["roomy", "Roomy"]], (v) => { st.density = v; save(); applyPrefs(); }))),
-    group("Motion & decoration",
+    group("Motion & performance",
       row("Reduce motion", "Calms animations across the app", sw("reduceMotion")),
-      row("Performance mode", "Turns off background effects for smoother, lag-free scrolling on older or slower computers", sw("perfLite")),
-      row("Background grass", "Grass along the bottom of pages", sw("showGrass", () => applyDecorPrefs())),
-      row("Corner vines", "Little vines in page corners", sw("showVines", () => applyDecorPrefs())),
-      row("Doodle sketches", "Scattered book/pencil doodles", sw("showSketches", () => applyDecorPrefs())),
-      row("Corner sun / moon", "Time-of-day orb in the corner", sw("showCornerSun", () => applyDecorPrefs()))),
+      // The four decor toggles (grass, vines, sketches, corner sun) were
+      // removed with the Organic redesign: organic.css hides every one of
+      // those elements with `display:none !important`, so the switches moved
+      // nothing. Two of them had no element left to hide at all.
+      row("Performance mode", "Turns off background effects for smoother scrolling on older machines", sw("perfLite"))),
     group("Navigation",
       row("Position", "Floating orbit dock, side rail, or a bottom bar", selectCtl(st.navPosition, [["orbit", "Orbit dock"], ["left", "Left side"], ["bottom", "Bottom bar"]], (v) => { st.navPosition = v; save(); applyPrefs(); rerender(); })),
       st.navPosition === "left"
@@ -154,10 +151,11 @@ function paneNotifications(st) {
   const sw = (key) => switchEl(st[key], (v) => { st[key] = v; save(); });
   const breakSel = selectCtl(st.breakEvery, [[0, "Off"], [30, "Every 30 min"], [45, "Every 45 min"], [60, "Every hour"]], (v) => { st.breakEvery = +v; save(); toast(+v ? "Break reminders on" : "Break reminders off"); });
   return h("div", null,
+    // Deadline / wellness / Aeven-suggestion toggles are gone: nothing in the
+    // app ever read them, so they promised alerts that could not arrive.
+    // Streak reminders stay because main.js genuinely checks notifStreak
+    // before showing the streak toast.
     group("Alerts",
-      row("Deadline alerts", "Overdue and due-soon assignments", sw("notifDue")),
-      row("Wellness nudges", "Daily check-in reminders", sw("notifWellness")),
-      row("Aeven suggestions", "Workload and streak insights", sw("notifAI")),
       row("Streak reminders", "Keep your study streak alive", sw("notifStreak"))),
     group("Study nudges",
       row("Break reminders", "Gentle screen breaks while studying", breakSel)),
@@ -221,20 +219,11 @@ function paneAeven(st) {
       row("Speak replies aloud", "Aeven reads answers out loud by default", sw("autoSpeak"))));
 }
 
-function paneDashboard(st, rerender) {
-  const widgetList = h("div", { class: "sm-widgets" });
-  (st.widgets || []).forEach((w, i) => {
-    widgetList.append(h("div", { class: "sm-widget-row" },
-      h("span", { class: "sm-widget-name" }, WIDGET_NAMES[w.id] || w.id),
-      h("button", { class: "mini-btn", "aria-label": `Move ${WIDGET_NAMES[w.id] || w.id} up`, html: icon("arrowUp", 13), disabled: i === 0, onClick: () => { const a = st.widgets; [a[i - 1], a[i]] = [a[i], a[i - 1]]; save(); rerender(); } }),
-      h("button", { class: "mini-btn", "aria-label": `Move ${WIDGET_NAMES[w.id] || w.id} down`, html: icon("arrowDn", 13), disabled: i === st.widgets.length - 1, onClick: () => { const a = st.widgets; [a[i + 1], a[i]] = [a[i], a[i + 1]]; save(); rerender(); } }),
-      switchEl(w.on, (v) => { w.on = v; save(); })));
-  });
-  return h("div", null,
-    group("Homepage widgets",
-      h("p", { class: "sm-note" }, "Reorder and toggle the sections that appear on your dashboard."),
-      widgetList));
-}
+/* paneDashboard is gone. It reordered and toggled `settings.widgets` for the
+   old dashboard homepage — but Organic replaced that screen with Today, the
+   #/dashboard route now redirects there, and nothing anywhere reads
+   settings.widgets. Every switch and arrow in it moved a value no renderer
+   would ever look at. */
 
 function paneData(st) {
   const exportData = () => {
@@ -276,16 +265,9 @@ const CATEGORIES = [
   { id: "notifications", label: "Notifications", desc: "Alerts and nudges — no more than needed.", pane: paneNotifications },
   { id: "focus", label: "Study & Focus", desc: "What Aeven assumes when it plans your day.", pane: paneFocus },
   { id: "calendar", label: "Calendar", desc: "The shape of your week.", pane: paneCalendar },
-  { id: "dashboard", label: "Dashboard", desc: "Your homepage, your order.", pane: paneDashboard },
   { id: "data", label: "Privacy & Data", desc: "Yours, and portable.", pane: paneData },
   { id: "about", label: "About", desc: "Version and credits.", pane: paneAbout },
 ];
-
-// let Appearance decoration toggles refresh the ambient decor immediately
-function applyDecorPrefs() {
-  mountCornerSky(); // adds or removes the corner sun to match showCornerSun
-  window.dispatchEvent(new Event("aeven:refresh"));
-}
 
 /** Opens the big settings modal. */
 export function openSettings(catId) {
