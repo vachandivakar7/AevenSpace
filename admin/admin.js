@@ -225,6 +225,7 @@ const PAGES = [
   { id: "content", label: "Content & Flags", icon: "◧" },
   { id: "tools", label: "Admin Tools", icon: "⚙" },
   { sep: "Operate" },
+  { id: "traffic", label: "Site Traffic", icon: "◇" },
   { id: "system", label: "System Health", icon: "◎" },
   { id: "audit", label: "Audit Log", icon: "▦" },
 ];
@@ -1274,6 +1275,81 @@ RENDER.system = async (pageEl) => {
 };
 
 /* ── AUDIT LOG ── */
+/* ── SITE TRAFFIC ──
+   Visits to aevenspace.org, including everyone who never signs up. Written
+   by api/hit.js as one aggregate document per day: no cookie, no stored
+   identifier, no row per person — see that file for the reasoning.
+
+   "Visitors" counts browser sessions rather than people, so two tabs read as
+   two. That over-count is the deliberate cost of not tracking anyone. */
+RENDER.traffic = async (page) => {
+  page.append(el("div", { class: "skel", style: "height:300px" }));
+  try {
+    const days = [];
+    for (let i = 29; i >= 0; i--) days.push(dayStr(-i));
+
+    const snaps = await Promise.all(days.map((d) =>
+      fb.getDoc(fb.doc(fb.db, "analytics", "daily", "days", d)).catch(() => null)));
+
+    const rows = days.map((d, i) => {
+      const data = snaps[i] && snaps[i].exists() ? snaps[i].data() : {};
+      return {
+        day: d,
+        views: data.views || 0,
+        visitors: data.visitors || 0,
+        pages: data.pages || {},
+        referrers: data.referrers || {},
+        devices: data.devices || {},
+      };
+    });
+
+    const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
+    const merge = (key) => {
+      const out = {};
+      rows.forEach((r) => Object.entries(r[key] || {}).forEach(([k, v]) => { out[k] = (out[k] || 0) + (v || 0); }));
+      return Object.entries(out).sort((a, b) => b[1] - a[1]);
+    };
+    const today = rows[rows.length - 1];
+    const last7 = rows.slice(-7), prev7 = rows.slice(-14, -7);
+    const v7 = last7.reduce((a, r) => a + r.views, 0);
+    const vPrev7 = prev7.reduce((a, r) => a + r.views, 0);
+
+    page.innerHTML = "";
+    page.append(
+      el("div", { class: "grid c4" },
+        kpi("Views today", fmt.n(today.views), `${fmt.n(today.visitors)} visitors`),
+        kpi("Views · 7d", fmt.n(v7), trendSub(v7, vPrev7, "vs prev wk")),
+        kpi("Views · 30d", fmt.n(sum((r) => r.views))),
+        kpi("Visitors · 30d", fmt.n(sum((r) => r.visitors)), "browser sessions")),
+      el("div", { class: "section-t" }, "Traffic"),
+      panel("Views per day", "last 30 days", columnChart(
+        rows.slice(-14).map((r) => ({ label: r.day.slice(5), value: r.views })), { color: "var(--blue)" })),
+      el("div", { class: "grid c2", style: "margin-top:1.4rem" },
+        panel("Top pages", "last 30 days", barList(
+          merge("pages").slice(0, 10).map(([k, v]) => ({ label: k === "home" ? "/ (home)" : "/" + k.replace(/·/g, "/"), value: v })),
+          { color: "var(--green)" })),
+        panel("Where they came from", "referring host", barList(
+          merge("referrers").slice(0, 10).map(([k, v]) => ({ label: k, value: v })),
+          { color: "var(--amber)" }))),
+      el("div", { class: "grid c2", style: "margin-top:1.4rem" },
+        panel("Devices", "last 30 days", barList(
+          merge("devices").map(([k, v]) => ({ label: k, value: v })), { color: "var(--violet)" })),
+        panel("How this is counted", "", el("div", { class: "empty-note", style: "text-align:left;padding:1rem 1.2rem" },
+          el("p", { style: "margin-bottom:.6rem" }, "First-party and cookieless. Each visit increments a daily counter — no identifier is stored and nobody is followed between visits or between sites."),
+          el("p", { class: "t-mut" }, "“Visitors” counts browser sessions, so one person in two tabs reads as two. Obvious bots are dropped, and visits are not counted when the browser sends Do Not Track.")))));
+
+    if (!sum((r) => r.views)) {
+      page.append(el("div", { class: "empty-note", style: "margin-top:1.2rem" },
+        "No visits recorded yet. This fills in once the site is deployed with /api/hit live."));
+    }
+  } catch (e) {
+    console.error("[admin] traffic load failed:", e);
+    page.innerHTML = "";
+    page.append(el("div", { class: "empty-note" },
+      `Couldn't load traffic: ${e.message || e}. If this mentions permissions, publish the analytics rules in firestore.rules.`));
+  }
+};
+
 RENDER.audit = async (page) => {
   page.append(el("div", { class: "skel", style: "height:300px" }));
   try {

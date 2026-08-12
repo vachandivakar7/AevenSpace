@@ -14,6 +14,9 @@
 {% include "partials/footer.njk" %}
 </div>
 <script src="/assets/js/nav.js?v={{ site.assetVersion }}" defer></script>
+{#- First-party, cookieless page counting. See api/hit.js — it stores daily
+    totals, never a row per person. -#}
+<script src="/assets/js/hit.js?v={{ site.assetVersion }}" defer></script>
 <script src="/assets/js/motion.js?v={{ site.assetVersion }}" defer></script>
 <script src="/assets/js/page-beat.js?v={{ site.assetVersion }}" defer></script>
 {%- if heroSim %}
