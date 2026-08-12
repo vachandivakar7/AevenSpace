@@ -125,24 +125,38 @@ function pageKey(p) {
 }
 
 export default async function handler(req, res) {
-  // Never let analytics be the reason a page breaks: always 204, whatever happens.
-  const done = () => { res.status(204).end(); };
+  /* Never let analytics be the reason a page breaks: always 204, whatever
+     happens. The outcome is reported in a response header instead — the
+     endpoint is otherwise a black box that returns 204 whether it counted a
+     view or silently gave up, which makes "is it working?" unanswerable
+     without redeploying. Header only; the body stays empty. */
+  const done = (why) => {
+    try { res.setHeader("X-Hit", why || "ok"); } catch { /* headers already sent */ }
+    res.status(204).end();
+  };
 
   try {
     const origin = req.headers.origin || "";
-    if (origin && !ALLOWED_ORIGINS.includes(origin)) return done();
+    if (origin && !ALLOWED_ORIGINS.includes(origin)) return done("bad-origin");
     if (req.method === "OPTIONS") {
       res.setHeader("Access-Control-Allow-Origin", origin || ALLOWED_ORIGINS[0]);
       res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
       res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-      return done();
+      return done("preflight");
     }
-    if (req.method !== "POST") return done();
+    if (req.method !== "POST") return done("not-post");
 
     const ua = req.headers["user-agent"] || "";
-    if (!ua || BOT.test(ua)) return done();
+    if (!ua || BOT.test(ua)) return done("bot");
 
-    const body = typeof req.body === "object" && req.body ? req.body : {};
+    /* Vercel usually parses a JSON body for us, but not always — a
+       sendBeacon Blob can arrive as a raw string, and with no body at all
+       this is undefined. Accepting only an object silently dropped the page
+       and referrer and counted every hit as "/". Parse the string form too,
+       exactly as api/groq.js does. */
+    let body = req.body;
+    if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
+    if (!body || typeof body !== "object") body = {};
     const day = new Date().toISOString().slice(0, 10);
     const page = pageKey(body.p);
     const ref = referrerHost(body.r, req.headers.host);
@@ -150,7 +164,7 @@ export default async function handler(req, res) {
     const first = body.first === true;
 
     const sa = serviceAccount();
-    if (!sa) return done();
+    if (!sa) return done("no-service-account");
     const token = await accessToken(sa);
 
     /* One atomic commit. Firestore's transform API increments server-side, so
@@ -165,7 +179,7 @@ export default async function handler(req, res) {
     ];
     if (first) transforms.push(inc("visitors"));
 
-    await fetch(`${FS}:commit`, {
+    const commit = await fetch(`${FS}:commit`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -179,8 +193,8 @@ export default async function handler(req, res) {
     });
 
     if (origin) res.setHeader("Access-Control-Allow-Origin", origin);
-    return done();
-  } catch {
-    return done();
+    return done(commit.ok ? "counted" : `firestore-${commit.status}`);
+  } catch (e) {
+    return done("error-" + String((e && e.message) || e).slice(0, 60).replace(/[^\w -]/g, ""));
   }
 }
