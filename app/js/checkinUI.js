@@ -22,12 +22,18 @@ const greetWord = () => { const h = new Date().getHours(); return h < 12 ? "morn
 function loadLevel(d) {
   return Math.max(1, Math.min(5, Math.round((d.energy + d.mood) / 2 - (d.stress - 3) * 0.6)));
 }
+/* Copy describes the SHAPE of the day, never a specific assignment. Three of
+   these lines used to name real-sounding work — a Spanish reading, a chem lab,
+   "the DBQ" — none of which is drawn from the student's actual courses. On a
+   new account that is Aeven confidently discussing homework that does not
+   exist; on any account it is a coin flip. The plan itself is built from real
+   assignments (see renderSaved), so these only need to explain the shape. */
 const SHAPES = [
   { blocks: 2, len: 15, breaks: "long breaks", copy: "A rough start gets a small day: two short sittings, the rest pushed to tomorrow." },
-  { blocks: 3, len: 20, breaks: "breaks every 20", copy: "I'll keep today gentle — three short blocks, and the Spanish reading can wait." },
+  { blocks: 3, len: 20, breaks: "breaks every 20", copy: "I'll keep today gentle — three short blocks, and anything that can wait, waits." },
   { blocks: 3, len: 25, breaks: "2 breaks", copy: "A steady day: three focus blocks, hardest thing first while your head is clearest." },
-  { blocks: 4, len: 35, breaks: "2 breaks", copy: "You've got room today — four blocks, and I'll pull the chem lab forward from Thursday." },
-  { blocks: 4, len: 45, breaks: "1 break", copy: "Big tank. Four long blocks, and I'll front-load the DBQ so tomorrow is easy." },
+  { blocks: 4, len: 35, breaks: "2 breaks", copy: "You've got room today — four blocks, and I'll pull something forward from later in the week." },
+  { blocks: 4, len: 45, breaks: "1 break", copy: "Big tank. Four long blocks, and I'll front-load the heaviest one so tomorrow is easy." },
 ];
 
 /**

@@ -1,6 +1,0 @@
-<!doctype html><meta charset=utf-8><script>
-const k="aeven:data:local"; let d={}; try{d=JSON.parse(localStorage.getItem(k))||{}}catch{}
-d.settings=Object.assign({},d.settings||{},{theme:"dark"});
-localStorage.setItem(k,JSON.stringify(d));
-location.replace("/app/index.html?demo#/"+(new URLSearchParams(location.search).get("v")||"today"));
-</script>
