@@ -64,8 +64,7 @@ function paneProfile(st, rerender) {
     h("div", { class: "sm-profile-photo-btns" },
       h("button", { class: "btn sm", onClick: () => file.click() }, iconEl("camera", 13), "Change photo"),
       p.avatar ? h("button", { class: "btn sm danger", onClick: () => { p.avatar = ""; save(); rerender(); } }, "Remove") : null),
-    file,
-    h("p", { class: "sm-note", style: "margin:0" }, "Stored locally with your data."));
+    file);
 
   // a labeled text field bound to a profile key
   const field = (label, key, placeholder, control) => {
