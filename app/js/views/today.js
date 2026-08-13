@@ -6,9 +6,9 @@
  *  study blocks, provisional until kept) → coming up + weekly promises →
  *  the sage Aeven rail on the right. All real data: assignments, imported
  *  school events (.ics / LMS), the planner, and focus history. */
-import { S, save, Assignments, Courses, SchoolCal, hoursByDay, streak, todayStr } from "../store.js";
+import { S, save, Assignments, Courses, SchoolCal, Convos, hoursByDay, streak, todayStr } from "../store.js";
 import { h, icon, iconEl, fmt, relDue, toastUndo } from "../ui.js";
-import { todayPlan } from "../ai.js";
+import { todayPlan, aevenRespond } from "../ai.js";
 import { openAssignmentModal } from "./assignments.js";
 import { openQuickAdd } from "../quickAdd.js";
 
@@ -192,11 +192,67 @@ function aevenRail() {
     : open
       ? `I read your week. ${open} open piece${open === 1 ? "" : "s"} of work, nothing alarming — today is about steady progress.`
       : "Nothing open right now. Good time to get ahead — or genuinely rest.";
-  const go = (prefill) => {
-    if (prefill) sessionStorage.setItem("aeven:prefill", prefill);
-    location.hash = "#/aeven";
-  };
+  /* ── the rail is a real conversation, not a launcher ──
+     Every control here used to stash a prefill in sessionStorage and jump to
+     #/aeven. Asking a question meant losing the screen you were reading — the
+     one thing the answer is usually about. The exchange happens in place now;
+     the full screen is still one click away for history and longer sessions.
+
+     Replies go through the same aevenRespond() the Aeven screen uses, so
+     tool-actions, the LLM proxy and the local fallback all behave identically
+     rather than drifting into a second implementation. */
+  const thread = h("div", { class: "ar-thread", hidden: "" });
   const askInp = h("input", { placeholder: "Ask Aeven about today…" });
+
+  // One conversation per day, so the rail keeps context within a session and
+  // the Aeven screen shows the same thread rather than a separate history.
+  let convoId = null;
+  const convo = () => {
+    if (convoId) { const c = Convos.get(convoId); if (c) return c; }
+    const title = `Today · ${fmt.date(todayStr())}`;
+    const existing = Convos.list().find((c) => c.title === title);
+    const c = existing || Convos.create(title);
+    convoId = c.id;
+    return c;
+  };
+
+  const bubble = (who, text) => h("div", { class: `ar-msg ar-msg--${who}` },
+    who === "aeven" ? h("span", { class: "ar-msg-orb" }, h("img", { src: "/assets/brand/mark.svg", alt: "" })) : null,
+    h("div", { class: "ar-msg-body" }, text));
+
+  let busy = false;
+  async function ask(text) {
+    if (busy || !text.trim()) return;
+    busy = true;
+    thread.hidden = false;
+    askInp.value = "";
+    const c = convo();
+    Convos.push(c.id, { role: "user", text });
+    thread.append(bubble("me", text));
+
+    const thinking = h("div", { class: "ar-msg ar-msg--aeven ar-thinking" },
+      h("span", { class: "ar-msg-orb" }, h("img", { src: "/assets/brand/mark.svg", alt: "" })),
+      h("div", { class: "ar-msg-body" }, h("i"), h("i"), h("i")));
+    thread.append(thinking);
+    thread.scrollTop = thread.scrollHeight;
+
+    let reply;
+    try {
+      reply = await aevenRespond(text, c.messages.slice(0, -1));
+    } catch {
+      reply = { text: "I couldn't reach my brain just then. Try again in a moment." };
+    }
+    thinking.remove();
+    const answer = (reply && reply.text) || "Sorry — nothing came back.";
+    Convos.push(c.id, { role: "aeven", text: answer });
+    thread.append(bubble("aeven", answer));
+    thread.scrollTop = thread.scrollHeight;
+    busy = false;
+  }
+
+  // Kept for the one case where leaving really is the point: opening the
+  // full screen with its history, longer answers and tool cards.
+  const openFull = () => { location.hash = "#/aeven"; };
   const suggestions = [
     ["heart", "Plan my day around how I feel", "Plan my day around how I'm feeling right now"],
     ["oCheck", "Quiz me on my hardest course", "Quiz me on my hardest course — 10 questions"],
@@ -210,7 +266,9 @@ function aevenRail() {
     h("div", { class: "ar-head" },
       h("span", { class: "ar-orb" }, h("img", { src: "/assets/brand/mark.svg", style: "width:17px;height:17px;object-fit:contain", alt: "" })),
       h("span", { class: "ar-name" }, "Aeven"),
-      h("span", { class: "ar-kbd" }, "⌘K"),
+      // the full screen is still one click away — history, longer answers,
+      // tool cards — it just is not the only way to ask a question now
+      h("button", { class: "ar-expand", title: "Open the full Aeven screen", "aria-label": "Open the full Aeven screen", onClick: openFull }, iconEl("arrowUpRight", 14, 2.75)),
       dismiss),
     h("p", { class: "ar-note" }, note),
     h("div", { class: "o-aicard" },
@@ -218,14 +276,15 @@ function aevenRail() {
       h("p", null, soon
         ? "Your nearest deadline is the one to open first — starting is the part that stalls."
         : "Your focus hours land best before dinner. Protect that window today."),
-      h("button", { class: "o-btn p", onClick: () => go("Help me start my next assignment") }, "Help me start it")),
+      h("button", { class: "o-btn p", onClick: () => ask("Help me start my next assignment") }, "Help me start it")),
     h("div", null,
       h("span", { class: "ak", style: "color:rgba(32,30,29,.42)" }, "Right now, you could"),
       h("div", { class: "o-ar-list" },
         suggestions.map(([ic, label, prompt], i) =>
-          h("button", { class: "o-ar-item" + (i === 0 ? " hot" : ""), onClick: () => go(prompt) },
+          h("button", { class: "o-ar-item" + (i === 0 ? " hot" : ""), onClick: () => ask(prompt) },
             iconEl(ic, 17, 2.75), label)))),
-    h("form", { class: "o-ar-ask", onSubmit: (e) => { e.preventDefault(); if (askInp.value.trim()) go(askInp.value.trim()); } },
+    thread,
+    h("form", { class: "o-ar-ask", onSubmit: (e) => { e.preventDefault(); ask(askInp.value); } },
       askInp,
       h("button", { class: "ar-send", type: "submit", "aria-label": "Ask Aeven" }, "→")));
 }

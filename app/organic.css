@@ -615,7 +615,10 @@ textarea.input { border-radius: var(--radius-sm); }
 .o-airail .ar-head { display: flex; align-items: center; gap: 10px; }
 .o-airail .ar-orb { width: 28px; height: 28px; border-radius: 999px; background: var(--sage-600); display: grid; place-items: center; color: var(--paper); }
 .o-airail .ar-name { font: 400 19px/1 var(--font-hero); color: var(--ink); }
-.o-airail .ar-kbd { margin-left: auto; font: 600 10px/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: rgba(var(--ink-rgb), 0.4); }
+/* The ⌘K hint that lived here is gone — the rail takes questions directly
+   now, so pointing at the command palette was pointing away from the thing
+   in front of you. .ar-expand takes the margin that pushed the head apart. */
+.o-airail .ar-expand { margin-left: auto; }
 /* Dismiss — quiet until the rail is hovered, so it never competes with Aeven's
    own content, but always reachable by keyboard. */
 .ar-dismiss {
@@ -2179,3 +2182,52 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
    from the student's own assignments instead of a hardcoded sample day. */
 .ci-saved-course { display: block; font: 400 11.5px/1.3 var(--font-ui); color: rgba(var(--ink-rgb), .5); margin-top: 2px; }
 .ci-empty-note { margin: 4px 0 0; font: 400 13.5px/1.5 var(--font-ui); color: rgba(var(--ink-rgb), .55); }
+
+/* ── Aeven rail: the in-place conversation ──
+   The rail answers questions itself rather than bouncing to #/aeven, so it
+   needs a thread. It sits above the composer and takes the leftover height,
+   which is why .o-ar-ask drops its margin-top:auto once a thread is present —
+   two elements both claiming the slack would fight. */
+.o-airail .ar-thread {
+    flex: 1; min-height: 0; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px;
+    padding-right: 2px;
+    scrollbar-width: thin;
+}
+.o-airail .ar-thread:not([hidden]) ~ .o-ar-ask { margin-top: 0; }
+.ar-msg { display: flex; gap: 9px; align-items: flex-start; max-width: 100%; animation: arMsgIn .32s var(--ease-out, cubic-bezier(.4,0,.2,1)) both; }
+@keyframes arMsgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ar-msg-orb {
+    width: 22px; height: 22px; flex: none; border-radius: 999px;
+    background: var(--paper); display: grid; place-items: center; margin-top: 1px;
+}
+.ar-msg-orb img { width: 13px; height: 13px; object-fit: contain; display: block; }
+.ar-msg-body { font: 400 13.5px/1.55 var(--font-ui); color: var(--ink); white-space: pre-wrap; min-width: 0; }
+.ar-msg--me { justify-content: flex-end; }
+.ar-msg--me .ar-msg-body {
+    background: var(--paper); border-radius: 14px 14px 4px 14px;
+    padding: 8px 12px; max-width: 88%;
+}
+.ar-msg--aeven .ar-msg-body { padding-top: 2px; }
+
+/* three dots while a reply is in flight */
+.ar-thinking .ar-msg-body { display: flex; gap: 4px; align-items: center; padding-top: 9px; }
+.ar-thinking i {
+    width: 5px; height: 5px; border-radius: 999px; background: rgba(var(--ink-rgb), .35);
+    animation: arDot 1.1s ease-in-out infinite;
+}
+.ar-thinking i:nth-child(2) { animation-delay: .15s; }
+.ar-thinking i:nth-child(3) { animation-delay: .3s; }
+@keyframes arDot { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+
+.ar-expand {
+    width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
+    color: rgba(var(--ink-rgb), .45); background: none; flex: none;
+    transition: background .18s ease, color .18s ease;
+}
+.ar-expand:hover { background: rgba(var(--ink-rgb), .07); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ar-msg { animation: none; }
+    .ar-thinking i { animation: none; }
+}
