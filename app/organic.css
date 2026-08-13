@@ -343,13 +343,6 @@ body { background: var(--paper); }
     border: none; font: 700 13px/1 var(--font-ui);
     transition: transform 0.22s var(--ease-spring, cubic-bezier(.34,1.56,.64,1));
 }
-/* Stacked two-line lockup in the display serif, sized to fit the 84px rail. */
-.sb-wordmark {
-    display: flex; flex-direction: column; align-items: center;
-    font: 400 15px/1.02 var(--font-hero);
-    letter-spacing: -0.02em; color: var(--ink);
-    text-align: center; user-select: none;
-}
 
 /* ── The mark on dark ground ──
    mark.svg's leading disc is terracotta #c67139, which against the dark
@@ -1940,8 +1933,6 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
     /* the rail is an off-canvas drawer here, so the beat spans the full
        width — !important because the offset is set inline per-beat */
     .view-beat { left: 0 !important; }
-    /* the wordmark is redundant beside a full-width labeled drawer */
-    #sidebar .sb-wordmark { display: none; }
 
     /* ── Reclaim the rail's gutter ──
        .o-main-col carries 26px/44px padding so Today's content clears the

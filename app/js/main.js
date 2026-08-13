@@ -177,15 +177,13 @@ function buildSidebar() {
     class: "sb-home", "aria-label": "AevenSpace home", title: "Home",
     onClick: () => (location.hash = "#/dashboard"),
   }, h("img", { src: "/assets/brand/mark.svg", alt: "", class: "sb-home-mark" }));
-  // Bottom-anchored wordmark, stacked two lines like the brand lockup. Purely
-  // decorative — the logo puck at the top is the real home link — so it's
-  // hidden from the a11y tree rather than read out as a second "AevenSpace".
-  const wordmark = h("div", { class: "sb-wordmark", "aria-hidden": "true" },
-    h("span", {}, "Aeven"), h("span", {}, "Space"));
+  // No wordmark under the avatar: the mark at the top of the rail already
+  // says whose app this is, and repeating it in type at the bottom was the
+  // rail telling you its own name twice.
   sb.append(
     h("div", { class: "sb-head" }, homeLogo, collapseBtn),
     nav,
-    h("div", { class: "sb-foot" }, userBtn, wordmark));
+    h("div", { class: "sb-foot" }, userBtn));
 }
 
 function paintUser() {
