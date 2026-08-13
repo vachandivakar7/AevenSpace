@@ -4,7 +4,7 @@
  *  as five-step bars — plus an optional private note; then a saved state that
  *  lays out the day. Everything saves to the student's own storage via
  *  Wellness.saveCheckin. */
-import { S, Wellness } from "./store.js";
+import { S, Wellness, Assignments, Courses, todayStr, addDaysStr } from "./store.js";
 import { h, icon } from "./ui.js";
 
 const MOODS = [["Rough", 9], ["Low", 13], ["Okay", 17], ["Good", 21], ["Great", 25]];
@@ -177,25 +177,58 @@ export function buildCheckin(host, opts = {}) {
     const stressHigh = draft.stress >= 4;
     const load = loadLevel(draft);
     const focusWords = METRICS[1][3], energyWords = METRICS[0][3];
-    const plan = [
-      stressHigh
-        ? { time: "4:10 pm", what: "Breathe, tidy notes, pick one thing", len: "10 min" }
-        : { time: "4:10 pm", what: "APUSH DBQ outline — the hard one first", len: `${shape.len} min` },
-      { time: "5:00 pm", what: "Chem problem set 4", len: `${shape.len} min` },
-      { time: load >= 4 ? "6:00 pm" : "6:30 pm", what: load >= 4 ? "Spanish reading, pulled from Thursday" : "Spanish reading — moved to tomorrow", len: load >= 4 ? `${shape.len} min` : "skipped" },
-    ];
+    /* The plan is built from the student's OWN open work.
+       This used to be three hardcoded rows — an APUSH DBQ, a chem problem
+       set, a Spanish reading — shown to everybody. A new account that had
+       just signed up and owned no courses at all was told its evening was
+       booked with three assignments that do not exist, which is the worst
+       possible first impression for a product whose whole claim is that it
+       has read your actual week.
+
+       Real work now, soonest deadline first, capped at the block count the
+       check-in itself decided. High stress still earns a reset block first,
+       because that is a judgement about the person rather than about their
+       assignments. If there is nothing due, the card says so instead of
+       inventing something. */
+    const SLOT_TIMES = ["4:10 pm", "5:00 pm", "6:00 pm", "7:00 pm", "8:00 pm"];
+    const horizon = addDaysStr(7);
+    const upcoming = Assignments.open()
+      .filter((a) => a.due && a.due <= horizon)
+      .sort((a, b) => a.due.localeCompare(b.due))
+      .slice(0, shape.count || 3);
+
+    const plan = [];
+    if (stressHigh) plan.push({ time: SLOT_TIMES[0], what: "Breathe, tidy notes, pick one thing", len: "10 min" });
+    upcoming.forEach((a, i) => {
+      const slot = SLOT_TIMES[Math.min(plan.length, SLOT_TIMES.length - 1)];
+      const course = Courses.get(a.courseId)?.name;
+      plan.push({
+        time: slot,
+        what: i === 0 && !stressHigh ? `${a.title} — the hard one first` : a.title,
+        sub: course || "",
+        len: `${shape.len} min`,
+      });
+    });
 
     host.innerHTML = "";
     const card = h("div", { class: "ci-card ci-saved" + (opts.compact ? " ci-compact" : "") });
     card.append(
       h("span", { class: "ci-saved-check", html: icon("check", 26, 2.75) }),
-      h("h2", { class: "ci-title" }, load <= 2 ? "Logged. Going easy on you." : "Logged. Here's the shape of it."),
-      h("p", { class: "ci-lede" }, `Today is built for ${focusWords[draft.stress - 1].toLowerCase()} stress and ${energyWords[draft.energy - 1].toLowerCase()} energy. You can nudge any of it on the plan.`),
-      h("div", { class: "ci-saved-plan" }, plan.map((p) =>
-        h("div", { class: "ci-saved-row" },
-          h("span", { class: "ci-saved-time" }, p.time),
-          h("span", { class: "ci-saved-what" }, p.what),
-          h("span", { class: "ci-saved-len" }, p.len)))),
+      // "Here's the shape of it" promises a plan; with nothing due there is
+      // no shape to show, so the heading says only what is true.
+      h("h2", { class: "ci-title" }, !plan.length ? "Logged." : load <= 2 ? "Logged. Going easy on you." : "Logged. Here's the shape of it."),
+      h("p", { class: "ci-lede" }, plan.length
+        ? `Today is built for ${focusWords[draft.stress - 1].toLowerCase()} stress and ${energyWords[draft.energy - 1].toLowerCase()} energy. You can nudge any of it on the plan.`
+        : `Noted — ${focusWords[draft.stress - 1].toLowerCase()} stress and ${energyWords[draft.energy - 1].toLowerCase()} energy. Nothing is due in the next week, so there is no plan to build yet.`),
+      plan.length
+        ? h("div", { class: "ci-saved-plan" }, plan.map((p) =>
+            h("div", { class: "ci-saved-row" },
+              h("span", { class: "ci-saved-time" }, p.time),
+              h("span", { class: "ci-saved-what" },
+                p.what,
+                p.sub ? h("span", { class: "ci-saved-course" }, p.sub) : null),
+              h("span", { class: "ci-saved-len" }, p.len))))
+        : h("p", { class: "ci-empty-note" }, "Add a course or an assignment and your next check-in will shape the day around it."),
       h("div", { class: "ci-saved-acts" },
         opts.goToday ? h("button", { class: "btn primary", onClick: () => { opts.onDone ? opts.onDone() : (location.hash = "#/today"); } }, "Take me to today") : null,
         h("button", { class: "ci-ghost", onClick: renderForm }, "Change my answers")));
