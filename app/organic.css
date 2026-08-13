@@ -463,8 +463,14 @@ body { background: var(--paper); }
     box-shadow: none;
 }
 .btn:hover { background: rgba(var(--ink-rgb), 0.07); }
-.btn.primary { background: var(--acc); border-color: transparent; color: var(--paper); }
-.btn.primary:hover { background: var(--acc-600); }
+/* Primary buttons sit on --acc-600, not --acc. Paper text on the lighter
+   terracotta measures 3.03:1 — under the 4.5 floor for button labels, which
+   are normal-size text however important they look. --acc-600 is 3.77 and
+   --acc-700 is 5.72, so the resting state takes 700 and hover deepens from
+   there. The lighter --acc keeps its job everywhere it is a fill, border or
+   large-text colour, where the 3:1 bar applies and it passes. */
+.btn.primary { background: var(--acc-700); border-color: transparent; color: var(--paper); }
+.btn.primary:hover { background: var(--acc-800); }
 .btn.danger { background: transparent; border-color: var(--acc-700); color: var(--acc-700); }
 .btn.danger:hover { background: var(--acc-100); }
 .input, .select, textarea.input {
@@ -574,8 +580,8 @@ textarea.input { border-radius: var(--radius-sm); }
 .o-aeven-slot.is-kept .oa-why { color: var(--slate); }
 .o-aeven-slot .oa-kept-note { font: 600 11px/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--slate-light); margin: 0; }
 .o-btn { border-radius: 999px; font: 600 13px/1.2 var(--font-ui); padding: 8px 16px; cursor: pointer; border: 1px solid transparent; background: none; }
-.o-btn.p { background: var(--acc); color: var(--paper); }
-.o-btn.p:hover { background: var(--acc-600); }
+.o-btn.p { background: var(--acc-700); color: var(--paper); }
+.o-btn.p:hover { background: var(--acc-800); }
 .o-btn.s { border-color: var(--border-strong); color: var(--ink); }
 .o-btn.s:hover { background: rgba(var(--ink-rgb), 0.07); }
 .o-btn.g { color: var(--sage-700); padding-inline: 8px; }
