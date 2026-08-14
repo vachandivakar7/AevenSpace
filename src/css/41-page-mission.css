@@ -22,8 +22,6 @@
 .ms-principles { display:grid; grid-template-columns:repeat(3,1fr); gap:0 40px; }
 .ms-principle { padding:30px 0 32px; border-top:1px solid var(--rule); }
 .ms-principle:nth-last-child(-n+3) { border-bottom:1px solid var(--rule); }
-.ms-principle .ms-ico { width:34px; height:34px; border-radius:11px; display:grid; place-items:center; background:var(--color-accent-100); color:var(--color-accent-700); margin-bottom:14px; }
-.ms-principle .ms-ico.alt { background:var(--color-accent-2-100); color:var(--color-accent-2-700); }
 .ms-principle h3 { font:400 24px/1.15 var(--font-heading); font-weight:var(--font-heading-weight); margin:0 0 10px; }
 .ms-principle p { font:400 15px/1.6 var(--font-body); color:var(--text-secondary); margin:0; }
 
