@@ -1,7 +1,7 @@
 ---
 layout: "layouts/base.njk"
 title: "Workspace · AevenSpace"
-description: "Seven screens that behave like one document — Today, Assignments, Courses, Catalog, Calendar, Notes and Aeven AI."
+description: "Seven screens that behave like one document — Today, Check-in, Assignments, Courses, Catalog, Calendar, Today's plan and Aeven AI."
 ogTitle: "Workspace"
 mainClass: "ws-wrap"
 pageScripts: ["workspace-tabs"]
@@ -24,7 +24,7 @@ pageScripts: ["workspace-tabs"]
         <button class="ws-tab" data-i="3">Courses</button>
         <button class="ws-tab" data-i="4">Catalog</button>
         <button class="ws-tab" data-i="5">Calendar</button>
-        <button class="ws-tab" data-i="6">Notes</button>
+        <button class="ws-tab" data-i="6">Today's plan</button>
         <button class="ws-tab" data-i="7">Aeven AI</button>
       </div>
       <p class="ws-blurb" id="ws-blurb">Three things, chosen for you. Everything else filed and dated.</p>
@@ -165,25 +165,55 @@ pageScripts: ["workspace-tabs"]
           </div>
         </div>
         <div class="ws-panel" data-i="6">
-          <div style="display:flex;height:100%">
-            <div style="width:190px;flex:none;background:var(--color-surface);padding:20px 14px;display:flex;flex-direction:column;gap:10px">
-              <span style="display:flex;align-items:center;gap:9px;font:600 12px/1 var(--font-body);padding:9px 11px;border-radius:12px;background:var(--color-bg)"><span style="width:7px;height:7px;border-radius:999px;background:var(--color-accent-500)"></span>Chemistry</span>
-              <span style="display:flex;align-items:center;gap:9px;font:400 12px/1 var(--font-body);padding:9px 11px"><span style="width:7px;height:7px;border-radius:999px;background:var(--color-accent-2-600)"></span>APUSH</span>
-              <span style="display:flex;align-items:center;gap:9px;font:400 12px/1 var(--font-body);padding:9px 11px"><span style="width:7px;height:7px;border-radius:999px;background:var(--color-accent-700)"></span>English 11</span>
-              <div style="height:1px;background:var(--rule);margin:6px 0"></div>
-              <span style="font:600 12px/1.3 var(--font-body);padding:9px 11px;border-radius:12px;background:var(--color-bg)">Titration — lab procedure</span>
-              <span style="font:400 12px/1.3 var(--font-body);padding:9px 11px;color:var(--text-secondary)">Limiting reagents — lecture</span>
-              <span style="font:400 12px/1.3 var(--font-body);padding:9px 11px;color:var(--text-secondary)">Unit 4 formula list</span>
-            </div>
-            <div style="flex:1;min-width:0;padding:30px 44px">
-              <div style="display:flex;gap:8px;margin-bottom:16px"><span class="tag tag-accent">Chemistry</span><span class="tag tag-neutral">Unit 4</span></div>
-              <h3 style="font:400 34px/1.05 var(--font-heading);letter-spacing:-.02em;margin:0 0 16px">Titration — lab procedure</h3>
-              <p style="font:400 15px/1.7 var(--font-body);margin:0 0 16px;max-width:52ch">The point of a titration is to find an unknown concentration by reacting it with something you do know. You add the known solution slowly until the reaction is exactly complete.</p>
-              <div style="background:var(--color-surface);border-radius:18px;padding:16px 20px;margin:0 0 18px;font:400 16px/1.6 var(--font-body);text-align:center;max-width:52ch">M<sub>a</sub>V<sub>a</sub> = M<sub>b</sub>V<sub>b</sub></div>
-              <div style="position:relative;display:inline-block"><span style="font:400 15px/1.7 var(--font-body);background:var(--color-accent-200);border-radius:4px;padding:2px 4px">Percent error = |experimental − actual| ÷ actual × 100</span>
-                <span style="position:absolute;left:50%;transform:translate(-50%,12px);display:flex;align-items:center;gap:2px;background:var(--color-text);border-radius:999px;padding:5px 6px;box-shadow:var(--shadow-lg);white-space:nowrap"><span style="font:700 12px/1 var(--font-body);color:#f5ead8;padding:6px 8px">B</span><span style="font:400 12px/1 var(--font-body);color:#f5ead8;padding:6px 8px;font-style:italic">I</span><span style="width:1px;height:14px;background:rgba(245,234,216,.25);margin:0 3px"></span><span style="font:600 12px/1 var(--font-body);color:var(--color-accent-2-300);background:rgba(245,234,216,.1);border-radius:999px;padding:6px 11px">Explain</span><span style="font:600 12px/1 var(--font-body);color:var(--color-accent-2-300);padding:6px 9px">Flashcard</span></span>
+          <div style="padding:30px 44px;height:100%;overflow:hidden">
+            <div style="display:flex;align-items:flex-start;gap:20px;margin-bottom:22px">
+              <div>
+                <h3 style="font:400 30px/1.05 var(--font-heading);letter-spacing:-.02em;margin:0 0 8px">Three things, in the right order.</h3>
+                <p style="font:400 14px/1.55 var(--font-body);color:var(--text-secondary);margin:0;max-width:52ch">Your check-in said steady energy and moderate stress, so the plan is three blocks of 25 minutes — hardest work while your head is clearest.</p>
               </div>
-              <div style="margin-top:52px;background:var(--color-neutral-900);border-radius:18px;padding:16px 20px;font:400 13px/1.7 ui-monospace,Menlo,monospace;color:#f0e6d5;max-width:52ch"><span style="color:var(--color-accent-2-300)">// mean titre</span><br>(24.10 + 23.95 + 24.00) / 3 = <span style="color:var(--color-accent-300)">24.02 mL</span></div>
+              <span style="margin-left:auto;flex:none;background:var(--color-accent-700);color:var(--color-bg);border-radius:999px;padding:10px 18px;font:600 13px/1 var(--font-body)">Start the first block</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:36px">
+              <div>
+                <div style="display:flex;align-items:baseline;margin-bottom:14px"><h4 style="font:400 20px/1 var(--font-heading);margin:0">Your day</h4><span style="margin-left:auto;font:600 10px/1 var(--font-body);letter-spacing:.11em;color:var(--text-secondary)">3 STUDY BLOCKS</span></div>
+                <div style="display:grid;grid-template-columns:44px 1fr;gap:16px;margin-bottom:10px">
+                  <span style="font:400 12px/1 var(--font-body);color:var(--text-secondary);text-align:right;padding-top:16px">11:00</span>
+                  <div style="background:var(--color-accent-2-100);border:1.5px dashed var(--color-accent-2-400);border-radius:14px;padding:13px 16px">
+                    <p style="font:600 9px/1 var(--font-body);letter-spacing:.11em;color:var(--color-accent-2-700);margin:0 0 6px">PLACED BY AEVEN · STUDY BLOCK</p>
+                    <p style="font:600 14px/1.3 var(--font-body);margin:0 0 4px">APUSH DBQ outline — 25 min</p>
+                    <p style="font:400 12px/1.4 var(--font-body);color:var(--text-secondary);margin:0">Free period, and you work best before lunch.</p>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:44px 1fr;gap:16px;margin-bottom:10px">
+                  <span style="font:400 12px/1 var(--font-body);color:var(--text-secondary);text-align:right;padding-top:16px">4:00</span>
+                  <div style="background:var(--color-surface);border:1.5px solid var(--rule);border-radius:14px;padding:13px 16px">
+                    <p style="font:600 9px/1 var(--font-body);letter-spacing:.11em;color:var(--text-secondary);margin:0 0 6px">PLACED BY AEVEN · STUDY BLOCK</p>
+                    <p style="font:600 14px/1.3 var(--font-body);margin:0 0 4px;color:var(--text-secondary)">Titration lab write-up — 25 min</p>
+                    <p style="font:400 12px/1.4 var(--font-body);color:var(--text-secondary);margin:0">Hardest thing first while your focus is present.</p>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:44px 1fr;gap:16px">
+                  <span style="font:400 12px/1 var(--font-body);color:var(--text-secondary);text-align:right;padding-top:4px">7:40</span>
+                  <div><p style="font:500 13px/1.3 var(--font-body);margin:0 0 3px">Done for the day</p><p style="font:400 12px/1.4 var(--font-body);color:var(--text-secondary);margin:0">That's the whole plan. Anything left is dated, not late.</p></div>
+                </div>
+              </div>
+
+              <div>
+                <h4 style="font:400 20px/1 var(--font-heading);margin:0 0 6px">Why it looks like this</h4>
+                <p style="font:400 12px/1.4 var(--font-body);color:var(--text-secondary);margin:0 0 12px">Three decisions Aeven made for you today.</p>
+                <div style="background:var(--color-surface);border-radius:12px;padding:11px 14px;font:400 12.5px/1.5 var(--font-body);margin-bottom:7px">Stress reads moderate, so the day runs at full block length with breaks between.</div>
+                <div style="background:var(--color-surface);border-radius:12px;padding:11px 14px;font:400 12.5px/1.5 var(--font-body);margin-bottom:7px">Blocks are 25 minutes because your focus is present — long enough to get somewhere, short enough to finish.</div>
+                <div style="background:var(--color-surface);border-radius:12px;padding:11px 14px;font:400 12.5px/1.5 var(--font-body);margin-bottom:18px">2 items moved to later this week. Every one still lands before its due date.</div>
+
+                <div style="display:flex;align-items:baseline;margin-bottom:10px"><h4 style="font:400 18px/1 var(--font-heading);margin:0">Today's load</h4><span style="margin-left:auto;font:400 15px/1 var(--font-heading);color:var(--color-accent-700)">1h 15m of focus</span></div>
+                <div style="background:var(--color-surface);border-radius:12px;padding:12px 14px">
+                  <div style="display:flex;gap:5px;margin-bottom:8px">
+                    <i style="flex:1;height:12px;border-radius:4px;background:var(--color-accent-400)"></i><i style="flex:1;height:12px;border-radius:4px;background:var(--color-accent-400)"></i><i style="flex:1;height:12px;border-radius:4px;background:var(--color-accent-400)"></i><i style="flex:1;height:12px;border-radius:4px;background:var(--rule)"></i><i style="flex:1;height:12px;border-radius:4px;background:var(--rule)"></i><i style="flex:1;height:12px;border-radius:4px;background:var(--rule)"></i>
+                  </div>
+                  <p style="font:400 11.5px/1.4 var(--font-body);color:var(--text-secondary);margin:0">A little under a usual day — sustainable, and it keeps the streak alive.</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
