@@ -479,9 +479,14 @@ function stats() {
   const cohort = USERS.filter((u) => u.createdAt && now - u.createdAt > 8 * 86400e3 && now - u.createdAt < 30 * 86400e3);
   const retained = cohort.filter((u) => u.lastActive && now - u.lastActive < 7 * 86400e3).length;
   const retention = cohort.length ? retained / cohort.length : null;
+  /* Carried alongside every rate so the tile can show what it was computed
+     from. A bare "100%" off a single account reads as decoration; "100% ·
+     1 of 1" reads as a measurement that happens to be early. */
+  const retentionN = cohort.length;
   // churn: users idle >30d among all who ever had activity
   const everActive = USERS.filter((u) => u.lastActive);
   const churned = everActive.filter((u) => now - u.lastActive > 30 * 86400e3).length;
+  const churnN = everActive.length;
   const churn = everActive.length ? churned / everActive.length : null;
   // returning: active in last 7d AND account >7d old
   const returning = USERS.filter((u) => u.lastActive && now - u.lastActive < 7 * 86400e3 && u.createdAt && now - u.createdAt > 7 * 86400e3).length;
@@ -502,7 +507,7 @@ function stats() {
        habit or an occasional visit — 1.0 is "every user, every day". */
     stickiness: active(30) ? active(1) / active(30) : null,
     signups7: signups(7), signups30: signups(30),
-    returning, retention, churn,
+    returning, retention, churn, retentionN, churnN, retained, churned,
     courses: sum((u) => u.courses),
     assignments: sum((u) => u.assignments),
     aiConvos: sum((u) => u.aiConvos),
@@ -682,8 +687,19 @@ const RENDER = {};
 
 RENDER.overview = (page) => {
   const s = stats();
-  const money = s.aiMsgs * 700 / 1e6 * 0.6; // rough token→$ estimate (see AI page note)
   page.append(
+    /* Provenance line. Every figure below is computed live from the real
+       Firestore documents — there is no seeded or illustrative data anywhere
+       in this dashboard — and saying so plainly is the difference between a
+       number someone trusts and one they assume is decoration. It also names
+       the read time, because a stale dashboard shown as current is its own
+       kind of wrong. */
+    el("p", { class: "src-note" },
+      el("b", {}, "Live data."),
+      " Computed from ", el("b", {}, fmt.n(USERS.length)),
+      USERS.length === 1 ? " user record in Firestore" : " user records in Firestore",
+      " — nothing here is sampled, seeded or estimated unless a tile says so.",
+      el("span", { class: "src-when", id: "src-when" }, loadedAt ? ` Read ${fmt.ago(loadedAt)}.` : "")),
     el("div", { class: "section-t" }, "Users"),
     el("div", { class: "grid c4" },
       kpi("Total users", fmt.n(s.total), `${fmt.n(s.signups7)} new this week`),
@@ -696,9 +712,9 @@ RENDER.overview = (page) => {
       kpi("Active this month", fmt.n(s.mau), "MAU"),
       kpi("New signups · 30d", fmt.n(s.signups30), trendSub(s.signups7, s.signupsPrev7, "vs prev wk")),
       kpi("Returning users", fmt.n(s.returning)),
-      kpi("Retention", fmt.pct(s.retention), "active ≤7d of 8–30d cohort")),
+      kpi("Retention", fmt.pct(s.retention), s.retentionN ? `${s.retained} of ${s.retentionN} in the 8–30d cohort` : "no cohort yet")),
     el("div", { class: "grid c4", style: "margin-top:0.9rem" },
-      kpi("Churn rate", fmt.pct(s.churn), "idle &gt;30d"),
+      kpi("Churn rate", fmt.pct(s.churn), s.churnN ? `${s.churned} of ${s.churnN} ever-active, idle >30d` : "nobody active yet"),
       kpi("Google sign-in", fmt.n(s.authGoogle), s.authUnknown ? `${fmt.n(s.authUnknown)} not yet recorded` : "of all accounts"),
       kpi("Password sign-in", fmt.n(s.authPassword), "email + password"),
       kpi("Email verified", fmt.n(USERS.filter((u) => u.emailVerified).length), "of all accounts")),
