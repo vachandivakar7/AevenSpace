@@ -13,9 +13,9 @@
        the email/password fields get light native chrome to match the cream. */
     color-scheme: light;
 
-    --color-bg: #fcf8ea;
-    --color-panel: #f3ecdb;   /* slightly deeper ground behind the card */
-    --color-surface: #f5efdf;
+    --color-bg: #f5ead8;
+    --color-panel: #ece0c9;   /* slightly deeper ground behind the card */
+    --color-surface: #ebddc5;
     --color-text: #201e1d;
     --color-accent: #c67139;
     --color-accent-2: #7a8a5e;

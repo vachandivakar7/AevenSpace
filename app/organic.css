@@ -29,7 +29,7 @@
    re-theme instantly, restyles the shell into the design's 76px
    icon rail, and defines the rebuilt screens' own classes (o-*).
 
-   Language: cream ground (#fcf8ea) · surface wells (#f5efdf) ·
+   Language: cream ground (#f5ead8) · surface wells (#ebddc5) ·
    terracotta = the ONLY action colour · sage = Aeven's voice ·
    Times New Roman display over Figtree body · pill controls.
    ============================================================ */
@@ -45,11 +45,11 @@
     color-scheme: light;
 
     /* ── ground & ink ── */
-    --paper: #fcf8ea;
-    --paper-2: #f5efdf;
-    --surface: #f5efdf;
-    --surface-2: #faf6ec;
-    --surface-glass: #f5efdf;
+    --paper: #f5ead8;
+    --paper-2: #ebddc5;
+    --surface: #ebddc5;
+    --surface-2: #f9f4ed;
+    --surface-glass: #ebddc5;
     --border-glass: rgba(var(--ink-rgb), 0.14);
     --ink: #201e1d;
     /* the ink triplet, for the many rgba(ink, α) tints below — defining it as
@@ -177,7 +177,7 @@
    the two real ones rather than a half-styled hybrid. account.js migrates the
    stored value; this is the belt-and-braces for a value that slips through. */
 :root[data-theme="sky"], :root[data-theme="forest"], :root[data-theme="sunset"] {
-    --paper:#fcf8ea; --surface:#f5efdf; --ink:#201e1d;
+    --paper:#f5ead8; --surface:#ebddc5; --ink:#201e1d;
 }
 
 /* the display face carries these at 400 — undo the legacy 700 on headings */
