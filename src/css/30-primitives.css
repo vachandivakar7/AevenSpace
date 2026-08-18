@@ -11,9 +11,28 @@
 }
 .btn svg { display: block; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-primary { background: var(--color-accent-cta); color: var(--color-bg); }
-.btn-primary:hover { background: var(--color-accent-cta-hover); }
-.btn-primary:active { background: var(--color-accent-cta-active); }
+/* Outlined, not filled. A solid terracotta block is the heaviest thing on a
+   cream page and it fought the restraint everything else is arguing for. The
+   border does the work the fill used to, and hover pours the accent in at low
+   strength rather than switching to a different-looking button. */
+.btn-primary {
+  background: transparent;
+  /* --color-accent-cta (#9c5626) reads 4.16:1 on the pricing card's darker
+     ground — under the floor for a label. The hover shade clears it on every
+     background the button actually sits on (5.09 on the card, 5.72 on the
+     page), so it becomes the resting colour and hover deepens from there. */
+  color: var(--color-accent-cta-hover);
+  border-color: var(--color-accent-cta-hover);
+}
+.btn-primary:hover {
+  background: color-mix(in srgb, var(--color-accent-cta) 10%, transparent);
+  color: var(--color-accent-cta-active);
+  border-color: var(--color-accent-cta-active);
+}
+.btn-primary:active {
+  background: color-mix(in srgb, var(--color-accent-cta) 18%, transparent);
+  color: var(--color-accent-cta-active);
+}
 .btn-secondary { border-color: var(--color-divider); }
 .btn-secondary:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .btn-secondary:active { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
