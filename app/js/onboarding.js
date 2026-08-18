@@ -13,44 +13,65 @@ import { h, iconEl, toast } from "./ui.js";
  * 20 friendly animal faces built as self-contained SVG data-URIs (no external
  * files, always crisp, theme-independent). Each is a soft colored circle with
  * simple ears/features so they read as a distinct animal at avatar size. */
+/* The ink used for every eye, nose and mouth. Was #2e2b25 — a cold blue-grey
+   that sat wrong against cream and made the faces read as clip-art dropped
+   into the app rather than drawn for it. This is the Organic ink. */
+const INK = "#2e2b25";
+
 function animalSvg(name, { bg, fur, ears, feat }) {
-  // shared face: big rounded head with two ears; `feat` adds animal specifics
+  /* The plate is a CIRCLE, not a rounded square. Every place these appear —
+     the picker, the rail, the settings row — masks them to a circle, so the
+     old rx=22 rect had its corners clipped and the background sat a hair
+     short of the mask edge. Drawing the circle at r=50 means the artwork ends
+     exactly where the mask does. */
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>
-    <rect width='100' height='100' rx='22' fill='${bg}'/>
+    <circle cx='50' cy='50' r='50' fill='${bg}'/>
     ${ears}
     <circle cx='50' cy='54' r='27' fill='${fur}'/>
-    <circle cx='41' cy='51' r='3.4' fill='#2b2b34'/>
-    <circle cx='59' cy='51' r='3.4' fill='#2b2b34'/>
+    <circle cx='41' cy='51' r='3.4' fill='${INK}'/>
+    <circle cx='59' cy='51' r='3.4' fill='${INK}'/>
     ${feat}
-    <path d='M44 62 Q50 67 56 62' stroke='#2b2b34' stroke-width='2.4' fill='none' stroke-linecap='round'/>
+    <path d='M44 62 Q50 67 56 62' stroke='${INK}' stroke-width='2.4' fill='none' stroke-linecap='round'/>
   </svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg.replace(/\n\s*/g, ""))}`;
 }
+/* Background tints, drawn from the Organic palette rather than the stock
+   pastel set these shipped with (#FCE4EC pink, #D9EEFB blue, #DDF3D8 mint —
+   none of which appear anywhere else in the product). Twenty avatars need
+   more than two hues to stay distinguishable, so this walks the warm range
+   the app already owns — cream, sand, clay, sage, stone — at tint strength.
+   The result reads as one set that belongs to this app, instead of twenty
+   stickers. */
+const T = {
+  cream:  "#F5EAD8", sand:   "#EFE0C8", clay:   "#F2DCC8", blush:  "#F4DED2",
+  sage:   "#E4EBD6", moss:   "#DCE5CE", stone:  "#E6E3DA", ash:    "#E2E0D9",
+  wheat:  "#F1E6CC", ochre:  "#F0E2C4", linen:  "#F3EBDE", fern:   "#E0E9D2",
+};
 const ear = (cx, cy, r, fill) => `<circle cx='${cx}' cy='${cy}' r='${r}' fill='${fill}'/>`;
 const triEar = (x, y, fill) => `<path d='M${x} ${y} l14 -18 l14 18 z' fill='${fill}'/>`;
-const snout = (fill = '#fff') => `<ellipse cx='50' cy='61' rx='10' ry='7' fill='${fill}' opacity='0.9'/><circle cx='50' cy='59' r='3' fill='#2b2b34'/>`;
+const snout = (fill = '#fff') => `<ellipse cx='50' cy='61' rx='10' ry='7' fill='${fill}' opacity='0.9'/><circle cx='50' cy='59' r='3' fill='#2e2b25'/>`;
 
 const ANIMALS = [
-  { name: "Tiger",    bg: "#FFE0B2", fur: "#F5943E", ears: triEar(24,44,'#F5943E')+triEar(48,44,'#F5943E'), feat: `<path d='M40 34 v10 M50 32 v11 M60 34 v10' stroke='#c0651a' stroke-width='2.6' stroke-linecap='round'/>`+snout() },
-  { name: "Lion",     bg: "#FFF1C9", fur: "#F0B84E", ears: ear(30,40,9,'#F0B84E')+ear(70,40,9,'#F0B84E'), feat: `<circle cx='50' cy='54' r='34' fill='none' stroke='#C98A2E' stroke-width='6' stroke-dasharray='5 6'/>`+snout() },
-  { name: "Zebra",    bg: "#E8EAF0", fur: "#F7F7FA", ears: ear(32,40,8,'#F7F7FA')+ear(68,40,8,'#F7F7FA'), feat: `<path d='M50 30 v12 M40 36 l4 8 M60 36 l-4 8' stroke='#2b2b34' stroke-width='2.6' stroke-linecap='round'/>`+snout('#2b2b34') },
-  { name: "Panda",    bg: "#EDEFF2", fur: "#FFFFFF", ears: ear(30,38,10,'#2b2b34')+ear(70,38,10,'#2b2b34'), feat: `<ellipse cx='41' cy='51' rx='7' ry='9' fill='#2b2b34'/><ellipse cx='59' cy='51' rx='7' ry='9' fill='#2b2b34'/><circle cx='41' cy='51' r='3' fill='#fff'/><circle cx='59' cy='51' r='3' fill='#fff'/>`+snout('#2b2b34') },
-  { name: "Fox",      bg: "#FFE1D2", fur: "#F0743C", ears: triEar(22,46,'#F0743C')+triEar(50,46,'#F0743C'), feat: `<path d='M50 58 l-9 6 h18 z' fill='#fff'/><circle cx='50' cy='62' r='3' fill='#2b2b34'/>` },
-  { name: "Bear",     bg: "#F0E2D0", fur: "#B07E52", ears: ear(30,38,10,'#B07E52')+ear(70,38,10,'#B07E52'), feat: snout('#E9D5BE') },
-  { name: "Koala",    bg: "#E4E7EC", fur: "#9AA4AD", ears: ear(28,46,13,'#9AA4AD')+ear(72,46,13,'#9AA4AD'), feat: `<ellipse cx='50' cy='60' rx='7' ry='9' fill='#3a3f45'/>` },
-  { name: "Panther",  bg: "#E7E4F0", fur: "#4A4458", ears: triEar(24,44,'#4A4458')+triEar(48,44,'#4A4458'), feat: `<circle cx='41' cy='51' r='3.4' fill='#F0D24E'/><circle cx='59' cy='51' r='3.4' fill='#F0D24E'/>`+snout('#6a6478') },
-  { name: "Rabbit",   bg: "#FCE4EC", fur: "#FBFBFD", ears: `<ellipse cx='40' cy='26' rx='6' ry='16' fill='#FBFBFD'/><ellipse cx='60' cy='26' rx='6' ry='16' fill='#FBFBFD'/>`, feat: `<path d='M50 58 v5' stroke='#2b2b34' stroke-width='2' stroke-linecap='round'/><circle cx='50' cy='57' r='2.6' fill='#F48FB1'/>` },
-  { name: "Wolf",     bg: "#E1E6EC", fur: "#8A97A6", ears: triEar(24,44,'#8A97A6')+triEar(48,44,'#8A97A6'), feat: `<path d='M50 57 l-8 6 h16 z' fill='#5a6572'/>`+`<circle cx='50' cy='61' r='2.6' fill='#2b2b34'/>` },
-  { name: "Monkey",   bg: "#EFE0CE", fur: "#A9764B", ears: ear(26,52,10,'#C89A6E')+ear(74,52,10,'#C89A6E'), feat: `<ellipse cx='50' cy='60' rx='16' ry='12' fill='#E9D5BE'/><circle cx='45' cy='58' r='2.6' fill='#2b2b34'/><circle cx='55' cy='58' r='2.6' fill='#2b2b34'/>` },
-  { name: "Elephant", bg: "#E6ECF2", fur: "#9BB0C4", ears: ear(24,52,16,'#8AA0B6')+ear(76,52,16,'#8AA0B6'), feat: `<path d='M50 54 q-4 14 0 22 q6 -2 4 -12' fill='none' stroke='#7F95AB' stroke-width='6' stroke-linecap='round'/>` },
-  { name: "Penguin",  bg: "#D9EEFB", fur: "#2E3844", ears: "", feat: `<ellipse cx='50' cy='62' rx='14' ry='16' fill='#fff'/><path d='M50 52 l-5 5 h10 z' fill='#F0A500'/>` },
-  { name: "Owl",      bg: "#EFE7D6", fur: "#B99B6B", ears: triEar(26,40,'#B99B6B')+triEar(46,40,'#B99B6B'), feat: `<circle cx='41' cy='51' r='8' fill='#fff'/><circle cx='59' cy='51' r='8' fill='#fff'/><circle cx='41' cy='51' r='3.4' fill='#2b2b34'/><circle cx='59' cy='51' r='3.4' fill='#2b2b34'/><path d='M50 55 l-4 5 h8 z' fill='#F0A500'/>` },
-  { name: "Deer",     bg: "#F3E6D6", fur: "#C79A6B", ears: `<path d='M34 40 l-6 -14 M34 40 l4 -12' stroke='#8A6A3E' stroke-width='2.6' stroke-linecap='round'/><path d='M66 40 l6 -14 M66 40 l-4 -12' stroke='#8A6A3E' stroke-width='2.6' stroke-linecap='round'/>`+ear(34,44,7,'#C79A6B')+ear(66,44,7,'#C79A6B'), feat: snout('#E9D5BE') },
-  { name: "Frog",     bg: "#DDF3D8", fur: "#7CC26A", ears: `<circle cx='36' cy='36' r='11' fill='#7CC26A'/><circle cx='64' cy='36' r='11' fill='#7CC26A'/><circle cx='36' cy='34' r='4' fill='#2b2b34'/><circle cx='64' cy='34' r='4' fill='#2b2b34'/>`, feat: `<path d='M40 60 Q50 66 60 60' stroke='#2b2b34' stroke-width='2.6' fill='none' stroke-linecap='round'/>` },
-  { name: "Cat",      bg: "#FBE7D6", fur: "#C89A6E", ears: triEar(24,44,'#C89A6E')+triEar(48,44,'#C89A6E'), feat: `<path d='M50 58 l-5 4 h10 z' fill='#F48FB1'/><path d='M34 58 h-9 M34 62 h-8 M66 58 h9 M66 62 h8' stroke='#2b2b34' stroke-width='1.6' stroke-linecap='round'/>` },
-  { name: "Dog",      bg: "#EFE4D2", fur: "#D2A878", ears: `<ellipse cx='26' cy='54' rx='8' ry='16' fill='#B98A5A'/><ellipse cx='74' cy='54' rx='8' ry='16' fill='#B98A5A'/>`, feat: `<ellipse cx='50' cy='61' rx='7' ry='5' fill='#5a4632'/>` },
-  { name: "Hippo",    bg: "#EDE6F0", fur: "#A98FB8", ears: ear(34,36,6,'#A98FB8')+ear(66,36,6,'#A98FB8'), feat: `<ellipse cx='50' cy='62' rx='16' ry='11' fill='#C0AACC'/><circle cx='44' cy='61' r='2.4' fill='#2b2b34'/><circle cx='56' cy='61' r='2.4' fill='#2b2b34'/>` },
-  { name: "Giraffe",  bg: "#FBF0CE", fur: "#E9C46A", ears: `<circle cx='38' cy='40' r='5' fill='#E9C46A'/><circle cx='62' cy='40' r='5' fill='#E9C46A'/><path d='M44 34 v-8 M56 34 v-8' stroke='#C99B3E' stroke-width='3' stroke-linecap='round'/><circle cx='44' cy='24' r='3' fill='#C99B3E'/><circle cx='56' cy='24' r='3' fill='#C99B3E'/>`, feat: `<circle cx='44' cy='60' r='4' fill='#C99B3E' opacity='0.5'/><circle cx='58' cy='64' r='3.4' fill='#C99B3E' opacity='0.5'/>`+snout('#F6E3A8') },
+  { name: "Tiger",    bg: T.clay, fur: "#F5943E", ears: triEar(24,44,'#F5943E')+triEar(48,44,'#F5943E'), feat: `<path d='M40 34 v10 M50 32 v11 M60 34 v10' stroke='#c0651a' stroke-width='2.6' stroke-linecap='round'/>`+snout() },
+  { name: "Lion",     bg: T.ochre, fur: "#F0B84E", ears: ear(30,40,9,'#F0B84E')+ear(70,40,9,'#F0B84E'), feat: `<circle cx='50' cy='54' r='34' fill='none' stroke='#C98A2E' stroke-width='6' stroke-dasharray='5 6'/>`+snout() },
+  { name: "Zebra",    bg: T.stone, fur: "#F7F7FA", ears: ear(32,40,8,'#F7F7FA')+ear(68,40,8,'#F7F7FA'), feat: `<path d='M50 30 v12 M40 36 l4 8 M60 36 l-4 8' stroke='#2e2b25' stroke-width='2.6' stroke-linecap='round'/>`+snout('#2e2b25') },
+  { name: "Panda",    bg: T.ash, fur: "#FFFFFF", ears: ear(30,38,10,'#2e2b25')+ear(70,38,10,'#2e2b25'), feat: `<ellipse cx='41' cy='51' rx='7' ry='9' fill='#2e2b25'/><ellipse cx='59' cy='51' rx='7' ry='9' fill='#2e2b25'/><circle cx='41' cy='51' r='3' fill='#fff'/><circle cx='59' cy='51' r='3' fill='#fff'/>`+snout('#2e2b25') },
+  { name: "Fox",      bg: T.blush, fur: "#F0743C", ears: triEar(22,46,'#F0743C')+triEar(50,46,'#F0743C'), feat: `<path d='M50 58 l-9 6 h18 z' fill='#fff'/><circle cx='50' cy='62' r='3' fill='#2e2b25'/>` },
+  { name: "Bear",     bg: T.sand, fur: "#B07E52", ears: ear(30,38,10,'#B07E52')+ear(70,38,10,'#B07E52'), feat: snout('#E9D5BE') },
+  { name: "Koala",    bg: T.stone, fur: "#A9A395", ears: ear(28,46,13,'#A9A395')+ear(72,46,13,'#A9A395'), feat: `<ellipse cx='50' cy='60' rx='7' ry='9' fill='#43403a'/>` },
+  { name: "Panther",  bg: T.ash, fur: "#4A4237", ears: triEar(24,44,'#4A4237')+triEar(48,44,'#4A4237'), feat: `<circle cx='41' cy='51' r='3.4' fill='#F0D24E'/><circle cx='59' cy='51' r='3.4' fill='#F0D24E'/>`+snout('#6b6355') },
+  { name: "Rabbit",   bg: T.linen, fur: "#FBFBFD", ears: `<ellipse cx='40' cy='26' rx='6' ry='16' fill='#FBFBFD'/><ellipse cx='60' cy='26' rx='6' ry='16' fill='#FBFBFD'/>`, feat: `<path d='M50 58 v5' stroke='#2e2b25' stroke-width='2' stroke-linecap='round'/><circle cx='50' cy='57' r='2.6' fill='#DDA08C'/>` },
+  { name: "Wolf",     bg: T.stone, fur: "#9B9384", ears: triEar(24,44,'#9B9384')+triEar(48,44,'#9B9384'), feat: `<path d='M50 57 l-8 6 h16 z' fill='#6b6357'/>`+`<circle cx='50' cy='61' r='2.6' fill='#2e2b25'/>` },
+  { name: "Monkey",   bg: T.sand, fur: "#A9764B", ears: ear(26,52,10,'#C89A6E')+ear(74,52,10,'#C89A6E'), feat: `<ellipse cx='50' cy='60' rx='16' ry='12' fill='#E9D5BE'/><circle cx='45' cy='58' r='2.6' fill='#2e2b25'/><circle cx='55' cy='58' r='2.6' fill='#2e2b25'/>` },
+  { name: "Elephant", bg: T.ash, fur: "#A8A08F", ears: ear(24,52,16,'#948C7B')+ear(76,52,16,'#948C7B'), feat: `<path d='M50 54 q-4 14 0 22 q6 -2 4 -12' fill='none' stroke='#8C8474' stroke-width='6' stroke-linecap='round'/>` },
+  { name: "Penguin",  bg: T.stone, fur: "#3A362C", ears: "", feat: `<ellipse cx='50' cy='62' rx='14' ry='16' fill='#fff'/><path d='M50 52 l-5 5 h10 z' fill='#F0A500'/>` },
+  { name: "Owl",      bg: T.wheat, fur: "#B99B6B", ears: triEar(26,40,'#B99B6B')+triEar(46,40,'#B99B6B'), feat: `<circle cx='41' cy='51' r='8' fill='#fff'/><circle cx='59' cy='51' r='8' fill='#fff'/><circle cx='41' cy='51' r='3.4' fill='#2e2b25'/><circle cx='59' cy='51' r='3.4' fill='#2e2b25'/><path d='M50 55 l-4 5 h8 z' fill='#F0A500'/>` },
+  { name: "Deer",     bg: T.sand, fur: "#C79A6B", ears: `<path d='M34 40 l-6 -14 M34 40 l4 -12' stroke='#8A6A3E' stroke-width='2.6' stroke-linecap='round'/><path d='M66 40 l6 -14 M66 40 l-4 -12' stroke='#8A6A3E' stroke-width='2.6' stroke-linecap='round'/>`+ear(34,44,7,'#C79A6B')+ear(66,44,7,'#C79A6B'), feat: snout('#E9D5BE') },
+  { name: "Frog",     bg: T.fern, fur: "#8FA86B", ears: `<circle cx='36' cy='36' r='11' fill='#8FA86B'/><circle cx='64' cy='36' r='11' fill='#8FA86B'/><circle cx='36' cy='34' r='4' fill='#2e2b25'/><circle cx='64' cy='34' r='4' fill='#2e2b25'/>`, feat: `<path d='M40 60 Q50 66 60 60' stroke='#2e2b25' stroke-width='2.6' fill='none' stroke-linecap='round'/>` },
+  { name: "Cat",      bg: T.clay, fur: "#C89A6E", ears: triEar(24,44,'#C89A6E')+triEar(48,44,'#C89A6E'), feat: `<path d='M50 58 l-5 4 h10 z' fill='#DDA08C'/><path d='M34 58 h-9 M34 62 h-8 M66 58 h9 M66 62 h8' stroke='#2e2b25' stroke-width='1.6' stroke-linecap='round'/>` },
+  { name: "Dog",      bg: T.wheat, fur: "#D2A878", ears: `<ellipse cx='26' cy='54' rx='8' ry='16' fill='#B98A5A'/><ellipse cx='74' cy='54' rx='8' ry='16' fill='#B98A5A'/>`, feat: `<ellipse cx='50' cy='61' rx='7' ry='5' fill='#5a4632'/>` },
+  { name: "Hippo",    bg: T.moss, fur: "#B0A08D", ears: ear(34,36,6,'#B0A08D')+ear(66,36,6,'#B0A08D'), feat: `<ellipse cx='50' cy='62' rx='16' ry='11' fill='#CBBCA6'/><circle cx='44' cy='61' r='2.4' fill='#2e2b25'/><circle cx='56' cy='61' r='2.4' fill='#2e2b25'/>` },
+  { name: "Giraffe",  bg: T.ochre, fur: "#E9C46A", ears: `<circle cx='38' cy='40' r='5' fill='#E9C46A'/><circle cx='62' cy='40' r='5' fill='#E9C46A'/><path d='M44 34 v-8 M56 34 v-8' stroke='#C99B3E' stroke-width='3' stroke-linecap='round'/><circle cx='44' cy='24' r='3' fill='#C99B3E'/><circle cx='56' cy='24' r='3' fill='#C99B3E'/>`, feat: `<circle cx='44' cy='60' r='4' fill='#C99B3E' opacity='0.5'/><circle cx='58' cy='64' r='3.4' fill='#C99B3E' opacity='0.5'/>`+snout('#F6E3A8') },
 ];
 const ANIMAL_SRC = (a) => animalSvg(a.name, a);
 
