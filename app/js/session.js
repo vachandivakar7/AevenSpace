@@ -33,6 +33,12 @@ export async function signOutUser() {
     const { signOut } = await import(FB_AUTH);
     if (auth) await signOut(auth);
   } catch {}
+  // The landing page sends signed-in visitors straight to /app by looking for
+  // a persisted Firebase session (see partials/app-redirect.njk). Signing out
+  // clears that record, but not always before the next navigation reads it, so
+  // say so explicitly — otherwise someone who signs out and then visits the
+  // marketing site gets bounced back into the app they just left.
+  try { sessionStorage.setItem("aeven:stay-on-landing", "1"); } catch {}
   location.href = "/auth/signin";
 }
 

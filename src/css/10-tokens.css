@@ -12,8 +12,8 @@
      If a real dark palette is ever added, this becomes `light dark`. */
   color-scheme: light;
 
-  --color-bg: #f5ead8;
-  --color-surface: #ebddc5;
+  --color-bg: #fcf8ea;
+  --color-surface: #f5efdf;
   --color-text: #201e1d;
   --color-accent: #c67139;
   --color-accent-2: #7a8a5e;

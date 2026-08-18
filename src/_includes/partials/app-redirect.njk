@@ -1,0 +1,83 @@
+{#- ───────────────────────────────────────────────────────────────────────────
+    Signed-in visitors to the root go straight to the app.
+
+    Someone who is already using AevenSpace and types the bare domain wants
+    their workspace, not the pitch. The catch is that knowing whether they are
+    signed in means asking Firebase, which is a network round trip and a ~40 KB
+    module — far too slow to block a first paint on, and the overwhelming
+    majority of people who land here are signed out and would pay that cost for
+    nothing.
+
+    So this reads the persisted session directly instead of booting Firebase.
+    The Web SDK keeps its user record in IndexedDB under a well-known database
+    name, and its presence is the same signal onAuthStateChanged would give us,
+    minutes earlier and without a request. Being wrong is cheap in both
+    directions: a stale record sends someone to /app, which runs the real check
+    and bounces them back to /auth/signin; a miss just shows the landing page,
+    which is what they would have seen anyway.
+
+    Deliberately root-only. Every other page — /pricing, /about, a shared blog
+    link — stays reachable while signed in, because a signed-in person following
+    a link to the mission page meant to read the mission page. Signing out sets
+    the flag below, so the landing page is reachable again immediately rather
+    than fighting a redirect on the way out.
+    ─────────────────────────────────────────────────────────────────────────── #}
+<script>
+(function () {
+  "use strict";
+
+  /* Root only. */
+  if (location.pathname !== "/" && location.pathname !== "/index.html") return;
+
+  /* An explicit escape hatch: /?stay keeps the landing page for a signed-in
+     person who actually wants to look at it, and survives as a session flag so
+     the back button out of /app does not immediately bounce forward again. */
+  try {
+    if (new URLSearchParams(location.search).has("stay")) {
+      sessionStorage.setItem("aeven:stay-on-landing", "1");
+    }
+    if (sessionStorage.getItem("aeven:stay-on-landing")) return;
+  } catch (e) { /* storage blocked — fall through and just show the landing */ }
+
+  if (!window.indexedDB) return;
+
+  /* Firebase Auth persists to this database; the store holds one record per
+     signed-in account for this API key. Opening it read-only tells us whether
+     a session exists without pulling in the SDK.
+
+     Guarded by a timeout because an IndexedDB open can hang indefinitely
+     behind a held lock (another tab mid-upgrade, Safari after a crash), and a
+     landing page that waits on that is worse than one that never redirects. */
+  var done = false;
+  var timer = setTimeout(function () { done = true; }, 600);
+
+  function finish(hasSession) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    if (hasSession) location.replace("/app");
+  }
+
+  try {
+    var req = indexedDB.open("firebaseLocalStorageDb");
+    req.onerror = function () { finish(false); };
+    req.onupgradeneeded = function (ev) {
+      /* The database did not exist, so nobody is signed in on this device.
+         Abort the implicit create rather than leaving an empty db behind. */
+      try { ev.target.transaction.abort(); } catch (e) {}
+      finish(false);
+    };
+    req.onsuccess = function (ev) {
+      var db = ev.target.result;
+      try {
+        if (!db.objectStoreNames.contains("firebaseLocalStorage")) { finish(false); return; }
+        var store = db.transaction("firebaseLocalStorage", "readonly")
+                      .objectStore("firebaseLocalStorage");
+        var count = store.count();
+        count.onsuccess = function () { finish(count.result > 0); };
+        count.onerror = function () { finish(false); };
+      } catch (e) { finish(false); }
+    };
+  } catch (e) { finish(false); }
+})();
+</script>
