@@ -90,7 +90,13 @@ textarea.input { min-height: 90px; resize: vertical; }
 .table tbody tr:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 
 .card, .dialog { border-radius: calc(var(--radius-lg) * 1.15); }
-.btn, .tag, .seg, .input { border-radius: 999px; }
+/* Buttons are soft-cornered rectangles rather than pills. Tags, segmented
+   controls and inputs stay round — a pill reads as a label or a field, while
+   a button is a target you press, and squaring it gives the CTA more visual
+   weight at the same size. 10px is the smallest radius that still reads as
+   deliberate rather than as an unstyled default. */
+.tag, .seg, .input { border-radius: 999px; }
+.btn { border-radius: 10px; }
 .input { padding-inline: 14px; }
 
 
