@@ -230,17 +230,17 @@
 .fx-mood b { font: 600 11px/1 var(--font-body); color: var(--text-tertiary); }
 .fx-mood.is-hover { transform: translateY(-3px); border-color: rgba(32,30,29,.28); }
 .fx-mood.is-on { background: var(--color-accent-cta); border-color: transparent; }
-.fx-mood.is-on i { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(252,248,234,.5); }
+.fx-mood.is-on i { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(245,234,216,.5); }
 .fx-mood.is-on b { color: var(--color-bg); }
 /* resting (no-JS) state: the pick is already made */
 .fx-mood.is-pick { background: var(--color-accent-cta); border-color: transparent; }
-.fx-mood.is-pick i { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(252,248,234,.5); }
+.fx-mood.is-pick i { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(245,234,216,.5); }
 .fx-mood.is-pick b { color: var(--color-bg); }
 .js .fx-mood.is-pick { background: var(--color-bg); border-color: var(--rule); }
 .js .fx-mood.is-pick i { transform: none; box-shadow: none; }
 .js .fx-mood.is-pick b { color: var(--text-tertiary); }
 .js .fx-mood.is-pick.is-on { background: var(--color-accent-cta); border-color: transparent; }
-.js .fx-mood.is-pick.is-on i { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(252,248,234,.5); }
+.js .fx-mood.is-pick.is-on i { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(245,234,216,.5); }
 .js .fx-mood.is-pick.is-on b { color: var(--color-bg); }
 
 .fx-refl {
