@@ -6,6 +6,10 @@
  * files can be served with a one-year immutable cache — a returning visitor
  * re-downloads only what actually changed, and never sees a stale asset.
  *
+ * The hash covers the commit sha as well as the bytes, so a revert ships under
+ * a new name instead of reusing the one the reverted version was served under.
+ * See BUILD_ID below.
+ *
  * This replaces the hand-maintained ?v=20260731c query strings, which had the
  * opposite failure mode in both directions: forget to bump one and visitors
  * keep a stale file; bump the shared one and everybody re-downloads everything.
@@ -16,6 +20,7 @@
  * sitemap.xml.
  */
 import { createHash } from "node:crypto";
+import { execSync } from "node:child_process";
 import {
   readFileSync, writeFileSync, renameSync, readdirSync, statSync,
 } from "node:fs";
@@ -56,10 +61,31 @@ const assets = all.filter((p) => {
   return url.startsWith("/assets/");
 });
 
+/* A build identity mixed into every hash.
+ *
+ * Hashing content alone looks right until you revert. Going back to bytes that
+ * shipped before reproduces the filename that shipped before — and these files
+ * go out as `immutable`, which browsers honour without revalidating, hard
+ * reload included. So anyone who loaded the intervening version keeps it for up
+ * to a year, and the revert never reaches them.
+ *
+ * The commit sha makes the URL follow the deploy rather than only the bytes:
+ * reverting a change produces a new filename even though the content is
+ * identical to an older build. Same-build reruns stay stable, so a rebuild that
+ * changes nothing still changes nothing. Falls back to the wall clock outside a
+ * git checkout, which is coarser but never collides with a past deploy. */
+let BUILD_ID;
+try {
+  BUILD_ID = execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+    .toString().trim();
+} catch {
+  BUILD_ID = String(Date.now());
+}
+
 const rename = new Map(); // old url -> new url
 for (const p of assets) {
   const buf = readFileSync(p);
-  const hash = createHash("sha256").update(buf).digest("hex").slice(0, 8);
+  const hash = createHash("sha256").update(BUILD_ID).update(buf).digest("hex").slice(0, 8);
   const ext = extname(p);
   const next = join(dirname(p), `${basename(p, ext)}.${hash}${ext}`);
   renameSync(p, next);
