@@ -463,15 +463,58 @@ const NAV_TARGETS = {
 
 // Pull the actions array out of the reply, returning { visibleText, actions }.
 function extractActions(text) {
-  const m = text.match(/```aeven-actions\s*([\s\S]*?)```/);
+  // A closed fence first, then an UNTERMINATED one — which is exactly what a
+  // reply cut off at the token cap looks like, and used to leave the raw JSON
+  // sitting in the visible reply (spoken out loud, in voice mode).
+  const m = text.match(/```aeven-actions\s*([\s\S]*?)```/) ||
+            text.match(/```aeven-actions\s*([\s\S]*)$/);
   if (!m) return { visibleText: text, actions: [] };
-  let actions = [];
-  try {
-    const parsed = JSON.parse(m[1].trim());
-    actions = Array.isArray(parsed) ? parsed : [parsed];
-  } catch { actions = []; }
+  const actions = parseActionBlock(m[1]);
   const visibleText = text.replace(m[0], "").trim();
-  return { visibleText, actions };
+  /* A block was there but nothing usable came out of it. The caller must know,
+     because the sentence in front of it says "Done — added English 2" and
+     passing that on unchanged tells the student a change happened when it
+     didn't. */
+  return { visibleText, actions, parseFailed: actions.length === 0 };
+}
+
+/* Parse the JSON inside an actions block. Tolerates a block the token cap cut
+ * off mid-array: when the whole body won't parse, each COMPLETE top-level
+ * {...} object is parsed on its own and the truncated tail dropped, so the
+ * actions the model did finish writing still run. */
+function parseActionBlock(raw) {
+  const body = String(raw || "").trim();
+  if (!body) return [];
+  try {
+    const parsed = JSON.parse(body);
+    const arr = Array.isArray(parsed) ? parsed : [parsed];
+    return arr.filter((o) => o && typeof o === "object");
+  } catch { /* fall through and salvage what's complete */ }
+
+  const out = [];
+  let depth = 0, start = -1, inStr = false, esc = false;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === "\\") esc = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') { inStr = true; continue; }
+    if (c === "{") { if (depth === 0) start = i; depth++; continue; }
+    if (c === "}" && depth > 0) {
+      depth--;
+      if (depth === 0 && start > -1) {
+        try {
+          const o = JSON.parse(body.slice(start, i + 1));
+          if (o && typeof o === "object") out.push(o);
+        } catch { /* that object is malformed — skip it, keep the rest */ }
+        start = -1;
+      }
+    }
+  }
+  return out;
 }
 
 /* Resolve a course from a fuzzy query the AI passed. Ranked so we pick the
@@ -665,7 +708,14 @@ export async function aevenRespond(input, activeConvoMessages = [], opts = {}) {
   try {
     const raw = await callLLM(input, activeConvoMessages, { voice: !!opts.voice });
     if (raw) {
-      const { visibleText, actions } = extractActions(raw);
+      const { visibleText, actions, parseFailed } = extractActions(raw);
+      /* The model meant to change something and the block it wrote was
+         unusable. Its sentence in front of the block already says "Done — ..."
+         so returning that unchanged would tell the student a change happened
+         when none did. Say what's true and let them ask again. */
+      if (parseFailed) {
+        return { text: "I got tangled up making that change — say it once more and I'll get it right.", blocks: [] };
+      }
       if (actions.length) {
         const { notes, changed } = await runActions(actions, confirm);
         // Prefer Gemini's own confirmation sentence; if it left none, build one.
@@ -769,7 +819,11 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
   // this also makes the LLM generation and the text-to-speech both far faster.
   // Same model, same actions/capabilities — only the length changes.
   if (voice) {
-    systemText += `\n\n--- VOICE MODE ---\nYour reply will be spoken aloud. Keep it to 1–2 short sentences (under ~40 words). No lists, no markdown, no headings, no emoji — just natural spoken language. Still perform any requested actions. Be direct and get to the point.`;
+    /* The carve-out is the part that matters. "No markdown" reads as
+       covering the ```aeven-actions``` fence too, and the model duly dropped
+       it — so a spoken "add English 2" got a cheerful "done!" and changed
+       nothing. The spoken sentence and the block are now named separately. */
+    systemText += `\n\n--- VOICE MODE ---\nYour reply is SPOKEN ALOUD. Keep the spoken part to 1–2 short sentences (under ~40 words): no lists, no markdown, no headings, no emoji — just natural spoken language, direct and to the point.\nThis does NOT apply to the actions block. When the student asks you to change something you must STILL end your reply with the exact triple-backtick aeven-actions block described above, complete and closed. It is stripped out before anything is spoken, so it is never read aloud. Keep it small — only the ops the student actually asked for.`;
   }
   const messages = [
     { role: "system", content: systemText },
@@ -788,8 +842,11 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Lower cap = faster time-to-full-reply and keeps Aeven concise.
-        // Voice replies are short, so an even tighter cap = snappier speech.
-        body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: voice ? 200 : 640 }),
+        /* Voice replies are short prose, but they can still carry an actions
+           block, and 200 tokens left so little headroom that the block was
+           routinely cut off mid-JSON. The prompt is what keeps speech brief;
+           the cap only needs to not truncate the machine-readable tail. */
+        body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: voice ? 400 : 640 }),
       });
     } catch (netErr) {
       console.warn(`[Aeven] ${model} network error, trying next:`, netErr.message);

@@ -153,20 +153,38 @@ export function startListening({ onResult, onError, onEnd } = {}) {
   recognizer.interimResults = true;   // Safari delivers results more reliably with interims on
   recognizer.maxAlternatives = 1;
 
-  // Buffer the best final transcript, then deliver it ONCE in onend. Firing
-  // onResult here (Chrome) vs. relying on onend (Safari) caused the inverted
-  // "click to stop = actually captures" behaviour; onend is the single source
-  // of truth so both browsers behave the same.
+  // Buffer the transcript, then deliver it ONCE in onend. Firing onResult here
+  // (Chrome) vs. relying on onend (Safari) caused the inverted "click to stop =
+  // actually captures" behaviour; onend is the single source of truth so both
+  // browsers behave the same.
+  //
+  // Two things the old single `finalText = ...` assignment got wrong, and both
+  // of them made Aeven answer a question the student never asked:
+  //  · Chrome splits a longer sentence into SEVERAL final results ("what's due"
+  //    then "this week"). Overwriting kept only the last segment, so Aeven
+  //    replied to a fragment. e.results is cumulative for the session, so the
+  //    whole utterance is rebuilt from index 0 on every event instead.
+  //  · When the student taps the orb to commit mid-sentence — or on Safari,
+  //    which often ends a session without ever marking a result final — there
+  //    is no final result at all. The interim text was thrown away and the turn
+  //    silently did nothing. It is now the fallback.
   let finalText = "";
+  let interimText = "";
   recognizer.onresult = (e) => {
-    for (let i = e.resultIndex; i < e.results.length; i++) {
+    let finals = "", interims = "";
+    for (let i = 0; i < e.results.length; i++) {
       const r = e.results[i];
-      if (r.isFinal) {
-        finalText = (r[0]?.transcript || "").trim();
-        // once we have a final result, stop so it commits immediately
-        try { recognizer.stop(); } catch {}
-      }
+      const seg = (r[0]?.transcript || "").trim();
+      if (!seg) continue;
+      if (r.isFinal) finals += (finals ? " " : "") + seg;
+      else interims += (interims ? " " : "") + seg;
     }
+    finalText = finals;
+    interimText = interims;
+    // Commit as soon as the utterance is final and nothing is still being
+    // transcribed. Waiting on the interim matters: stopping the instant the
+    // first segment finalised cut the student off mid-sentence.
+    if (finalText && !interimText) { try { recognizer.stop(); } catch {} }
   };
   recognizer.onerror = (e) => {
     // "no-speech"/"aborted" fire on normal pauses/stops — not real errors
@@ -174,7 +192,10 @@ export function startListening({ onResult, onError, onEnd } = {}) {
   };
   recognizer.onend = () => {
     listening = false;
-    if (finalText) onResult?.(finalText);
+    // Fall back to the interim transcript when the session ended without a
+    // final one, so a tapped-to-commit sentence is still heard.
+    const heard = (finalText || interimText).trim();
+    if (heard) onResult?.(heard);
     onEnd?.();
   };
 
@@ -270,11 +291,29 @@ export function stopSpeaking() {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-/** Strip markdown-ish formatting (**bold**, bullets) so it isn't read aloud literally. */
+/** Strip markdown-ish formatting so it isn't read aloud literally.
+ *
+ *  Fenced blocks come out FIRST, and an unterminated fence counts: a reply cut
+ *  off at the token cap can end mid-`aeven-actions` block, and hearing Aeven
+ *  read raw JSON out loud was the worst version of that. Emoji go too — the
+ *  persona asks for one in every reply, which is right on screen and wrong in
+ *  the ear. */
 function stripForSpeech(text) {
   return String(text)
+    .replace(/```[\s\S]*?```/g, " ")           // closed code fence
+    .replace(/```[\s\S]*$/g, " ")              // fence the reply was cut off inside
+    .replace(/`([^`]*)`/g, "$1")               // inline code
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1") // links/images → their label
+    .replace(/^#{1,6}\s+/gm, "")               // headings
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/\*(.+?)\*/g, "$1")
-    .replace(/^•\s*/gm, "")
-    .replace(/\n+/g, ". ");
+    .replace(/^\s*[•*-]\s+/gm, "")             // bullets
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "")
+    // Lines become sentences, but only lines that still have words in them:
+    // joining blindly on \n turned the blank left behind by a stripped fence
+    // into a spoken "..".
+    .split("\n").map((l) => l.trim()).filter(Boolean).join(". ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/([.!?,;:])\s*\.(?=\s|$)/g, "$1")
+    .trim();
 }
