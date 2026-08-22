@@ -317,7 +317,10 @@ export default {
         typeOut(bubble, reply.text, m.blocks, () => {
           if (actions) actions.style.visibility = "";
         }, scroll);
-        if (reply.offline) toast("Aeven's daily AI limit is reached — replying in offline mode", "error");
+        // reply.notice names the ACTUAL reason (no server key, blocked origin,
+        // rate limit, upstream error). The old text claimed "daily limit" for
+        // all of them, which sent debugging down the wrong path.
+        if (reply.offline) toast(reply.notice || "Aeven's AI is unavailable — replying in offline mode", "error");
         if (voiceReplyOn) speak(reply.text);
       }, wait);
     };

@@ -87,7 +87,7 @@ export function mountAevenBubble() {
     typing.remove();
     thread.push({ role: "aeven", text: reply.text });
     paint();
-    if (reply.offline) toast("Aeven's daily AI limit is reached — offline mode", "error");
+    if (reply.offline) toast(reply.notice || "Aeven's AI is unavailable — offline mode", "error");
     // If Aeven changed data, refresh whatever's behind the bubble.
     if (reply.didAct) window.dispatchEvent(new Event("aeven:refresh"));
     busy = false;

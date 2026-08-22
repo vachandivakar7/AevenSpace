@@ -34,10 +34,76 @@ const ALLOWED_MODELS = new Set([
 ]);
 const MAX_BODY = 256 * 1024; // 256 KB is plenty for a chat request
 
+/* ── GET /api/groq — a health probe ───────────────────────────────────────
+   Every way this endpoint can fail looked identical from the browser: the
+   client caught it, logged a console warning and quietly answered from its
+   offline engine, so "the AI isn't reaching Groq" was impossible to narrow
+   down without redeploying. This answers the question directly — is a key
+   configured, and does Groq still accept each model in the allow-list. A
+   decommissioned model id is the classic silent breakage and this names it.
+
+   It reveals nothing about the key beyond whether one is present. The probe
+   asks for a single token per model and the result is cached, so hitting this
+   repeatedly cannot become a way to spend the account's credits. */
+const PROBE_TTL_MS = 60_000;
+let probeCache = { at: 0, body: null };
+
+async function probeModels(key) {
+  const now = Date.now();
+  if (probeCache.body && now - probeCache.at < PROBE_TTL_MS) return probeCache.body;
+
+  const models = await Promise.all([...ALLOWED_MODELS].map(async (model) => {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await fetch(GROQ_URL, {
+        method: "POST",
+        signal: ctl.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model, messages: [{ role: "user", content: "ping" }], max_tokens: 1 }),
+      });
+      clearTimeout(t);
+      if (r.ok) return { model, ok: true, status: 200 };
+      const d = await r.json().catch(() => null);
+      return {
+        model, ok: false, status: r.status,
+        error: String(d?.error?.message || `HTTP ${r.status}`).slice(0, 200),
+      };
+    } catch (e) {
+      clearTimeout(t);
+      return {
+        model, ok: false, status: 0,
+        error: e?.name === "AbortError" ? "timed out after 8s" : "couldn't reach Groq",
+      };
+    }
+  }));
+
+  probeCache = { at: now, body: { configured: true, reachable: models.some((m) => m.ok), models } };
+  return probeCache.body;
+}
+
 export default async function handler(req, res) {
   if (!applyCors(req, res)) return res.status(403).json({ error: "Origin not allowed" });
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+
+  if (req.method === "GET") {
+    /* Its own tighter bucket: this one makes upstream calls on a cache miss,
+       so it must not ride on the chat allowance. */
+    const throttled = rateLimit(req, { limit: 6, windowMs: WINDOW_MS, key: "groq-probe" });
+    if (throttled) return sendRateLimited(res, throttled, "Too many health checks — try again shortly");
+    res.setHeader("Cache-Control", "no-store");
+    const probeKey = process.env.GROQ_API_KEY;
+    if (!probeKey) {
+      return res.status(200).json({
+        configured: false,
+        reachable: false,
+        reason: "GROQ_API_KEY is not set on the server",
+      });
+    }
+    return res.status(200).json(await probeModels(probeKey));
+  }
+
+  if (req.method !== "POST") return res.status(405).json({ error: "GET or POST only" });
 
   /* Before the body is parsed: a throttled caller should cost as little as
      possible to turn away. */

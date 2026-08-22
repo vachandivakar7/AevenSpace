@@ -731,11 +731,17 @@ export async function aevenRespond(input, activeConvoMessages = [], opts = {}) {
     // answers instead, so the student never sees a blank bubble.
     return localRespond(input);
   } catch (err) {
-    console.warn("[Aeven] Gemini call failed, using local fallback:", err.message);
+    console.warn(
+      `[Aeven] LLM call failed (status ${err?.status ?? "?"}): ${err?.detail || err?.message} — using local fallback`
+    );
     const local = localRespond(input);
-    // Flag a quota/rate-limit hit so the chat UI can tell the student the
-    // smart AI is resting for the day and it's on offline mode.
-    if (err && err.quota) local.offline = true;
+    /* Flag EVERY failure, not just a rate-limit. A missing server key and a
+       blocked origin are just as worth telling the student about as a quota,
+       and silently serving a rule-based answer as if it came from the model is
+       the thing that made this impossible to diagnose. `notice` carries the
+       specific reason; `offline` stays for callers that only want the flag. */
+    local.offline = true;
+    local.notice = llmFailureNotice(err);
     return local;
   }
 }
@@ -835,6 +841,12 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
   ];
 
   let sawQuota = false;
+  /* The most informative failure seen while walking the model list. Without
+     this every way the call can break — no key on the server, a blocked
+     origin, a decommissioned model, a crashed function, a timeout — arrived at
+     the caller as the same bare "all models failed", so Aeven silently
+     answered from the local engine and nobody could tell why. */
+  let lastFail = null;
   for (const model of GROQ_MODELS) {
     let res;
     try {
@@ -849,6 +861,9 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
         body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: voice ? 400 : 640 }),
       });
     } catch (netErr) {
+      // status 0 = the request never got an answer at all (offline, DNS, CSP,
+      // the proxy route missing entirely).
+      lastFail = { status: 0, message: netErr.message || "network error" };
       console.warn(`[Aeven] ${model} network error, trying next:`, netErr.message);
       continue;
     }
@@ -856,10 +871,13 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
     if (res.ok) {
       const reply = data?.choices?.[0]?.message?.content?.trim() || "";
       if (reply) return reply;
+      lastFail = { status: res.status, message: "the model returned an empty reply" };
       console.warn(`[Aeven] ${model} returned no text, trying next.`);
       continue;
     }
-    console.warn(`[Aeven] ${model} failed: ${res.status} ${data?.error?.message || ""}`);
+    const upstreamMsg = String(data?.error?.message || data?.error || `HTTP ${res.status}`);
+    lastFail = { status: res.status, message: upstreamMsg, model };
+    console.warn(`[Aeven] ${model} failed: ${res.status} ${upstreamMsg}`);
     if (res.status === 429) {
       sawQuota = true;
       /* Stop here rather than walking the rest of the list. Our own proxy
@@ -870,8 +888,33 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
     }
     // 4xx/5xx → fall through and try the next model
   }
-  if (sawQuota) { const e = new Error("quota"); e.quota = true; throw e; }
-  throw new Error("all models failed");
+  if (sawQuota) {
+    const e = new Error("quota");
+    e.quota = true; e.status = 429;
+    e.detail = lastFail?.message || "rate limited";
+    throw e;
+  }
+  const e = new Error(lastFail ? `groq ${lastFail.status}: ${lastFail.message}` : "all models failed");
+  e.status = lastFail?.status ?? 0;
+  e.detail = lastFail?.message || "no response from any model";
+  throw e;
+}
+
+/* Turn a failed LLM call into one sentence the student (or whoever is looking
+ * at the console) can act on. Every branch here used to be indistinguishable
+ * from the outside: Aeven just quietly answered from the rule-based engine as
+ * though nothing had happened. */
+function llmFailureNotice(err) {
+  const s = Number(err?.status);
+  if (err?.quota || s === 429) return "Aeven's AI is rate-limited right now — answering in offline mode";
+  if (s === 503) return "Aeven's AI key isn't configured on the server — answering in offline mode";
+  if (s === 403) return "Aeven's AI refused this site's origin — answering in offline mode";
+  if (s === 400) return "Aeven's AI rejected the request (model not allowed) — answering in offline mode";
+  if (s === 413) return "That was too long for Aeven's AI — answering in offline mode";
+  if (s === 504) return "Aeven's AI timed out — answering in offline mode";
+  if (s >= 500) return "Aeven's AI service is erroring — answering in offline mode";
+  if (s === 0) return "Can't reach Aeven's AI — answering in offline mode";
+  return "Aeven's AI is unavailable — answering in offline mode";
 }
 
 /* ── local rule-based engine (offline fallback / default) ── */
