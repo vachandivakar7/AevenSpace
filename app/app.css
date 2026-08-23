@@ -2143,7 +2143,12 @@ body.focus-mode #view { padding-top: 3rem; }
    the section icons centered (Windows 11 taskbar style). */
 :root[data-nav="bottom"] #sidebar,
 :root[data-nav="bottom"] #shell.sb-min #sidebar {
-    width: 100%; height: auto; max-width: none;
+    /* The bar must span the VIEWPORT, not #shell's flex track. #sidebar is
+       #shell's first flex child, so a plain width:100% resolves against that
+       track — collapsing the bar to roughly the 74px rail and stranding the
+       icons in the bottom-left corner. 100vw + flex:none pins it to the
+       screen regardless of the flex parent or any containing-block quirk. */
+    width: 100vw; height: auto; max-width: none; flex: none;
     flex-direction: row; align-items: center; justify-content: center;
     position: fixed; left: 0; right: 0; bottom: 0; top: auto; transform: none; z-index: 60;
     padding: 0.35rem 1rem; padding-bottom: calc(0.35rem + env(safe-area-inset-bottom, 0)); gap: 0;
