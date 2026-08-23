@@ -827,16 +827,21 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
       res = await fetch(GROQ_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // Lower cap = faster time-to-full-reply and keeps Aeven concise.
-        // Voice replies are short, so a tighter cap = snappier speech — but the
-        // cap has to cover the SPOKEN sentence PLUS any action block, and the
-        // block is the part that gets truncated last. A confirmation sentence
-        // and one action is ~35 tokens; a compound request ("light mode and
-        // take me to wellness") is two blocks and climbs fast. 200 left no
-        // margin for that, and a half-written fence fails JSON.parse in
-        // extractActions() — which silently drops the action rather than
-        // erroring, the same invisible failure the VOICE MODE note describes.
-        body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: voice ? 320 : 640 }),
+        /* max_tokens must cover REASONING + spoken sentence + action block.
+           The gpt-oss models think before they answer and those reasoning
+           tokens are billed against this same cap: measured live, "switch to
+           light mode" in voice mode spent 235 of 276 completion tokens on
+           reasoning, leaving room for the sentence but NOT the action block —
+           so Aeven said it had switched the theme and emitted nothing. That is
+           the exact "claims it did something" failure the VOICE MODE prompt
+           warns against, reintroduced by a cap that was tuned for a
+           non-reasoning model.
+
+           900 verified against openai/gpt-oss-120b in production: reasoning
+           completes, the sentence lands, the block survives. Speech is
+           unaffected — the block is stripped before TTS, so a bigger cap costs
+           latency only when the model actually uses it. */
+        body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: voice ? 900 : 1400 }),
       });
     } catch (netErr) {
       console.warn(`[Aeven] ${model} network error, trying next:`, netErr.message);
