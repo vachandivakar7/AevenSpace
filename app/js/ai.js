@@ -264,7 +264,15 @@ const AI_ENABLED = true;
 // Groq and plenty capable for a study assistant; the 8B is an even faster
 // fallback; gpt-oss-120b (most capable but slowest) is the last resort.
 // NOTE: this list must match the ALLOWED_MODELS allow-list in api/groq.js.
-const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-120b"];
+/* Tried in order; the first that answers wins. Groq decommissions models with
+   little notice — llama-3.3-70b-versatile and llama-3.1-8b-instant were both
+   retired and started returning model_not_found, which callLLM treats as "try
+   the next one" and, once the list was exhausted, dropped Aeven into its
+   offline rule engine. That looked exactly like a missing API key from the
+   outside. If Aeven goes quiet again, check this list against
+   https://console.groq.com/docs/models first.
+   NOTE: must stay in sync with ALLOWED_MODELS in api/groq.js. */
+const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
 const GROQ_URL = "/api/groq"; // same-origin proxy — key is added server-side
 const AEVEN_SYSTEM_PROMPT =
   `You are Aeven, a warm, encouraging AI study companion inside a student's ` +
@@ -679,13 +687,22 @@ export async function aevenRespond(input, activeConvoMessages = [], opts = {}) {
     }
     // Empty reply (e.g. a safety-filter finish reason) → local engine
     // answers instead, so the student never sees a blank bubble.
-    return localRespond(input);
+    return { ...localRespond(input, { degraded: true }), offline: true };
   } catch (err) {
-    console.warn("[Aeven] Gemini call failed, using local fallback:", err.message);
-    const local = localRespond(input);
-    // Flag a quota/rate-limit hit so the chat UI can tell the student the
-    // smart AI is resting for the day and it's on offline mode.
-    if (err && err.quota) local.offline = true;
+    console.warn("[Aeven] LLM call failed, using local fallback:", err.message);
+    /* `degraded` tells localRespond it is standing in for the real model, not
+       answering normally. It matters for the default branch: the rule engine
+       recognises about fifteen intents, so anything outside them (theme, voice,
+       "add a course", any subject question) used to fall through to a confident
+       status report about tasks — an answer to a question nobody asked, which
+       is what makes Aeven look broken rather than offline. */
+    const local = localRespond(input, { degraded: true });
+    /* Flag it for the UI. This used to be quota-only, so the far more common
+       cases — GROQ_API_KEY unset (the proxy answers 503), a network drop, all
+       models failing — set nothing at all, and the student got a silently
+       dumber Aeven with no indication anything was wrong. */
+    local.offline = true;
+    if (err && err.quota) local.quota = true;
     return local;
   }
 }
@@ -767,9 +784,32 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
     : AEVEN_SYSTEM_PROMPT + `\n\n--- CONTEXT (the student's real data) ---\n` + buildContext();
   // Voice mode: the reply is SPOKEN aloud, so it must be short and natural —
   // this also makes the LLM generation and the text-to-speech both far faster.
-  // Same model, same actions/capabilities — only the length changes.
+  // Same model, same actions/capabilities — only the SPOKEN LENGTH changes.
+  //
+  // The formatting ban below MUST be scoped to the spoken sentence. An earlier
+  // version said "No lists, no markdown ... Still perform any requested
+  // actions" as two flat sentences, which is a direct contradiction: the action
+  // protocol IS markdown — a ```aeven-actions fence wrapping a JSON list. Faced
+  // with both rules the model obeyed the nearer, more concrete formatting one,
+  // emitted the confirmation sentence and dropped the block. extractActions()
+  // then found nothing, runActions() never ran, and Aeven SAID it had switched
+  // the theme (or deleted the course) without doing it — the exact failure the
+  // main prompt warns against with "EMIT the matching action — do not just
+  // claim you did it". Text mode has no such instruction, which is why only
+  // voice was broken. Keep the two scopes explicitly separate.
   if (voice) {
-    systemText += `\n\n--- VOICE MODE ---\nYour reply will be spoken aloud. Keep it to 1–2 short sentences (under ~40 words). No lists, no markdown, no headings, no emoji — just natural spoken language. Still perform any requested actions. Be direct and get to the point.`;
+    systemText +=
+      `\n\n--- VOICE MODE ---\n` +
+      `Your SPOKEN sentence is read aloud. Keep it to 1–2 short sentences ` +
+      `(under ~40 words): no lists, no markdown, no headings, no emoji — just ` +
+      `natural spoken language. Be direct and get to the point.\n` +
+      `SCOPE: that formatting rule applies ONLY to the spoken sentence. The ` +
+      `ACTION PROTOCOL above is UNCHANGED in voice mode. If the student asks ` +
+      `you to change anything, you MUST still emit the \`\`\`aeven-actions\`\`\` ` +
+      `block at the very end of your reply, exactly as specified. The block is ` +
+      `stripped before speaking, so it is never read aloud and does not count ` +
+      `toward the word limit. Never claim you did something without emitting ` +
+      `its action block.`;
   }
   const messages = [
     { role: "system", content: systemText },
@@ -788,8 +828,15 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Lower cap = faster time-to-full-reply and keeps Aeven concise.
-        // Voice replies are short, so an even tighter cap = snappier speech.
-        body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: voice ? 200 : 640 }),
+        // Voice replies are short, so a tighter cap = snappier speech — but the
+        // cap has to cover the SPOKEN sentence PLUS any action block, and the
+        // block is the part that gets truncated last. A confirmation sentence
+        // and one action is ~35 tokens; a compound request ("light mode and
+        // take me to wellness") is two blocks and climbs fast. 200 left no
+        // margin for that, and a half-written fence fails JSON.parse in
+        // extractActions() — which silently drops the action rather than
+        // erroring, the same invisible failure the VOICE MODE note describes.
+        body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: voice ? 320 : 640 }),
       });
     } catch (netErr) {
       console.warn(`[Aeven] ${model} network error, trying next:`, netErr.message);
@@ -818,7 +865,7 @@ async function callLLM(message, activeConvoMessages = [], { voice = false } = {}
 }
 
 /* ── local rule-based engine (offline fallback / default) ── */
-function localRespond(input) {
+function localRespond(input, { degraded = false } = {}) {
   const q = input.toLowerCase();
   const tone = S.settings.aiTone === "direct";
   const hi = tone ? "" : `Alright ${firstName()} — `;
@@ -901,10 +948,30 @@ function localRespond(input) {
   if (/help|what can you/.test(q)) return {
     text: "I'm woven into your workspace, so I work from your real data. Try:\n• **plan my week** — spreads work across days\n• **what should I start first?** — ranked with reasons\n• **break down** an assignment into steps\n• **exam prep** / **quiz me** / **flashcards**\n• **how's my workload?** / **am I procrastinating?**\n• **summarize: <paste notes>**",
   };
-  // default: useful status
-  const open = Assignments.open().length;
-  const nxt = prioritize().items[0];
+  /* ── nothing matched ──
+     This branch used to return a status report — open tasks, streak, next
+     action — for ANY unrecognised input. It reads as a non-sequitur: ask to
+     switch to light mode and you are told about "8 open tasks" and an overdue
+     item called "jjj". Confidently answering a question nobody asked is what
+     makes Aeven look broken rather than limited.
+
+     The rule engine understands roughly fifteen intents. Everything else —
+     themes, voices, adding a course, any subject question — is handled by the
+     LLM, so reaching here means either a genuinely unparseable message or, far
+     more often, that the model is unreachable and this engine is standing in
+     for it. Those two want different words, so say which one it is. */
+  if (degraded) {
+    return {
+      text:
+        `I'm on **offline mode** right now — my full AI isn't reachable, so I can only do the built-in things. ` +
+        `Try *plan my week*, *what should I start first?*, *break down <assignment>*, *exam prep*, *quiz me*, or *how's my workload?*\n\n` +
+        `Changing settings, adding or deleting courses and assignments, and open-ended questions need the full AI — those will work again once it's back.`,
+      offline: true,
+    };
+  }
   return {
-    text: `Here's where you stand: **${open} open task${open === 1 ? "" : "s"}**, streak of **${streak()} day${streak() === 1 ? "" : "s"}**${nxt ? `, and the smartest next move is **“${nxt.a.title}”** (${nxt.why.join(", ")})` : ""}. Ask me to *plan your week*, *break something down*, or *quiz you*.`,
+    text:
+      `I didn't quite catch that one. Say it another way and I'll have a proper go — ` +
+      `or try *plan my week*, *what should I start first?*, *break down <assignment>*, *quiz me*, or *how's my workload?*`,
   };
 }

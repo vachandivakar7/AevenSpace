@@ -27,10 +27,12 @@ const WINDOW_MS = 60_000;
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 // Must match the models the client asks for (app/js/ai.js GROQ_MODELS).
+/* Must stay in sync with GROQ_MODELS in app/js/ai.js. The two llama entries
+   that used to be here were decommissioned upstream and returned
+   model_not_found on every call. */
 const ALLOWED_MODELS = new Set([
-  "llama-3.3-70b-versatile",
-  "llama-3.1-8b-instant",
   "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
 ]);
 const MAX_BODY = 256 * 1024; // 256 KB is plenty for a chat request
 

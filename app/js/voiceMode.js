@@ -8,7 +8,7 @@
  *  colors), softened and blended. States are also announced in text
  *  (+ colored dot) so the experience stays accessible, and reduced-motion
  *  users get a serene, near-still orb with full functionality. */
-import { h, icon } from "./ui.js";
+import { h, icon, confirmModal } from "./ui.js";
 import { S } from "./store.js";
 import { aevenRespond } from "./ai.js";
 import {
@@ -51,6 +51,7 @@ export function openVoiceMode() {
     raf: 0, t: 0, level: 0, // smoothed 0..1 amplitude driving the orb
     thread: [], // {role:'user'|'aeven', text}
     micStream: null, micAnalyser: null, micCtx: null,
+    micError: null, // getUserMedia rejection name, when the mic is unavailable
   };
   const buf = new Uint8Array(256);
 
@@ -77,7 +78,19 @@ export function openVoiceMode() {
       vm.micAnalyser.fftSize = 512;
       vm.micAnalyser.smoothingTimeConstant = 0.7;
       src.connect(vm.micAnalyser); // analysis only — never to speakers
-    } catch { /* orb falls back to synthetic motion; recognition may still work */ }
+    } catch (err) {
+      /* The orb can fall back to synthetic motion, so this is not fatal on its
+         own — but it is the single best predictor of why recognition is about
+         to fail, and swallowing it silently meant a denied mic produced two
+         separate invisible failures and one misleading label ("Didn't catch
+         that"). NotAllowedError is the student having blocked the mic, which no
+         amount of retrying the orb will fix, so it is worth saying plainly. */
+      vm.micError = err?.name || "unknown";
+      console.warn("[VoiceMode] microphone unavailable:", vm.micError, err?.message || "");
+      if (!vm.closed && (err?.name === "NotAllowedError" || err?.name === "SecurityError")) {
+        setState("error", "Microphone is blocked — allow mic access in your browser's site settings.");
+      }
+    }
   })();
   enableOutputAnalysis(); // Aeven's speech drives the orb too
 
@@ -96,7 +109,19 @@ export function openVoiceMode() {
     setLine("");
     const ok = startListening({
       onResult: (text) => { if (!vm.closed) handleUtterance(text); },
-      onError: () => { if (!vm.closed && vm.state === "listening") setState("error"); },
+      /* Surface the REASON. startListening() hands us a specific message —
+         "check microphone permissions", "Voice input error: not-allowed",
+         "isn't supported in this browser" — and this callback used to discard
+         the argument entirely, collapsing every distinct failure into the same
+         "Didn't catch that", which reads as "Aeven misheard you" no matter what
+         actually went wrong. A denied mic permission and a network drop are not
+         the same problem and must not look the same. Logged too, because the
+         label is one line and some of these want the console. */
+      onError: (msg) => {
+        if (vm.closed || vm.state !== "listening") return;
+        console.warn("[VoiceMode] speech recognition:", msg || "(no detail)");
+        setState("error", msg || undefined);
+      },
       onEnd: () => { if (!vm.closed && vm.state === "listening") setState("idle"); }, // ended with no final text
     });
     if (!ok && vm.state === "listening") setState("error", canListen() ? undefined : "Voice input isn't supported in this browser");
@@ -107,13 +132,35 @@ export function openVoiceMode() {
     setState("thinking");
     vm.thread.push({ role: "user", text });
     let reply;
-    try { reply = await aevenRespond(text, vm.thread.slice(0, -1), { confirm: async () => true, voice: true }); }
+    /* Deletes still go through a real confirm dialog here, exactly as they do
+       in the chat bubble. This used to pass `async () => true`, which made
+       voice the ONE path where "delete Calculus" executed unprompted — and
+       deleting a course takes its assignments with it, permanently. That the
+       student cannot see the screen mid-utterance is an argument for a
+       confirmation step, not against one.
+
+       Speech is stopped first so Aeven is not talking over its own dialog, and
+       the orb is parked in `thinking` while the student decides. */
+    const voiceConfirm = async (title, message) => {
+      stopSpeaking();
+      setState("thinking");
+      return confirmModal(title, message);
+    };
+    try { reply = await aevenRespond(text, vm.thread.slice(0, -1), { confirm: voiceConfirm, voice: true }); }
     catch { reply = { text: "Sorry — I lost my train of thought. Try that again?" }; }
     if (vm.closed) return;
     vm.thread.push({ role: "aeven", text: reply.text });
     setState("speaking");
-    setLine(reply.text.length > 300 ? reply.text.slice(0, 297) + "…" : reply.text, "aeven");
-    const spoke = speak(reply.text, { onEnd: () => { if (!vm.closed) { setLine(""); vm.muted ? setState("idle") : listen(); } } });
+    /* The offline reply is written for a chat bubble — markdown emphasis, a
+       bulleted menu of commands, a blank line. Spoken verbatim that is a
+       mouthful of asterisks. Voice gets a single plain sentence instead, and
+       the dot turns amber via the status line so the degraded state is visible
+       as well as audible. */
+    const spokenText = reply.offline
+      ? "My full AI isn't reachable right now, so I'm on offline mode. I can still plan your week, break something down, or quiz you."
+      : reply.text;
+    setLine(spokenText.length > 300 ? spokenText.slice(0, 297) + "…" : spokenText, "aeven");
+    const spoke = speak(spokenText, { onEnd: () => { if (!vm.closed) { setLine(""); vm.muted ? setState("idle") : listen(); } } });
     if (!spoke) { setState("idle"); }
   }
 

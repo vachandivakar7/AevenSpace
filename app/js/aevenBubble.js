@@ -87,7 +87,18 @@ export function mountAevenBubble() {
     typing.remove();
     thread.push({ role: "aeven", text: reply.text });
     paint();
-    if (reply.offline) toast("Aeven's daily AI limit is reached — offline mode", "error");
+    /* `offline` now covers every reason the model was unreachable, not just a
+       quota hit, so the message has to match the actual cause — telling a
+       student their "daily limit is reached" when the API key was never
+       configured sends them off waiting for a reset that will never come. */
+    if (reply.offline) {
+      toast(
+        reply.quota
+          ? "Aeven's daily AI limit is reached — offline mode"
+          : "Aeven's full AI is unreachable — offline mode",
+        "error"
+      );
+    }
     // If Aeven changed data, refresh whatever's behind the bubble.
     if (reply.didAct) window.dispatchEvent(new Event("aeven:refresh"));
     busy = false;

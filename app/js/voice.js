@@ -73,7 +73,14 @@ export async function checkVoiceBudget() {
 
 const useElevenLabs = () => TTS_ENABLED && !!activeVoiceId && !budgetSpent;
 
-export const canListen = () => !!SpeechRecognitionCtor;
+/* The constructor existing is necessary but NOT sufficient. SpeechRecognition
+   and getUserMedia both require a secure context: over plain http:// (other
+   than localhost) the constructor is still present, `new` still succeeds, and
+   start() then fails — or the mic is refused — which surfaced as the generic
+   "Didn't catch that" with nothing in the UI explaining that the PAGE, not the
+   speech, was the problem. Checking it here means the unsupported-browser
+   message in startListening() covers the insecure-origin case too. */
+export const canListen = () => !!SpeechRecognitionCtor && window.isSecureContext !== false;
 export const canSpeak = () => useElevenLabs() || "speechSynthesis" in window;
 
 let recognizer = null;
@@ -142,7 +149,14 @@ function pickVoice() {
  */
 export function startListening({ onResult, onError, onEnd } = {}) {
   if (!canListen()) {
-    onError?.("Voice input isn't supported in this browser. Try Chrome or Safari 16+.");
+    /* Two different causes, two different fixes — saying "unsupported browser"
+       for an http:// page sends the student off to install Chrome for a problem
+       Chrome also has. */
+    onError?.(
+      window.isSecureContext === false
+        ? "Voice needs a secure connection (https). On a local server, use localhost rather than an IP address."
+        : "Voice input isn't supported in this browser. Try Chrome or Safari 16+."
+    );
     return false;
   }
   if (listening) return false;
