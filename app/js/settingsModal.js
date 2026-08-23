@@ -3,7 +3,7 @@
  *  scrollable content pane on the right. Every control saves instantly and
  *  applies live via applyPrefs(). */
 import { S, save, resetDemo, clearAllData } from "./store.js";
-import { h, icon, iconEl, toast, switchEl, seg, confirmModal, closeModal } from "./ui.js";
+import { h, icon, iconEl, toast, switchEl, seg, confirmModal } from "./ui.js";
 import { applyPrefs } from "./views/account.js";
 import { signOutUser, changePassword, saveDisplayName } from "./session.js";
 import { AEVEN_VOICES, setAevenVoice, speak, stopSpeaking } from "./voice.js";
@@ -21,6 +21,13 @@ const THEME_TILES = [
 ];
 
 let activeCat = "appearance";
+
+/* The open settings overlay's own close(). ui.js's closeModal() only closes
+   openModal()-built dialogs (the confirm sheet), so it could never dismiss
+   this one — Reset/Erase left the board sitting open over a store that
+   resetDemo()/clearAllData() had already REPLACED, leaving every control in
+   it bound to a detached settings object that nothing reads. */
+let closeSettings = null;
 
 /* small helpers shared across panes */
 function row(title, sub, control) {
@@ -201,10 +208,16 @@ function paneAeven(st) {
     stopSpeaking();
     const name = AEVEN_VOICES.find((v) => v.id === voiceSel.value)?.name || "Aeven";
     previewBtn.disabled = true;
+    // speak() re-enables via onEnd, but a cancelled speechSynthesis utterance
+    // can fire neither onend nor onerror — which would leave Preview disabled
+    // for good. Release it on a ceiling no sample can outlast.
+    let released = false;
+    const release = () => { if (!released) { released = true; previewBtn.disabled = false; } };
+    const guard = setTimeout(release, 20000);
     const ok = speak(`Hi, I'm ${name}. This is how I'll sound when we talk.`, {
-      onEnd: () => { previewBtn.disabled = false; },
+      onEnd: () => { clearTimeout(guard); release(); },
     });
-    if (!ok) { previewBtn.disabled = false; toast("Voice isn't available in this browser", "error"); }
+    if (!ok) { clearTimeout(guard); release(); toast("Voice isn't available in this browser", "error"); }
   });
   const voiceRow = h("div", { class: "sm-voice-row", style: "display:flex;gap:0.5rem;align-items:center" }, voiceSel, previewBtn);
 
@@ -227,10 +240,17 @@ function paneAeven(st) {
 function paneData(st) {
   const exportData = () => {
     const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = `aevenspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click(); URL.revokeObjectURL(a.href);
+    // Firefox only downloads an anchor that is actually in the document, and
+    // revoking the blob url in the same tick can beat the download to it.
+    // Chrome tolerated both; the button did nothing elsewhere.
+    a.style.display = "none";
+    document.body.append(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
     toast("Backup downloaded");
   };
   return h("div", null,
@@ -238,8 +258,8 @@ function paneData(st) {
       h("p", { class: "sm-note" }, "Your assignments, check-ins and journals live in your own storage. Nothing is shared or sold — ever."),
       row("Export a backup", "Download all your data as a JSON file", h("button", { class: "btn sm", onClick: exportData }, iconEl("arrowDn", 13), "Export"))),
     group("Reset",
-      row("Reset demo data", "Replace everything with fresh sample data", h("button", { class: "btn sm", onClick: async () => { if (await confirmModal("Reset demo data?", "Replaces everything with fresh sample data.", "Reset")) { resetDemo(); applyPrefs(); closeModal(); toast("Demo data restored"); location.hash = "#/dashboard"; } } }, "Reset")),
-      row("Erase all data", "Permanently delete everything on this device", h("button", { class: "btn sm danger", onClick: async () => { if (await confirmModal("Erase everything?", "All courses, assignments, check-ins and settings will be permanently deleted from this device.", "Erase all")) { clearAllData(); applyPrefs(); closeModal(); toast("All data erased"); location.hash = "#/dashboard"; } } }, "Erase all"))),
+      row("Reset demo data", "Replace everything with fresh sample data", h("button", { class: "btn sm", onClick: async () => { if (await confirmModal("Reset demo data?", "Replaces everything with fresh sample data.", "Reset")) { resetDemo(); applyPrefs(); closeSettings?.(); toast("Demo data restored"); location.hash = "#/dashboard"; } } }, "Reset")),
+      row("Erase all data", "Permanently delete everything on this device", h("button", { class: "btn sm danger", onClick: async () => { if (await confirmModal("Erase everything?", "All courses, assignments, check-ins and settings will be permanently deleted from this device.", "Erase all")) { clearAllData(); applyPrefs(); closeSettings?.(); toast("All data erased"); location.hash = "#/dashboard"; } } }, "Erase all"))),
     group("Session",
       row("Sign out", "End your session on this device", h("button", { class: "btn sm danger", onClick: signOutUser }, iconEl("logout", 13), "Sign out"))));
 }
@@ -271,13 +291,17 @@ const CATEGORIES = [
 /** Opens the big settings modal. */
 export function openSettings(catId) {
   if (catId) activeCat = catId;
-  const st = S.settings;
 
   const root = h("div", { class: "sm-overlay" });
   const card = h("div", { class: "sm-card", role: "dialog", "aria-modal": "true" });
   root.append(card);
 
-  const close = () => { root.classList.remove("on"); setTimeout(() => root.remove(), 220); document.removeEventListener("keydown", onEsc); };
+  const close = () => {
+    root.classList.remove("on"); setTimeout(() => root.remove(), 220);
+    document.removeEventListener("keydown", onEsc);
+    if (closeSettings === close) closeSettings = null;
+  };
+  closeSettings = close;
   const onEsc = (e) => { if (e.key === "Escape") close(); };
   document.addEventListener("keydown", onEsc);
   root.addEventListener("mousedown", (e) => { if (e.target === root) close(); });
@@ -309,25 +333,43 @@ export function openSettings(catId) {
         h("div", { class: "smb-side" },
           h("h3", { class: "smb-title" }, c.label),
           h("p", { class: "smb-desc" }, c.desc)),
-        h("div", { class: "smb-content" }, c.pane(st, render)));
+        h("div", { class: "smb-content" }, c.pane(S.settings, render)));
       body.append(section);
       return section;
     });
 
-    /* search filters rows in place; sections with no hits collapse */
+    /* Search filters in place; groups and sections with no hits collapse.
+       A "unit" is one searchable thing — a .sm-row OR a .field, because
+       Profile's settings (name, username, school, password) are form fields,
+       not rows. Indexing rows alone meant a search for "password" or "name"
+       matched nothing and hid the whole Profile section, putting Change
+       photo / Change password / Sign out out of reach. Placeholders and the
+       group title join the haystack so unlabelled inputs are findable. */
+    const UNIT = ".sm-row, .field";
+    const haystack = (el, groupTitle) => [
+      el.textContent,
+      groupTitle,
+      ...[...el.querySelectorAll("input, select, textarea")].map((i) => i.placeholder || ""),
+    ].join(" ").toLowerCase();
+
     searchInp.addEventListener("input", () => {
       const q = searchInp.value.trim().toLowerCase();
       sections.forEach((sec) => {
         let shown = 0;
-        sec.querySelectorAll(".sm-row").forEach((r) => {
-          const hit = !q || r.textContent.toLowerCase().includes(q);
-          r.hidden = !hit;
-          if (hit) shown++;
-        });
-        // groups whose every row is hidden disappear too
         sec.querySelectorAll(".sm-group").forEach((g) => {
-          const rows = g.querySelectorAll(".sm-row");
-          g.hidden = q && rows.length > 0 && [...rows].every((r) => r.hidden);
+          const title = g.querySelector(".sm-group-title")?.textContent || "";
+          const units = [...g.querySelectorAll(UNIT)];
+          let gShown = 0;
+          units.forEach((u) => {
+            const hit = !q || haystack(u, title).includes(q);
+            u.hidden = !hit;
+            if (hit) gShown++;
+          });
+          // A group with no units of its own (a bare note or button) rides on
+          // its title alone rather than vanishing.
+          if (!units.length) gShown = !q || title.toLowerCase().includes(q) || g.textContent.toLowerCase().includes(q) ? 1 : 0;
+          g.hidden = !!q && gShown === 0;
+          shown += gShown;
         });
         sec.hidden = q ? shown === 0 : false;
       });
@@ -338,13 +380,26 @@ export function openSettings(catId) {
       activeCat = id;
       railItems.forEach((b) => b.classList.toggle("on", b.dataset.cat === id));
     };
+    /* The last section (About) is too short to ever reach the top of the
+       scroller, so scrollIntoView stops early and the scroll-spy immediately
+       re-selected whatever *was* at the top — clicking "About" left the rail
+       highlighting "Privacy & Data". Two fixes: the click owns the highlight
+       until its smooth scroll settles, and once the board is scrolled to the
+       bottom the spy picks the last section rather than the topmost one. */
+    let spyLock = 0;
     railItems.forEach((b) => b.addEventListener("click", () => {
       setActive(b.dataset.cat);
+      spyLock = Date.now() + 800;
       sections.find((s) => s.dataset.cat === b.dataset.cat)?.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     body.addEventListener("scroll", () => {
+      if (Date.now() < spyLock) return;
+      const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
+      const visible = sections.filter((s) => !s.hidden);
       const top = body.getBoundingClientRect().top + 90;
-      const cur = [...sections].reverse().find((s) => s.getBoundingClientRect().top <= top) || sections[0];
+      const cur = atEnd
+        ? visible[visible.length - 1]
+        : ([...visible].reverse().find((s) => s.getBoundingClientRect().top <= top) || visible[0]);
       if (cur && cur.dataset.cat !== activeCat) setActive(cur.dataset.cat);
     }, { passive: true });
 
