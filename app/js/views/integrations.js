@@ -1,10 +1,11 @@
 /** Integrations — REAL, working connections that pull assignments and
  *  deadlines into AevenSpace, entirely from the browser (no backend needed):
  *
- *   • Canvas          — personal access token → Canvas REST API (CORS-enabled).
- *                       Pulls course assignments and, on the token route only,
- *                       the student's own calendar To-Dos (planner notes):
- *                       Canvas omits those from its .ics calendar feed.
+ *   • Canvas          — access token → REST API, or the Calendar Feed .ics.
+ *                       Both routes bring in coursework plus anything on the
+ *                       student's OWN Canvas calendar (imported as to-dos).
+ *                       "My To Do" planner notes need the token: Canvas
+ *                       publishes them to no feed at all.
  *   • Google Calendar — real OAuth 2.0 with PKCE (no client secret anywhere),
  *                       and the one TWO-WAY source: events come in, study
  *                       blocks go back out. Covers Google Classroom coursework,
@@ -194,7 +195,7 @@ async function canvasSync() {
   // planner notes are neither, so no parser can find what was never published.
   // Say so on the card rather than letting it look broken.
   if (c?.feedUrl) {
-    setCanvasTodoNote("Canvas leaves To-Dos out of the calendar feed. Reconnect with an access token to bring them in.");
+    setCanvasTodoNote("Canvas never publishes “My To Do” items to any calendar feed. Add yours on the calendar's ＋ → Event tab instead and they arrive here as to-dos. (An access token also picks up My To Do items, if your school allows one.)");
     return icsItems(await icsFetch(c.feedUrl), "Canvas");
   }
   if (!c?.baseUrl || !c?.token) throw new Error("Canvas connection is missing its token — reconnect");
@@ -231,7 +232,7 @@ function canvasConnect(rerender) {
   const tokInp = h("input", { class: "input", type: "password", placeholder: "Paste your access token" });
   const tokenPane = h("div", { class: "stack", style: "gap:0.8rem" },
     h("p", { class: "int-help" }, "In Canvas go to ", h("b", null, "Account → Settings"), ", scroll to Approved Integrations and click ", h("b", null, "+ New Access Token"), ". Copy the token here — it stays on this device."),
-    h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "This is the only route that brings in ", h("b", null, "the To-Dos you add in the Canvas calendar"), " (＋ → My To Do). Canvas keeps those out of its calendar feed."),
+    h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "The only route that reaches ", h("b", null, "＋ → My To Do"), " items, which Canvas keeps out of every calendar feed. Anything you add on the calendar's ", h("b", null, "Event"), " tab comes in either way."),
     h("div", { class: "field" }, h("label", null, "Your school's Canvas URL"), urlInp),
     h("div", { class: "field" }, h("label", null, "Access token"), tokInp));
 
@@ -240,10 +241,12 @@ function canvasConnect(rerender) {
   const feedPane = h("div", { class: "stack", style: "gap:0.8rem" },
     h("p", { class: "int-help" }, "No token needed. In Canvas open ", h("b", null, "Calendar"), " (left sidebar) → scroll to the bottom-right and click ", h("b", null, "Calendar Feed"), ". Copy that link and paste it below — it includes every assignment due date across all your courses."),
     h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "The feed link is read-only and stays on this device. It syncs live, so new assignments appear each time you press Sync."),
-    // Canvas builds this feed from calendar events and assignments only, so
-    // To-Dos are simply not in it. Better to say so here than to let someone
-    // connect, see no To-Dos, and assume AevenSpace is broken.
-    h("p", { class: "int-help", style: "font-size:0.78rem" }, h("b", null, "Your To-Dos won't come through this way."), " Canvas leaves the To-Dos you add in its calendar out of the feed entirely. Use ", h("b", null, "Access token"), " above if you want them in AevenSpace."),
+    // Canvas builds this feed from assignments and CALENDAR EVENTS only —
+    // "My To Do" items are planner notes, which it never publishes anywhere.
+    // Events made on the student's own calendar DO ride the feed, so that is
+    // the route that works with no token, and it is worth spelling out.
+    h("p", { class: "int-help", style: "font-size:0.78rem;background:var(--surface);border-radius:10px;padding:0.6rem 0.8rem" },
+      h("b", null, "Want your to-dos here too?"), " In the Canvas calendar press ", h("b", null, "＋"), " and use the ", h("b", null, "Event"), " tab (with your own name as the calendar) rather than ", h("b", null, "My To Do"), ". Events ride the feed and land in AevenSpace as to-dos. Canvas never publishes My To Do items to any feed — only an access token can reach those."),
     h("div", { class: "field" }, h("label", null, "Canvas Calendar Feed link"), feedInp));
 
   // — segmented toggle between the two —
@@ -584,6 +587,33 @@ function schoologyConnect(rerender) {
  * Every major LMS exports an iCalendar feed: Canvas ("Calendar → Calendar
  * Feed"), Schoology, Moodle, Blackboard, PowerSchool, Google Calendar. Events
  * become assignments due on the event's date. */
+/* A feed entry the student made for THEMSELVES rather than coursework.
+ *
+ * Canvas stamps every entry in a calendar feed with two things we can read:
+ *   UID: event-calendar-event-<id>   (a calendar entry, not an assignment)
+ *   URL: …/calendar?include_contexts=user_<id>…   (it lives on the student's
+ *                                                  OWN calendar, not a course)
+ * Together those mean "the student put this on their personal calendar", which
+ * is a to-do in everything but name. Both signals are required: keying on the
+ * UID alone would turn a class field trip into a personal errand.
+ *
+ * This is what makes to-dos work on a feed-only connection. Canvas will not
+ * publish "My To Do" planner notes to any feed, but anything added on the
+ * calendar's Event tab rides the feed and lands here. */
+function isPersonalEntry(e) {
+  if (!/event-calendar-event/i.test(e.uid || "")) return false;
+  return /[?&]include_contexts=user[_%]/i.test(e.url || "");
+}
+
+/* Canvas names a personal feed "<Student name> Calendar (Canvas)". Filing
+ * coursework under a course of that name is nonsense — and it is what every
+ * Canvas feed import was doing. Strip the decoration down to the platform. */
+function feedCourseName(calName, fallbackName) {
+  const m = /^(.*?)\s+Calendar\s*\((.+)\)\s*$/.exec((calName || "").trim());
+  if (m) return fallbackName || m[2] || "Calendar feed";
+  return calName || fallbackName || "Calendar feed";
+}
+
 function icsItems(text, fallbackName) {
   const { events, todos, calName } = parseICS(text);
   const today = todayISO();
@@ -594,21 +624,23 @@ function icsItems(text, fallbackName) {
   const backstop = (() => { const d = new Date(); d.setDate(d.getDate() - 14); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
   const inWindow = (e) => (e.todo && !e.done ? e.start >= backstop : e.start >= today);
 
+  const courseFallback = feedCourseName(calName, fallbackName);
   return [...events, ...todos]
     .filter(inWindow)
     .map((e) => {
       // Canvas (and Schoology) title feed events "Assignment name [Course name]"
       // — pull the bracketed course out so items land in their real course.
       const m = e.title.match(/^(.*?)\s*\[([^\]]+)\]\s*$/);
+      const personal = !e.todo && isPersonalEntry(e);
+      const isTodo = e.todo || personal;
       return {
         title: m ? m[1] : e.title,
-        // A personal to-do usually belongs to no class at all; inventing a
-        // "Canvas" course for it would clutter the course list. Only dated
-        // events fall back to the calendar's name.
-        course: m ? m[2] : (e.todo ? "" : (calName || fallbackName || "Calendar feed")),
+        // A personal item belongs to no class; inventing a course for it would
+        // clutter the course list. Only coursework falls back to a name.
+        course: m ? m[2] : (isTodo ? "" : courseFallback),
         due: e.start,
         time: e.allDay ? "" : e.time,
-        kind: e.todo ? "todo" : "assignment",
+        kind: isTodo ? "todo" : "assignment",
         done: !!e.done,
         priority: e.priority || "",
         notes: e.desc || "",
@@ -764,7 +796,7 @@ const PROVIDERS = [
   {
     id: "canvas", name: "Canvas", tint: "#E2373B", iconName: "book",
     logo: "/assets/brand/integrations/canvas.png",
-    blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course — plus, with an access token, the To-Dos you write in the Canvas calendar.",
+    blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course, plus anything on your own Canvas calendar as a to-do.",
     connect: canvasConnect, sync: canvasSync,
     detail: (c) => c.account ? `Connected as ${c.account}` : (c.feedUrl ? "Connected via Calendar Feed" : (c.token ? "Connected via access token" : null)),
     note: (c) => c.todoNote || "",
