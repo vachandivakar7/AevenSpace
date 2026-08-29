@@ -2197,6 +2197,15 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 }
 .int-meta-k { font: 600 12px/1 var(--font-ui); color: var(--slate-light); margin: 0 0 5px; }
 .int-meta-v { font: 400 13px/1 var(--font-ui); color: var(--ink); margin: 0; }
+/* Why the last sync couldn't bring something in — stated on the card, so an
+   empty list reads as a known limit rather than a broken integration.
+   (Not .int-note: that name is already the page's privacy blurb.) */
+.int-limit {
+    margin: 14px 0 0; display: flex; align-items: flex-start; gap: 8px;
+    padding: 10px 12px; border-radius: 12px; background: var(--acc-glow);
+    font: 400 12.5px/1.5 var(--font-ui); color: var(--acc-700);
+}
+.int-limit svg { flex: none; margin-top: 1px; }
 
 /* — calendar feed — */
 .int-feed-row { margin-top: 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

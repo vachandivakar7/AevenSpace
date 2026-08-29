@@ -2,8 +2,9 @@
  *  deadlines into AevenSpace, entirely from the browser (no backend needed):
  *
  *   • Canvas          — personal access token → Canvas REST API (CORS-enabled).
- *                       Pulls course assignments AND the student's own
- *                       calendar To-Dos (planner notes), by either route.
+ *                       Pulls course assignments and, on the token route only,
+ *                       the student's own calendar To-Dos (planner notes):
+ *                       Canvas omits those from its .ics calendar feed.
  *   • Google Calendar — real OAuth 2.0 with PKCE (no client secret anywhere),
  *                       and the one TWO-WAY source: events come in, study
  *                       blocks go back out. Covers Google Classroom coursework,
@@ -138,10 +139,15 @@ async function canvasApi(base, token, path) {
   return r.json();
 }
 /* The student's own To-Dos — the notes they add from the Canvas calendar's
- * "＋ → My To Do" tab. Canvas keeps these in the planner, not on any course,
- * so they never appear in /courses/:id/assignments.
+ * "＋ → My To Do" tab. Canvas stores these as planner notes, which live on the
+ * planner rather than on any course, so they appear in NEITHER
+ * /courses/:id/assignments NOR the calendar feed (see canvasSync). An access
+ * token and this endpoint are the only way to reach them.
+ *
  * Best-effort by design: some deployments scope personal access tokens away
- * from the planner, and a 403 there must not sink the assignment import. */
+ * from the planner, and a 403 there must not sink the assignment import. The
+ * reason is kept so the Canvas card can say why the To-Dos are missing rather
+ * than leaving the student to wonder. */
 async function canvasPlannerNotes(c, courseNameById) {
   const back = new Date(); back.setDate(back.getDate() - 14);
   const ahead = new Date(); ahead.setDate(ahead.getDate() + 180);
@@ -151,31 +157,49 @@ async function canvasPlannerNotes(c, courseNameById) {
     notes = await canvasApi(c.baseUrl, c.token, `/planner_notes?start_date=${day(back)}&end_date=${day(ahead)}&per_page=100`);
   } catch (e) {
     console.warn("[Integrations] Canvas to-dos unavailable:", e?.message || e);
-    return [];
+    return { items: [], note: `Canvas wouldn't share your To-Dos (${e?.message || "unknown error"}). Assignments still synced.` };
   }
-  if (!Array.isArray(notes)) return [];
-  return notes
+  if (!Array.isArray(notes)) return { items: [], note: "" };
+  const items = notes
+    // The endpoint already returns only active notes; this guards a deployment
+    // that hands back deleted ones anyway.
     .filter((n) => n && n.title && n.workflow_state !== "deleted")
     .map((n) => ({
       title: n.title,
-      course: courseNameById.get(n.course_id) || "",
+      // Canvas is inconsistent about numeric vs string ids across endpoints —
+      // compare them as strings so a to-do still finds its course.
+      course: courseNameById.get(String(n.course_id)) || "",
       due: toISODate(n.todo_date),
       kind: "todo",
-      notes: n.details || "",
+      // The API takes "details" when you WRITE a note but returns it as
+      // "description". Reading only `details` silently dropped every body.
+      notes: n.description || n.details || "",
       url: c.baseUrl ? `${c.baseUrl}/calendar` : "",
     }));
+  return { items, note: "" };
+}
+
+/* Why the Canvas card may have no To-Dos on it. Set on every sync so the
+ * message reflects the connection as it is now, not as it was when connected. */
+function setCanvasTodoNote(note) {
+  const c = conns().canvas;
+  if (c) { c.todoNote = note; save(); }
 }
 
 async function canvasSync() {
   const c = conns().canvas;
-  // Feed-based connection (no token) — pull everything from the Canvas
-  // Calendar Feed .ics, which lists every assignment due date across all
-  // enrolled courses AND the To-Dos added in the Canvas calendar (the parser
-  // sorts the two apart). Reuses the same relay as the Calendar card.
-  if (c?.feedUrl) return icsItems(await icsFetch(c.feedUrl), "Canvas");
+  // Feed-based connection (no token) — the Canvas Calendar Feed .ics lists
+  // every assignment due date across all enrolled courses. It does NOT carry
+  // To-Dos: Canvas builds that feed from calendar events and assignments, and
+  // planner notes are neither, so no parser can find what was never published.
+  // Say so on the card rather than letting it look broken.
+  if (c?.feedUrl) {
+    setCanvasTodoNote("Canvas leaves To-Dos out of the calendar feed. Reconnect with an access token to bring them in.");
+    return icsItems(await icsFetch(c.feedUrl), "Canvas");
+  }
   if (!c?.baseUrl || !c?.token) throw new Error("Canvas connection is missing its token — reconnect");
   const courses = await canvasApi(c.baseUrl, c.token, "/courses?enrollment_state=active&per_page=50");
-  const courseNameById = new Map(courses.map((x) => [x.id, x.name || x.course_code || ""]));
+  const courseNameById = new Map(courses.map((x) => [String(x.id), x.name || x.course_code || ""]));
   const today = todayISO();
   const lists = await Promise.all(courses.slice(0, 12).map(async (course) => {
     try {
@@ -189,7 +213,9 @@ async function canvasSync() {
         .filter((a) => !a.due || a.due >= today); // future or undated only
     } catch { return []; } // a restricted course shouldn't kill the whole sync
   }));
-  return [...lists.flat(), ...await canvasPlannerNotes(c, courseNameById)];
+  const todos = await canvasPlannerNotes(c, courseNameById);
+  setCanvasTodoNote(todos.note);
+  return [...lists.flat(), ...todos.items];
 }
 function canvasConnect(rerender) {
   /* Two ways to connect Canvas:
@@ -205,15 +231,19 @@ function canvasConnect(rerender) {
   const tokInp = h("input", { class: "input", type: "password", placeholder: "Paste your access token" });
   const tokenPane = h("div", { class: "stack", style: "gap:0.8rem" },
     h("p", { class: "int-help" }, "In Canvas go to ", h("b", null, "Account → Settings"), ", scroll to Approved Integrations and click ", h("b", null, "+ New Access Token"), ". Copy the token here — it stays on this device."),
-    h("p", { class: "int-help" }, "Brings in every assignment due date ", h("b", null, "and the To-Dos you add in the Canvas calendar"), " (＋ → My To Do)."),
+    h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "This is the only route that brings in ", h("b", null, "the To-Dos you add in the Canvas calendar"), " (＋ → My To Do). Canvas keeps those out of its calendar feed."),
     h("div", { class: "field" }, h("label", null, "Your school's Canvas URL"), urlInp),
     h("div", { class: "field" }, h("label", null, "Access token"), tokInp));
 
   // — calendar-feed pane —
   const feedInp = h("input", { class: "input", placeholder: "https://…instructure.com/feeds/calendars/….ics", value: existing.feedUrl || "" });
   const feedPane = h("div", { class: "stack", style: "gap:0.8rem" },
-    h("p", { class: "int-help" }, "No token needed. In Canvas open ", h("b", null, "Calendar"), " (left sidebar) → scroll to the bottom-right and click ", h("b", null, "Calendar Feed"), ". Copy that link and paste it below — it includes every assignment due date across all your courses, plus the ", h("b", null, "To-Dos"), " you've added to the Canvas calendar."),
+    h("p", { class: "int-help" }, "No token needed. In Canvas open ", h("b", null, "Calendar"), " (left sidebar) → scroll to the bottom-right and click ", h("b", null, "Calendar Feed"), ". Copy that link and paste it below — it includes every assignment due date across all your courses."),
     h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "The feed link is read-only and stays on this device. It syncs live, so new assignments appear each time you press Sync."),
+    // Canvas builds this feed from calendar events and assignments only, so
+    // To-Dos are simply not in it. Better to say so here than to let someone
+    // connect, see no To-Dos, and assume AevenSpace is broken.
+    h("p", { class: "int-help", style: "font-size:0.78rem" }, h("b", null, "Your To-Dos won't come through this way."), " Canvas leaves the To-Dos you add in its calendar out of the feed entirely. Use ", h("b", null, "Access token"), " above if you want them in AevenSpace."),
     h("div", { class: "field" }, h("label", null, "Canvas Calendar Feed link"), feedInp));
 
   // — segmented toggle between the two —
@@ -734,9 +764,10 @@ const PROVIDERS = [
   {
     id: "canvas", name: "Canvas", tint: "#E2373B", iconName: "book",
     logo: "/assets/brand/integrations/canvas.png",
-    blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course — plus the To-Dos you write in the Canvas calendar.",
+    blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course — plus, with an access token, the To-Dos you write in the Canvas calendar.",
     connect: canvasConnect, sync: canvasSync,
     detail: (c) => c.account ? `Connected as ${c.account}` : (c.feedUrl ? "Connected via Calendar Feed" : (c.token ? "Connected via access token" : null)),
+    note: (c) => c.todoNote || "",
   },
   {
     id: "gcal", name: "Google Calendar", tint: "#4285F4", iconName: "calendar",
@@ -827,6 +858,10 @@ function providerCard(p, rerender) {
       meta("Account", p.detail?.(c) || "Connected"),
       meta("Last synced", c.at ? fmt.ago(c.at) : "Not yet"),
       meta("Items brought in", String(itemsFrom(p.name)))));
+    // Anything the last sync couldn't fetch, said plainly on the card — an
+    // empty To-Do list should never look like a bug in AevenSpace.
+    const note = p.note?.(c);
+    if (note) card.append(h("p", { class: "int-limit" }, iconEl("alert", 13), note));
   }
   return card;
 }
