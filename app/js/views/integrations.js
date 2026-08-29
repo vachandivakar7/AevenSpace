@@ -1,7 +1,9 @@
 /** Integrations — REAL, working connections that pull assignments and
  *  deadlines into AevenSpace, entirely from the browser (no backend needed):
  *
- *   • Canvas          — personal access token → Canvas REST API (CORS-enabled)
+ *   • Canvas          — personal access token → Canvas REST API (CORS-enabled).
+ *                       Pulls course assignments AND the student's own
+ *                       calendar To-Dos (planner notes), by either route.
  *   • Google Calendar — real OAuth 2.0 with PKCE (no client secret anywhere),
  *                       and the one TWO-WAY source: events come in, study
  *                       blocks go back out. Covers Google Classroom coursework,
@@ -48,6 +50,7 @@ function importItems(items, sourceLabel) {
   const dedupKey = (title, courseName, due) => `${(title || "").toLowerCase()}|${(courseName || "").toLowerCase()}|${due || ""}`;
   const seen = new Set(Assignments.list().map((a) => dedupKey(a.title, nameById.get(a.courseId) || "", a.due)));
 
+  let todos = 0;
   items.forEach((it) => {
     if (!it.title) return;
     let course = it.course ? courseByName.get(it.course.toLowerCase()) : null;
@@ -59,18 +62,37 @@ function importItems(items, sourceLabel) {
     const courseName = course?.name || it.course || "";
     const key = dedupKey(it.title, courseName, it.due || null);
     if (seen.has(key)) { skipped++; return; }
+
+    // A student-written To-Do (Canvas calendar "My To Do", Google/Outlook
+    // tasks) is its own kind of work: usually a short errand rather than a
+    // graded task, so it gets its own type, a shorter default estimate, and
+    // it keeps whatever the source said about priority and completion.
+    const isTodo = it.kind === "todo";
+    const note = [
+      it.notes ? it.notes.replace(/\s+/g, " ").slice(0, 280) : "",
+      it.points ? `Worth ${it.points} points` : "",
+      `Imported from ${sourceLabel}`,
+    ].filter(Boolean).join(" · ");
     Assignments.add({
       title: it.title,
       courseId: course?.id || null,
       due: it.due || null,
-      type: /exam|midterm|final|quiz|test/i.test(it.title) ? "exam" : "assignment",
-      notes: it.points ? `Worth ${it.points} points · imported from ${sourceLabel}` : `Imported from ${sourceLabel}`,
-      source: sourceLabel, // provenance badge in the Organic assignments rows
+      time: it.time || "",
+      status: it.done ? "done" : "todo",
+      completedAt: it.done ? Date.now() : null,
+      priority: it.priority || "med",
+      type: isTodo ? "todo"
+        : /exam|midterm|final|quiz|test/i.test(it.title) ? "exam" : "assignment",
+      duration: isTodo ? 30 : 60,
+      notes: note,
+      source: sourceLabel,   // provenance badge in the Organic assignments rows
+      sourceUrl: it.url || "", // "Open in Canvas" on the row, when the feed gives one
     });
     seen.add(key);
     added++;
+    if (isTodo) todos++;
   });
-  return { added, skipped };
+  return { added, skipped, todos };
 }
 
 const todayISO = () => {
@@ -82,6 +104,17 @@ const toISODate = (v) => {
   const d = new Date(v);
   if (isNaN(d)) return null;
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+/* Local "HH:MM" from an API timestamp. Canvas due dates are real moments
+ * ("11:59pm on the 3rd"), and the hour is worth keeping — it's the difference
+ * between "due today" and "due in twenty minutes". Midnight reads as no time
+ * at all, which is how APIs spell an all-day deadline. */
+const toLocalTime = (v) => {
+  if (!v) return "";
+  const d = new Date(v);
+  if (isNaN(d)) return "";
+  const t = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return t === "00:00" ? "" : t;
 };
 
 /* ═══════════════ Canvas (real REST API, token auth) ═══════════════
@@ -104,24 +137,59 @@ async function canvasApi(base, token, path) {
   if (!r.ok) throw new Error(`Canvas error ${r.status}`);
   return r.json();
 }
+/* The student's own To-Dos — the notes they add from the Canvas calendar's
+ * "＋ → My To Do" tab. Canvas keeps these in the planner, not on any course,
+ * so they never appear in /courses/:id/assignments.
+ * Best-effort by design: some deployments scope personal access tokens away
+ * from the planner, and a 403 there must not sink the assignment import. */
+async function canvasPlannerNotes(c, courseNameById) {
+  const back = new Date(); back.setDate(back.getDate() - 14);
+  const ahead = new Date(); ahead.setDate(ahead.getDate() + 180);
+  const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  let notes;
+  try {
+    notes = await canvasApi(c.baseUrl, c.token, `/planner_notes?start_date=${day(back)}&end_date=${day(ahead)}&per_page=100`);
+  } catch (e) {
+    console.warn("[Integrations] Canvas to-dos unavailable:", e?.message || e);
+    return [];
+  }
+  if (!Array.isArray(notes)) return [];
+  return notes
+    .filter((n) => n && n.title && n.workflow_state !== "deleted")
+    .map((n) => ({
+      title: n.title,
+      course: courseNameById.get(n.course_id) || "",
+      due: toISODate(n.todo_date),
+      kind: "todo",
+      notes: n.details || "",
+      url: c.baseUrl ? `${c.baseUrl}/calendar` : "",
+    }));
+}
+
 async function canvasSync() {
   const c = conns().canvas;
   // Feed-based connection (no token) — pull everything from the Canvas
   // Calendar Feed .ics, which lists every assignment due date across all
-  // enrolled courses. Reuses the same relay + parser as the Calendar card.
+  // enrolled courses AND the To-Dos added in the Canvas calendar (the parser
+  // sorts the two apart). Reuses the same relay as the Calendar card.
   if (c?.feedUrl) return icsItems(await icsFetch(c.feedUrl), "Canvas");
   if (!c?.baseUrl || !c?.token) throw new Error("Canvas connection is missing its token — reconnect");
   const courses = await canvasApi(c.baseUrl, c.token, "/courses?enrollment_state=active&per_page=50");
+  const courseNameById = new Map(courses.map((x) => [x.id, x.name || x.course_code || ""]));
   const today = todayISO();
   const lists = await Promise.all(courses.slice(0, 12).map(async (course) => {
     try {
       const as = await canvasApi(c.baseUrl, c.token, `/courses/${course.id}/assignments?per_page=50&order_by=due_at`);
       return as
-        .map((a) => ({ title: a.name, course: course.name || course.course_code, due: toISODate(a.due_at), points: a.points_possible }))
+        .map((a) => ({
+          title: a.name, course: course.name || course.course_code,
+          due: toISODate(a.due_at), time: toLocalTime(a.due_at),
+          points: a.points_possible, url: a.html_url || "",
+        }))
         .filter((a) => !a.due || a.due >= today); // future or undated only
     } catch { return []; } // a restricted course shouldn't kill the whole sync
   }));
-  return lists.flat();
+  return [...lists.flat(), ...await canvasPlannerNotes(c, courseNameById)];
 }
 function canvasConnect(rerender) {
   /* Two ways to connect Canvas:
@@ -137,13 +205,14 @@ function canvasConnect(rerender) {
   const tokInp = h("input", { class: "input", type: "password", placeholder: "Paste your access token" });
   const tokenPane = h("div", { class: "stack", style: "gap:0.8rem" },
     h("p", { class: "int-help" }, "In Canvas go to ", h("b", null, "Account → Settings"), ", scroll to Approved Integrations and click ", h("b", null, "+ New Access Token"), ". Copy the token here — it stays on this device."),
+    h("p", { class: "int-help" }, "Brings in every assignment due date ", h("b", null, "and the To-Dos you add in the Canvas calendar"), " (＋ → My To Do)."),
     h("div", { class: "field" }, h("label", null, "Your school's Canvas URL"), urlInp),
     h("div", { class: "field" }, h("label", null, "Access token"), tokInp));
 
   // — calendar-feed pane —
   const feedInp = h("input", { class: "input", placeholder: "https://…instructure.com/feeds/calendars/….ics", value: existing.feedUrl || "" });
   const feedPane = h("div", { class: "stack", style: "gap:0.8rem" },
-    h("p", { class: "int-help" }, "No token needed. In Canvas open ", h("b", null, "Calendar"), " (left sidebar) → scroll to the bottom-right and click ", h("b", null, "Calendar Feed"), ". Copy that link and paste it below — it includes every assignment due date across all your courses."),
+    h("p", { class: "int-help" }, "No token needed. In Canvas open ", h("b", null, "Calendar"), " (left sidebar) → scroll to the bottom-right and click ", h("b", null, "Calendar Feed"), ". Copy that link and paste it below — it includes every assignment due date across all your courses, plus the ", h("b", null, "To-Dos"), " you've added to the Canvas calendar."),
     h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "The feed link is read-only and stays on this device. It syncs live, so new assignments appear each time you press Sync."),
     h("div", { class: "field" }, h("label", null, "Canvas Calendar Feed link"), feedInp));
 
@@ -177,9 +246,12 @@ function canvasConnect(rerender) {
         const url = feedInp.value.trim();
         if (!url) { toast("Paste your Canvas Calendar Feed link", "error"); return; }
         const items = icsItems(await icsFetch(url), "Canvas"); // verify it loads + parses
+        const nTodo = items.filter((i) => i.kind === "todo").length;
         setConnected("canvas", { feedUrl: url, account: "" });
         closeModal();
-        toast(items.length ? `Canvas feed connected (${items.length} upcoming) — press Sync now` : "Canvas feed connected (no upcoming assignments yet)");
+        toast(items.length
+          ? `Canvas feed connected (${items.length} upcoming${nTodo ? `, ${nTodo} to-do${nTodo === 1 ? "" : "s"}` : ""}) — press Sync now`
+          : "Canvas feed connected (no upcoming assignments yet)");
         rerender();
       } else {
         const base = canvasBase(urlInp.value);
@@ -374,9 +446,20 @@ async function todoistSync() {
   if (!c?.token) throw new Error("Todoist connection is missing its token — reconnect");
   const [tasks, projects] = await Promise.all([todoistAll(c.token, "/tasks"), todoistAll(c.token, "/projects")]);
   const projName = new Map(projects.map((p) => [p.id, p.name]));
+  // Todoist tasks ARE to-dos — they come in as such so they sit beside the
+  // ones imported from Canvas instead of masquerading as graded coursework.
+  // Todoist priority runs 4 (urgent) → 1 (none).
   return tasks
     .filter((t) => t.due?.date)
-    .map((t) => ({ title: t.content, course: projName.get(t.project_id) || "Todoist", due: t.due.date.slice(0, 10) }));
+    .map((t) => ({
+      title: t.content,
+      course: projName.get(t.project_id) || "Todoist",
+      due: t.due.date.slice(0, 10),
+      kind: "todo",
+      priority: t.priority >= 4 ? "high" : t.priority === 3 ? "med" : "low",
+      notes: t.description || "",
+      url: t.url || "",
+    }));
 }
 function todoistConnect(rerender) {
   const tokInp = h("input", { class: "input", type: "password", placeholder: "Paste your API token" });
@@ -472,18 +555,34 @@ function schoologyConnect(rerender) {
  * Feed"), Schoology, Moodle, Blackboard, PowerSchool, Google Calendar. Events
  * become assignments due on the event's date. */
 function icsItems(text, fallbackName) {
-  const { events, calName } = parseICS(text);
+  const { events, todos, calName } = parseICS(text);
   const today = todayISO();
-  return events
-    .filter((e) => e.start >= today)
+  // A to-do you set for last Tuesday and never ticked off is exactly the kind
+  // of thing this app exists to surface, so open to-dos are pulled from a
+  // fortnight back as well as forward. Everything else stays future-only —
+  // nobody wants last semester's calendar landing in their work list.
+  const backstop = (() => { const d = new Date(); d.setDate(d.getDate() - 14); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+  const inWindow = (e) => (e.todo && !e.done ? e.start >= backstop : e.start >= today);
+
+  return [...events, ...todos]
+    .filter(inWindow)
     .map((e) => {
       // Canvas (and Schoology) title feed events "Assignment name [Course name]"
       // — pull the bracketed course out so items land in their real course.
       const m = e.title.match(/^(.*?)\s*\[([^\]]+)\]\s*$/);
       return {
         title: m ? m[1] : e.title,
-        course: m ? m[2] : (calName || fallbackName || "Calendar feed"),
+        // A personal to-do usually belongs to no class at all; inventing a
+        // "Canvas" course for it would clutter the course list. Only dated
+        // events fall back to the calendar's name.
+        course: m ? m[2] : (e.todo ? "" : (calName || fallbackName || "Calendar feed")),
         due: e.start,
+        time: e.allDay ? "" : e.time,
+        kind: e.todo ? "todo" : "assignment",
+        done: !!e.done,
+        priority: e.priority || "",
+        notes: e.desc || "",
+        url: e.url || "",
       };
     });
 }
@@ -635,7 +734,7 @@ const PROVIDERS = [
   {
     id: "canvas", name: "Canvas", tint: "#E2373B", iconName: "book",
     logo: "/assets/brand/integrations/canvas.png",
-    blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course.",
+    blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course — plus the To-Dos you write in the Canvas calendar.",
     connect: canvasConnect, sync: canvasSync,
     detail: (c) => c.account ? `Connected as ${c.account}` : (c.feedUrl ? "Connected via Calendar Feed" : (c.token ? "Connected via access token" : null)),
   },
@@ -737,7 +836,7 @@ async function runSync(p, btn, rerender, quiet) {
   if (btn) { btn.disabled = true; btn.textContent = "Syncing…"; }
   try {
     const items = await p.sync();
-    const { added, skipped } = importItems(items, p.name);
+    const { added, skipped, todos } = importItems(items, p.name);
     conns()[p.id].at = Date.now();
     save();
     // Two-way: once new work is in, mirror today's blocks out to Google.
@@ -748,9 +847,14 @@ async function runSync(p, btn, rerender, quiet) {
         if (blocks.length) await GCal.pushBlocks(blocks, dateStr);
       } catch (e) { console.warn("[Integrations] push-back failed:", e); }
     }
-    if (!quiet) toast(added ? `${p.name}: ${added} added${skipped ? `, ${skipped} already had` : ""}` : `${p.name}: everything already up to date`);
+    if (!quiet) {
+      const todoNote = todos ? ` (${todos} to-do${todos === 1 ? "" : "s"})` : "";
+      toast(added
+        ? `${p.name}: ${added} added${todoNote}${skipped ? `, ${skipped} already had` : ""}`
+        : `${p.name}: everything already up to date`);
+    }
     if (rerender) rerender();
-    return { added, skipped };
+    return { added, skipped, todos };
   } catch (err) {
     if (err.message !== "No file chosen") { // picker cancel isn't an error
       if (!quiet) toast(err.message, "error");

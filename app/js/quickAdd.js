@@ -12,7 +12,7 @@
 import { Assignments, Courses, todayStr } from "./store.js";
 import { h, icon, toast } from "./ui.js";
 
-const TYPES = [["assignment", "Task"], ["exam", "Exam"], ["project", "Project"], ["deadline", "Deadline"]];
+const TYPES = [["assignment", "Task"], ["todo", "To-do"], ["exam", "Exam"], ["project", "Project"], ["deadline", "Deadline"]];
 const PRIORITIES = [["high", "High"], ["med", "Medium"], ["low", "Low"]];
 const DIFFICULTIES = [[1, "Easy"], [2, "Medium"], [3, "Hard"]];
 const EFFORTS = [15, 30, 45, 60, 90, 120, 180];
@@ -53,6 +53,8 @@ function parseRaw(raw, courses) {
 
   if (/\b(exam|test|quiz)\b/.test(s)) out.type = "exam";
   else if (/\bproject\b/.test(s)) out.type = "project";
+  // "todo: email Ms. Reyes" / "to-do return the library book"
+  else if (/\bto-?do\b/.test(s)) out.type = "todo";
 
   if (/\b(urgent|asap|important)\b/.test(s)) out.priority = "high";
   return out;
@@ -103,10 +105,11 @@ export function openQuickAdd(preset = {}) {
     Assignments.add({
       title, courseId: course.id, type, due, time, priority,
       duration: type === "deadline" ? 0 : effort,
-      difficulty: type === "deadline" ? 0 : st.difficulty,
+      // a to-do is an errand, not graded work — it carries no difficulty
+      difficulty: type === "deadline" || type === "todo" ? 0 : st.difficulty,
       notes: noteInput?.value.trim() || "",
     });
-    toast(type === "deadline" ? "Deadline added" : "Assignment added");
+    toast(type === "deadline" ? "Deadline added" : type === "todo" ? "To-do added" : "Assignment added");
     close();
     window.dispatchEvent(new Event("aeven:refresh"));
   };

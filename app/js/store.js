@@ -451,6 +451,60 @@ export const Assignments = {
     save();
   },
   toggle(id) { const a = this.get(id); if (a) this.setStatus(id, a.status === "done" ? "todo" : "done"); },
+  /* Bulk edits — ONE save() for the whole batch.
+   * Ticking eight things off used to mean eight setStatus() calls: eight
+   * localStorage writes, eight listener sweeps, eight debounce resets on the
+   * cloud write, and eight lines in the activity feed. These do the same work
+   * once, which is what makes clearing a whole group feel instant. */
+  setStatusMany(ids, status) {
+    const hit = ids.map((id) => this.get(id)).filter(Boolean);
+    if (!hit.length) return [];
+    const at = status === "done" ? Date.now() : null;
+    hit.forEach((a) => { a.status = status; a.completedAt = at; });
+    if (status === "done") {
+      logActivity("done", hit.length === 1 ? `Completed “${hit[0].title}”` : `Completed ${hit.length} items`);
+    }
+    save();
+    return hit;
+  },
+  /* Put a batch back exactly as it was — the Undo half of setStatusMany().
+   * `snaps` are {id, status, completedAt} taken before the change. */
+  restoreStatuses(snaps) {
+    (snaps || []).forEach((s) => { const a = this.get(s.id); if (a) { a.status = s.status; a.completedAt = s.completedAt ?? null; } });
+    save();
+  },
+  /* Move a batch of due dates (Push to tomorrow / next week). Undone by
+   * restoreDates() with the snapshot taken before the shift. */
+  shiftDueMany(ids, days) {
+    const hit = ids.map((id) => this.get(id)).filter(Boolean);
+    if (!hit.length) return [];
+    const t = todayStr();
+    hit.forEach((a) => {
+      // Undated work has no date to push, and overdue work should land
+      // `days` from TODAY rather than `days` from the date it slipped.
+      const from = !a.due || a.due < t ? t : a.due;
+      a.due = addDaysStr(days, parseDate(from));
+    });
+    save();
+    return hit;
+  },
+  restoreDates(snaps) {
+    (snaps || []).forEach((s) => { const a = this.get(s.id); if (a) a.due = s.due; });
+    save();
+  },
+  removeMany(ids) {
+    const set = new Set(ids);
+    const gone = S.assignments.filter((a) => set.has(a.id));
+    if (!gone.length) return [];
+    S.assignments = S.assignments.filter((a) => !set.has(a.id));
+    logActivity("delete", gone.length === 1 ? `Deleted “${gone[0].title}”` : `Deleted ${gone.length} items`);
+    save();
+    return gone;
+  },
+  restoreMany(list) {
+    (list || []).forEach((a) => { if (a && !this.get(a.id)) S.assignments.push(a); });
+    save();
+  },
   open: () => S.assignments.filter((a) => a.status !== "done"),
   // open items you actually WORK on — excludes bare deadlines (dates to
   // remember, no focus time), used by the schedulers/planners.
@@ -471,7 +525,13 @@ export const SchoolCal = {
   name: () => S.schoolCalName,
   // Replace the whole imported calendar with a fresh set of events.
   import(events, calName = "") {
-    S.schoolEvents = events.map((e) => ({ id: uid(), ...e }));
+    // Keep only the calendar's own fields. The .ics parser also returns
+    // to-do/provenance data (uid, url, description…) that the school calendar
+    // has no use for, and every stored key rides every cloud write.
+    S.schoolEvents = events.map((e) => ({
+      id: uid(), title: e.title, start: e.start, end: e.end || e.start,
+      allDay: !!e.allDay, kind: e.kind || "event",
+    }));
     S.schoolCalName = calName || "Academic calendar";
     logActivity("course", `Imported ${events.length} school calendar events`);
     save();

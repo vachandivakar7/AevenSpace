@@ -195,7 +195,7 @@ function sidebar() {
   if (items.length) {
     items.forEach((a) => {
       const col = courseColor(a);
-      const typeLabel = a.type === "exam" ? "Exam" : a.type === "deadline" ? "Deadline" : a.type === "project" ? "Project" : "Task";
+      const typeLabel = a.type === "exam" ? "Exam" : a.type === "deadline" ? "Deadline" : a.type === "project" ? "Project" : a.type === "todo" ? "To-do" : "Task";
       const card = h("div", { class: "cals-item", style: `border-left-color:${col}` },
         h("div", { class: "cals-item-head" },
           h("span", { class: "cals-dot", style: `background:${col}` }),

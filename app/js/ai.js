@@ -407,7 +407,7 @@ function toGeminiHistory(activeConvoMessages = []) {
 const VALID_LEVEL = { standard: 1, honors: 1, ap: 1 };
 const VALID_GRADE = { A: 1, B: 1, C: 1, D: 1, F: 1 };
 const VALID_PRIO = { high: 1, med: 1, low: 1 };
-const VALID_TYPE = { assignment: 1, exam: 1, project: 1, deadline: 1 };
+const VALID_TYPE = { assignment: 1, exam: 1, project: 1, deadline: 1, todo: 1 };
 const VALID_STATUS = { todo: 1, doing: 1, done: 1 };
 
 /* Which app settings Aeven is allowed to change, and how to validate each value.

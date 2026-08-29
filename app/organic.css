@@ -710,6 +710,87 @@ textarea.input { border-radius: var(--radius-sm); }
 .o-mini { width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; color: var(--slate); background: none; border: none; cursor: pointer; }
 .o-mini:hover { background: rgba(var(--ink-rgb), 0.08); color: var(--ink); }
 
+/* ── marking work off ───────────────────────────────────────────────────────
+   The screen's main verb. Everything here exists to make a tick feel
+   immediate: the row confirms in place, then leaves; nothing rebuilds. */
+
+/* header row: title block + the Select toggle */
+.o-work-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.o-selbtn {
+    display: inline-flex; align-items: center; gap: 7px; flex: none; cursor: pointer;
+    border: 1px solid var(--border-strong); background: none; border-radius: 999px;
+    padding: 9px 15px; font: 600 13px/1 var(--font-ui); color: rgba(var(--ink-rgb), 0.7);
+    transition: background .15s, color .15s, border-color .15s;
+}
+.o-selbtn:hover { background: rgba(var(--ink-rgb), 0.06); color: var(--ink); }
+.o-selbtn.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+/* the quiet line of shortcuts under the lede */
+.o-keyhint { font: 400 12px/1.5 var(--font-ui); color: rgba(var(--ink-rgb), 0.45); margin: 0 0 22px; }
+.o-keyhint kbd {
+    display: inline-block; margin: 0 2px; padding: 1px 6px; border-radius: 5px;
+    border: 1px solid rgba(var(--ink-rgb), 0.18); border-bottom-width: 2px;
+    background: var(--surface); font: 600 10.5px/1.5 var(--font-ui); color: rgba(var(--ink-rgb), 0.6);
+}
+@media (hover: none) { .o-keyhint { display: none; } } /* no keyboard, no hint */
+
+/* group heading + its one-click clear */
+.o-work-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.o-work-head .o-work-label { margin: 0; }
+.o-work-n { font: 600 11px/1 var(--font-ui); color: rgba(var(--ink-rgb), 0.42); }
+.o-work-clear {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    border: none; background: none; padding: 6px 10px; border-radius: 999px;
+    font: 600 12px/1 var(--font-ui); color: rgba(var(--ink-rgb), 0.5);
+    opacity: 0; transition: opacity .15s, background .15s, color .15s;
+}
+.o-work-group:hover .o-work-clear, .o-work-clear:focus-visible { opacity: 1; }
+.o-work-clear:hover { background: var(--acc-glow); color: var(--acc-700); }
+
+/* row states */
+.o-row { transition: opacity .18s ease, transform .18s ease, background .15s; }
+.o-row.cursor { background: rgba(var(--ink-rgb), 0.05); box-shadow: inset 3px 0 0 var(--acc); }
+.o-row.leaving { opacity: 0; transform: translateX(16px); }
+.o-row.is-sel { background: var(--acc-glow); }
+.o-row.done .or-meta, .o-row.done .or-due { opacity: 0.55; }
+.o-row .or-check { transition: background .15s, border-color .15s, transform .15s; }
+.o-row.just-ticked .or-check { animation: or-pop .32s ease; }
+@keyframes or-pop { 0% { transform: scale(1); } 45% { transform: scale(1.28); } 100% { transform: scale(1); } }
+.o-row .or-check:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* select mode: the circle becomes a checkbox and the whole row is a target */
+.selecting .o-row { user-select: none; -webkit-user-select: none; }
+.selecting .o-row .or-check { border-radius: 7px; }
+.selecting .o-row.is-sel .or-check { background: var(--acc); border-color: var(--acc); color: var(--paper); }
+.selecting .o-row .or-acts { opacity: 0; pointer-events: none; }
+
+/* the bulk bar — floats over the list while a selection is live */
+.o-bulkbar {
+    position: sticky; bottom: 18px; z-index: 20; margin: 22px 0 0;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; border-radius: 999px;
+    background: var(--ink); color: var(--paper); box-shadow: var(--shadow-lg);
+}
+.o-bulkbar .bb-n { font: 600 12.5px/1 var(--font-ui); padding: 0 8px 0 6px; opacity: 0.75; }
+.o-bulkbar .bb-btn {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.22); background: none; color: inherit;
+    border-radius: 999px; padding: 8px 14px; font: 600 12.5px/1 var(--font-ui);
+    transition: background .15s, border-color .15s;
+}
+.o-bulkbar .bb-btn:hover { background: rgba(255,255,255,0.14); }
+.o-bulkbar .bb-btn.primary { background: var(--acc); border-color: var(--acc); }
+.o-bulkbar .bb-btn.primary:hover { filter: brightness(1.08); }
+.o-bulkbar .bb-btn.danger:hover { background: rgba(229,83,75,0.28); border-color: rgba(229,83,75,0.5); }
+.o-bulkbar .bb-btn.ghost { border-color: transparent; opacity: 0.7; }
+/* display:flex above outranks the UA's [hidden] rule — say it explicitly. */
+.o-bulkbar[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .o-row, .o-row .or-check { transition: none; }
+    .o-row.just-ticked .or-check { animation: none; }
+}
+
 /* ── courses screen ── */
 .o-courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
 .o-course-card { background: var(--surface); border-radius: var(--radius-lg); padding: 26px 28px; cursor: pointer; transition: box-shadow 0.2s, transform 0.2s; border: none; text-align: left; display: flex; flex-direction: column; gap: 0; }
@@ -2020,6 +2101,15 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
         width: 44px; height: 44px; transform: translate(-50%, -50%);
     }
     .or-check { position: relative; }
+
+    /* Bulk editing on a phone: the bar spans the width, its buttons are real
+       targets, and "Mark all done" stops hiding behind a hover that will
+       never happen. */
+    .o-work-clear { opacity: 1; min-height: 40px; }
+    .o-selbtn { min-height: 40px; }
+    .o-bulkbar { border-radius: 20px; bottom: 12px; justify-content: center; gap: 6px; padding: 8px; }
+    .o-bulkbar .bb-btn { min-height: 40px; padding: 8px 12px; font-size: 12px; }
+    .o-bulkbar .bb-n { width: 100%; text-align: center; padding: 2px 0 0; }
 
     /* each screen's own top row (search · context · add) wraps instead of overflowing */
     .o-top { flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
