@@ -2207,6 +2207,38 @@ textarea.qa-input { resize: vertical; min-height: 84px; }
 }
 .int-limit svg { flex: none; margin-top: 1px; }
 
+/* ── paste importer preview ──
+   Every line is shown as AevenSpace read it, before anything is saved: the
+   title it kept, the date it worked out, and a way to drop the row. */
+.pi-preview { max-height: 260px; overflow-y: auto; border-radius: 12px; background: var(--surface); }
+.pi-preview:empty { display: none; }
+.pi-empty { margin: 0; padding: 18px; text-align: center; font: 400 12.5px/1.5 var(--font-ui); color: var(--slate-light); }
+.pi-row {
+    display: flex; align-items: center; gap: 9px; padding: 9px 12px;
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
+    font: 400 13px/1.35 var(--font-ui); color: var(--ink);
+}
+.pi-row:last-child { border-bottom: none; }
+.pi-row.off { opacity: 0.4; }
+.pi-row.off .pi-title { text-decoration: line-through; }
+.pi-x {
+    flex: none; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center;
+    border: none; background: rgba(var(--ink-rgb), 0.07); color: var(--slate); cursor: pointer;
+}
+.pi-x:hover { background: rgba(var(--ink-rgb), 0.15); color: var(--ink); }
+.pi-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.pi-tag {
+    flex: none; padding: 2px 8px; border-radius: 999px; background: var(--acc-glow);
+    font: 600 10px/1.6 var(--font-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--acc-700);
+}
+.pi-when { flex: none; font: 400 11.5px/1 var(--font-ui); color: rgba(var(--ink-rgb), 0.55); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 560px) {
+    .pi-row { flex-wrap: wrap; gap: 6px 8px; }
+    .pi-title { flex: 1 1 100%; white-space: normal; }
+    .pi-x { min-width: 32px; min-height: 32px; }
+}
+
 /* — calendar feed — */
 .int-feed-row { margin-top: 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .int-feed-url {

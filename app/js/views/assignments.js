@@ -23,6 +23,7 @@ import { h, icon, iconEl, openModal, closeModal, confirmModal, toast, toastUndo,
 import { breakdown } from "../ai.js";
 import { start, setTask } from "../timer.js";
 import { openQuickAdd } from "../quickAdd.js";
+import { openPasteImport } from "../pasteImport.js";
 
 /* ── shared create/edit modal (also used by Quick Add & Calendar) ── */
 export function openAssignmentModal(existing = null, preset = {}, onSaved = null) {
@@ -231,6 +232,7 @@ function renderView(el) {
     h("div", { class: "o-lens-group" },
       h("span", { class: "lg-label" }, "Shortcuts"),
       h("button", { class: "o-lens-item", type: "button", onClick: () => openQuickAdd() }, "＋ New assignment"),
+      h("button", { class: "o-lens-item", type: "button", onClick: () => openPasteImport(rerender) }, "Paste a list"),
       h("button", { class: "o-lens-item", type: "button", onClick: () => (location.hash = "#/integrations") }, "Import from your LMS")));
 
   /* ── main column ── */
