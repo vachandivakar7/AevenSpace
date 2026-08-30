@@ -66,7 +66,9 @@
 .nav-mobile-sheet .nm-sep{height:1px;background:var(--rule-soft);margin:6px 8px}
 /* Outlined to match the primary buttons everywhere else. It sits on the same
    cream sheet, so a solid block here would be the one filled CTA left. */
-.nav-mobile-sheet .nm-cta{background:transparent;color:var(--color-accent-cta-hover);border:1px solid var(--color-accent-cta-hover);text-align:center;margin-top:4px}
+/* Matches .btn-primary: a filled ink pill, not the outlined terracotta it
+   mirrored before. */
+.nav-mobile-sheet .nm-cta{background:var(--color-text);color:var(--color-bg);border:1px solid var(--color-text);border-radius:999px;text-align:center;margin-top:4px}
 
 /* ── hero rotating word: underline-sweep reveal ─────────────────────────
    Two word layers stacked in a fixed-width box (sized in JS to the longest

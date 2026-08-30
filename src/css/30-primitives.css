@@ -11,29 +11,32 @@
 }
 .btn svg { display: block; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-/* Outlined, not filled. A solid terracotta block is the heaviest thing on a
-   cream page and it fought the restraint everything else is arguing for. The
-   border does the work the fill used to, and hover pours the accent in at low
-   strength rather than switching to a different-looking button. */
+/* Filled ink, not outlined. The terracotta outline asked the reader to work
+   out that it was the button; a solid dark shape on cream does not need
+   explaining, and it anchors a section without spending a second accent
+   colour on it. Ink (#201e1d) rather than pure black, so the CTA belongs to
+   the same family as the type it sits under. Terracotta stays the accent
+   everywhere else — links, ghost buttons, the marks. */
 .btn-primary {
-  background: transparent;
-  /* --color-accent-cta (#9c5626) reads 4.16:1 on the pricing card's darker
-     ground — under the floor for a label. The hover shade clears it on every
-     background the button actually sits on (5.09 on the card, 5.72 on the
-     page), so it becomes the resting colour and hover deepens from there. */
-  color: var(--color-accent-cta-hover);
-  border-color: var(--color-accent-cta-hover);
+  background: var(--color-text);
+  color: var(--color-bg);
+  border-color: var(--color-text);
 }
+/* Hover lifts toward the cream ground and the press deepens past ink, so the
+   two states move in opposite directions and the button never looks stuck. */
 .btn-primary:hover {
-  background: color-mix(in srgb, var(--color-accent-cta) 10%, transparent);
-  color: var(--color-accent-cta-active);
-  border-color: var(--color-accent-cta-active);
+  background: color-mix(in srgb, var(--color-text) 86%, var(--color-bg));
+  border-color: color-mix(in srgb, var(--color-text) 86%, var(--color-bg));
+  color: var(--color-bg);
 }
 .btn-primary:active {
-  background: color-mix(in srgb, var(--color-accent-cta) 18%, transparent);
-  color: var(--color-accent-cta-active);
+  background: #000;
+  border-color: #000;
+  color: var(--color-bg);
 }
-.btn-secondary { border-color: var(--color-divider); }
+/* Paired with a solid ink pill, the old divider-weight border read as disabled
+   next to it. Ink at 45% is the lightest edge that still holds the pair. */
+.btn-secondary { border-color: color-mix(in srgb, var(--color-text) 45%, transparent); }
 .btn-secondary:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .btn-secondary:active { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
 .btn-ghost { color: var(--color-accent); padding-inline: var(--space-1); }
@@ -109,13 +112,11 @@ textarea.input { min-height: 90px; resize: vertical; }
 .table tbody tr:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 
 .card, .dialog { border-radius: calc(var(--radius-lg) * 1.15); }
-/* Buttons are soft-cornered rectangles rather than pills. Tags, segmented
-   controls and inputs stay round — a pill reads as a label or a field, while
-   a button is a target you press, and squaring it gives the CTA more visual
-   weight at the same size. 10px is the smallest radius that still reads as
-   deliberate rather than as an unstyled default. */
-.tag, .seg, .input { border-radius: 999px; }
-.btn { border-radius: 10px; }
+/* Everything round: tags, segmented controls, inputs and buttons. A filled
+   ink pill is unmistakably a target on its own — the squared corners were
+   carrying weight the fill now carries — and a full radius is what keeps the
+   CTA from reading as pasted-in UI chrome on a page of soft edges. */
+.tag, .seg, .input, .btn { border-radius: 999px; }
 .input { padding-inline: 14px; }
 
 
