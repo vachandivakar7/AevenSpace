@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 440" role="img"
+     aria-labelledby="ccf-title ccf-desc" width="460" height="440">
+  <title id="ccf-title">Where to find the Calendar Feed link in Canvas</title>
+  <desc id="ccf-desc">Step 1: in the Canvas Calendar, the Calendar Feed link sits at the bottom of the
+  right-hand sidebar, below UNDATED. Step 2: the dialog it opens shows the feed URL to copy.
+  Names and courses shown are examples, not real ones.</desc>
+
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+
+    <!-- ── step 1 caption ── -->
+    <circle cx="9" cy="9" r="8" fill="#c67139"/>
+    <text x="9" y="12.5" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    <text x="24" y="13" font-size="11.5" font-weight="600" fill="#2d3b45">Open Calendar, then scroll the right sidebar to the bottom</text>
+
+    <!-- ── panel 1: the Canvas calendar page ── -->
+    <rect x="0.5" y="24.5" width="459" height="215" rx="8" fill="#ffffff" stroke="#dcd8cf"/>
+    <clipPath id="ccf-p1"><rect x="0.5" y="24.5" width="459" height="215" rx="8"/></clipPath>
+    <g clip-path="url(#ccf-p1)">
+
+      <!-- month grid (context only) -->
+      <g fill="#a6b0b8" font-size="7.5" letter-spacing="0.6">
+        <text x="26" y="44">SUN</text><text x="58" y="44">MON</text><text x="90" y="44">TUE</text>
+        <text x="122" y="44">WED</text><text x="154" y="44">THU</text><text x="186" y="44">FRI</text>
+        <text x="218" y="44">SAT</text>
+      </g>
+      <g stroke="#eceae4" stroke-width="1">
+        <path d="M0 52h250M0 98h250M0 144h250M0 190h250"/>
+        <path d="M18 52v188M50 52v188M82 52v188M114 52v188M146 52v188M178 52v188M210 52v188M242 52v188"/>
+      </g>
+      <g fill="#c3c9ce" font-size="8" text-anchor="end">
+        <text x="46" y="64">3</text><text x="78" y="64">4</text><text x="110" y="64">5</text>
+        <text x="142" y="64">6</text><text x="174" y="64">7</text><text x="206" y="64">8</text>
+        <text x="238" y="64">9</text>
+        <text x="46" y="110">10</text><text x="78" y="110">11</text><text x="110" y="110">12</text>
+        <text x="142" y="110">13</text><text x="174" y="110">14</text><text x="206" y="110">15</text>
+        <text x="238" y="110">16</text>
+        <text x="46" y="156">17</text><text x="78" y="156">18</text><text x="110" y="156">19</text>
+        <text x="142" y="156">20</text><text x="174" y="156">21</text><text x="206" y="156">22</text>
+        <text x="238" y="156">23</text>
+        <text x="46" y="202">24</text><text x="78" y="202">25</text><text x="110" y="202">26</text>
+        <text x="142" y="202">27</text><text x="174" y="202">28</text><text x="206" y="202">29</text>
+        <text x="238" y="202">30</text>
+      </g>
+
+      <!-- right sidebar -->
+      <rect x="250" y="24" width="210" height="216" fill="#f4f4f3"/>
+      <path d="M250.5 24v216" stroke="#e2e0da"/>
+
+      <!-- CALENDARS — example names only, nothing real -->
+      <text x="266" y="48" font-size="8" font-weight="700" letter-spacing="0.8" fill="#73818c">CALENDARS</text>
+      <g font-size="10" fill="#2d3b45">
+        <rect x="266" y="58" width="9" height="9" rx="2" fill="#c7cdd1"/>
+        <text x="282" y="66">Riley Chen</text>
+        <rect x="266" y="76" width="9" height="9" rx="2" fill="#2a7f62"/>
+        <text x="282" y="84">AP Biology — P2</text>
+        <rect x="266" y="94" width="9" height="9" rx="2" fill="#4e5fa8"/>
+        <text x="282" y="102">World History — P4</text>
+        <rect x="266" y="112" width="9" height="9" rx="2" fill="#b8562f"/>
+        <text x="282" y="120">Algebra II — P6</text>
+      </g>
+
+      <text x="266" y="146" font-size="8" font-weight="700" letter-spacing="0.8" fill="#73818c">OTHER CALENDARS</text>
+      <rect x="266" y="156" width="9" height="9" rx="2" fill="#5b6ab5"/>
+      <text x="282" y="164" font-size="10" fill="#2d3b45">District events</text>
+
+      <text x="266" y="190" font-size="8" font-weight="700" letter-spacing="0.8" fill="#73818c">UNDATED</text>
+
+      <!-- the link this whole picture is about -->
+      <rect x="262" y="200" width="132" height="26" rx="13" fill="#c67139" fill-opacity="0.10"
+            stroke="#c67139" stroke-width="2"/>
+      <rect x="272" y="208" width="10" height="10" rx="2" fill="none" stroke="#0374b5" stroke-width="1.2"/>
+      <path d="M274.5 206.5v3M279.5 206.5v3" stroke="#0374b5" stroke-width="1.2" stroke-linecap="round"/>
+      <text x="288" y="217" font-size="11" fill="#0374b5" text-decoration="underline">Calendar Feed</text>
+    </g>
+
+    <!-- ── step 2 caption ── -->
+    <circle cx="9" cy="265" r="8" fill="#c67139"/>
+    <text x="9" y="268.5" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+    <text x="24" y="269" font-size="11.5" font-weight="600" fill="#2d3b45">Copy the link out of the dialog it opens</text>
+
+    <!-- ── panel 2: the Calendar Feed dialog ── -->
+    <rect x="36" y="284" width="388" height="146" rx="9" fill="#ffffff" stroke="#dcd8cf"/>
+    <text x="56" y="312" font-size="13" font-weight="600" fill="#2d3b45">Calendar Feed</text>
+    <path d="M392 302l12 12M404 302l-12 12" stroke="#73818c" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M36 326h388" stroke="#eceae4"/>
+
+    <text x="56" y="348" font-size="10" fill="#52616b">Copy the link below and paste it into any calendar app</text>
+    <text x="56" y="362" font-size="10" fill="#52616b">that takes iCal feeds (Google Calendar, iCal, Outlook, etc.)</text>
+
+    <rect x="56" y="374" width="348" height="26" rx="4" fill="#ffffff" stroke="#0374b5" stroke-width="1.5"/>
+    <text x="66" y="391" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#2d3b45">https://school.instructure.com/feeds/calendars/user_9f4c…</text>
+
+    <text x="230" y="418" font-size="10" fill="#0374b5" text-anchor="middle" text-decoration="underline">Click to view Calendar Feed</text>
+  </g>
+</svg>

@@ -183,6 +183,16 @@ function canvasConnect(rerender) {
   const feedInp = h("input", { class: "input", placeholder: "https://…instructure.com/feeds/calendars/….ics", value: existing.feedUrl || "" });
   const feedPane = h("div", { class: "stack", style: "gap:0.8rem" },
     h("p", { class: "int-help" }, "No token needed. In Canvas open ", h("b", null, "Calendar"), " (left sidebar) → scroll to the bottom-right and click ", h("b", null, "Calendar Feed"), ". Copy that link and paste it below — it includes every assignment due date across all your courses."),
+    /* Where the link lives is the only genuinely confusing part of this flow —
+     * it sits below the fold of a sidebar most people never scroll. The picture
+     * is a drawing, not a capture: every name, course and URL in it is invented,
+     * so nobody's timetable ships inside the app. */
+    h("img", {
+      class: "int-shot", src: "/assets/help/canvas-calendar-feed.svg", loading: "lazy",
+      alt: "In the Canvas Calendar, the Calendar Feed link sits at the bottom of the right-hand sidebar, "
+         + "below UNDATED. Clicking it opens a dialog containing the feed URL to copy.",
+      style: "display:block;width:100%;height:auto;border-radius:10px;border:1px solid rgba(0,0,0,0.08);background:#fff",
+    }),
     h("p", { class: "int-help", style: "background:var(--acc-glow);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.78rem" }, "The feed link is read-only and stays on this device. It syncs live, so new assignments appear each time you press Sync."),
     // Canvas builds this feed from assignments and CALENDAR EVENTS only —
     // "My To Do" items are planner notes, which it never publishes anywhere.
@@ -734,8 +744,18 @@ const INTERVALS = [
   { v: "manual", label: "Manually only", ms: 0 },
 ];
 
-/* ── provider definitions ── */
+/* ── provider definitions ──
+ * Array order is the render order of the cards. The .ics feed leads: it is the
+ * one path that works at every school regardless of LMS, needs no token and no
+ * OAuth app, and is where the named providers send people when their own
+ * connect flow will not go through. */
 const PROVIDERS = [
+  {
+    id: "ics", name: "Calendar feed (.ics)", tint: "#1E9E7A", iconName: "calendar",
+    blurb: "Universal importer — Moodle, Blackboard, PowerSchool or any Google Calendar. Paste the feed URL or upload the file.",
+    connect: icsConnect, sync: icsSync,
+    detail: (c) => c.name ? `Imported from ${c.name}` : null,
+  },
   {
     id: "canvas", name: "Canvas", tint: "#E2373B", iconName: "book",
     logo: "/assets/brand/integrations/canvas.png",
@@ -771,12 +791,6 @@ const PROVIDERS = [
     logo: "/assets/brand/integrations/todoist.svg",
     blurb: "Personal tasks and projects flow into your plan as flexible blocks — projects come in as courses.",
     connect: todoistConnect, sync: todoistSync,
-  },
-  {
-    id: "ics", name: "Calendar feed (.ics)", tint: "#1E9E7A", iconName: "calendar",
-    blurb: "Universal importer — Moodle, Blackboard, PowerSchool or any Google Calendar. Paste the feed URL or upload the file.",
-    connect: icsConnect, sync: icsSync,
-    detail: (c) => c.name ? `Imported from ${c.name}` : null,
   },
 ];
 
