@@ -720,7 +720,11 @@ function icsConnect(rerender) {
  * `writeBack` only means anything for Google Calendar, the one two-way
  * source; every other provider here is import-only (see the file header). */
 const PREF_DEFAULTS = {
-  interval: "manual",   // "manual", or a whole number of MINUTES as a string
+  interval: "5",        // "manual", or a whole number of MINUTES as a string
+  // Whether the student picked the cadence themselves. Only this makes a
+  // stored "manual" their decision rather than an inherited default — see
+  // upgradeInterval() below, which is why it must not be dropped.
+  intervalChosen: false,
   writeBack: false,
   autoSchedule: true,
   skipLowEnergy: false,
@@ -735,6 +739,24 @@ function prefs() {
 function setPref(patch) {
   const c = conns();
   c.__prefs = Object.assign({}, prefs(), patch);
+  save();
+}
+
+/* One-time upgrade for stores written while "Manually only" was the default.
+ *
+ * A stored "manual" is not evidence anybody wanted it: it was the old default,
+ * and prefs() writes the defaults into the store merely by being read, so it
+ * landed in the data of everyone who ever opened this screen. `intervalChosen`
+ * is the honest signal, and it is set only by the dropdown — so this moves the
+ * inherited "manual" to the new 5-minute default exactly once, and never
+ * touches a student who has chosen Manually only for themselves.
+ *
+ * Called at boot, before anything renders, so the screen and the scheduler
+ * agree on the cadence from the first paint. */
+export function upgradeInterval() {
+  const p = conns().__prefs;
+  if (!p || p.intervalChosen || p.interval !== "manual") return;
+  p.interval = PREF_DEFAULTS.interval;
   save();
 }
 
@@ -1237,7 +1259,9 @@ function intervalSelect() {
       cur = sel.value;
     }
     paint();                  // a new custom value earns a permanent option
-    setPref({ interval: cur });
+    // Chosen by hand: from here on this cadence — "Manually only" included —
+    // is theirs, and no future default change overwrites it.
+    setPref({ interval: cur, intervalChosen: true });
     startAutoSync();          // re-arm on the new beat, now rather than later
     toast(cur === "manual"
       ? "Automatic checks turned off"
