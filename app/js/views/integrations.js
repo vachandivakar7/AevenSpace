@@ -713,13 +713,14 @@ function icsConnect(rerender) {
 
 /* ═══════════════ Sync preferences (Organic "Sync behaviour" card) ═══════════
  * Persisted alongside the connections so they survive reloads and ride the
- * existing Firestore sync. Two of these do real work today:
- *   • autoSchedule — imported deadlines are handed to the planner
+ * existing Firestore sync. Three of these do real work today:
+ *   • interval      — drives the background scheduler further down this file
+ *   • autoSchedule  — imported deadlines are handed to the planner
  *   • skipLowEnergy — placement is deferred on a high-stress check-in
- * `interval` is honoured by syncIfDue() below; `writeBack` is recorded but
- * inert, because every provider here is import-only (see the file header). */
+ * `writeBack` only means anything for Google Calendar, the one two-way
+ * source; every other provider here is import-only (see the file header). */
 const PREF_DEFAULTS = {
-  interval: "manual",   // "15" | "60" | "720" | "manual"
+  interval: "manual",   // "manual", or a whole number of MINUTES as a string
   writeBack: false,
   autoSchedule: true,
   skipLowEnergy: false,
@@ -737,12 +738,30 @@ function setPref(patch) {
   save();
 }
 
-const INTERVALS = [
-  { v: "15", label: "Every 15 minutes", ms: 15 * 60 * 1000 },
-  { v: "60", label: "Hourly", ms: 60 * 60 * 1000 },
-  { v: "720", label: "Twice a day", ms: 12 * 60 * 60 * 1000 },
-  { v: "manual", label: "Manually only", ms: 0 },
-];
+/* ── how often to check ──
+ * The stored value is a plain minute count, so a number the student types is
+ * as first-class as a preset; "manual" is the one non-numeric value and means
+ * "never on a timer". PRESETS is only what the dropdown offers up front — a
+ * custom cadence (and any older stored value, e.g. the 720 that used to spell
+ * "twice a day") joins the list as its own option, so the select always shows
+ * what is really set instead of quietly snapping to a preset. */
+const PRESETS = ["5", "10", "15", "30", "60"];
+const MIN_MINUTES = 1, MAX_MINUTES = 1440; // one minute … 24 hours
+
+function intervalLabel(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return "Manually only";
+  if (n % 60 === 0) { const hrs = n / 60; return hrs === 1 ? "Every hour" : `Every ${hrs} hours`; }
+  return `Every ${n} minute${n === 1 ? "" : "s"}`;
+}
+/* Minutes currently configured, or 0 for manual. Anything unparseable — an
+ * older value, a hand-edited store — reads as manual rather than as a runaway
+ * timer, and the ceiling keeps a stray "999999" from meaning "never again". */
+function intervalMinutes() {
+  const n = Number(prefs().interval);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(Math.max(Math.round(n), MIN_MINUTES), MAX_MINUTES);
+}
 
 /* ── provider definitions ──
  * Array order is the render order of the cards. The .ics feed leads: it is the
@@ -754,6 +773,10 @@ const PROVIDERS = [
     id: "ics", name: "Calendar feed (.ics)", tint: "#1E9E7A", iconName: "calendar",
     blurb: "Universal importer — Moodle, Blackboard, PowerSchool or any Google Calendar. Paste the feed URL or upload the file.",
     connect: icsConnect, sync: icsSync,
+    // A file-based connection re-reads by opening a file picker, so it can only
+    // ever be synced by hand — on a timer it would throw a dialog at whatever
+    // screen the student is on. URL feeds re-fetch by themselves and are fine.
+    auto: (c) => !!c.url,
     detail: (c) => c.name ? `Imported from ${c.name}` : null,
   },
   {
@@ -1141,20 +1164,95 @@ function behaviourRow(title, sub, control) {
     h("div", { class: "int-acts" }, control));
 }
 
+/* Ask for a cadence of the student's own. Whole minutes, from 1 to 24 hours:
+ * under a minute is a request to be rate-limited by every provider at once, and
+ * past a day "Manually only" is the honest setting. Resolves to a minute string,
+ * or null if they backed out — in which case the select snaps back untouched. */
+function askCustomInterval(current) {
+  return new Promise((resolve) => {
+    // Resolve exactly once: the Save/Cancel buttons and onClose all land here.
+    let settled = false;
+    const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+
+    const inp = h("input", {
+      class: "input", type: "number", inputmode: "numeric",
+      min: String(MIN_MINUTES), max: String(MAX_MINUTES), step: "1",
+      value: String(current || 20),
+    });
+    const err = h("p", { class: "int-help", style: "color:var(--red);display:none" });
+    const submit = () => {
+      const n = Math.round(Number(inp.value));
+      if (!Number.isFinite(n) || n < MIN_MINUTES || n > MAX_MINUTES) {
+        err.textContent = `Enter a whole number of minutes between ${MIN_MINUTES} and ${MAX_MINUTES} (24 hours).`;
+        err.style.display = "";
+        inp.focus();
+        return;
+      }
+      done(String(n));
+      closeModal();
+    };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+
+    openModal({
+      title: "Custom sync interval",
+      body: h("div", { class: "stack", style: "gap:0.8rem" },
+        h("p", { class: "int-help" }, "How many minutes should Aeven wait between checks? Every connected source is pulled on that beat, for as long as AevenSpace is open."),
+        h("div", { class: "field" }, h("label", null, "Minutes"), inp),
+        err),
+      footer: [
+        h("button", { class: "btn", onClick: () => { done(null); closeModal(); } }, "Cancel"),
+        h("button", { class: "btn primary", onClick: submit }, "Save"),
+      ],
+      onClose: () => done(null),
+    });
+  });
+}
+
+/* The cadence dropdown: the presets, whatever is actually set (if that isn't
+ * one of them), "Manually only", and "Custom…" to type a number. */
+function intervalSelect() {
+  const sel = h("select", { class: "int-select" });
+  let cur = String(prefs().interval ?? "manual");
+
+  const paint = () => {
+    const values = [...PRESETS];
+    if (cur !== "manual" && !values.includes(cur)) values.push(cur);
+    values.sort((a, b) => Number(a) - Number(b));
+    sel.innerHTML = "";
+    sel.append(
+      ...values.map((v) => h("option", { value: v }, intervalLabel(v))),
+      h("option", { value: "manual" }, "Manually only"),
+      h("option", { value: "custom" }, "Custom…"));
+    sel.value = cur;
+  };
+  paint();
+
+  sel.addEventListener("change", async () => {
+    if (sel.value === "custom") {
+      const mins = await askCustomInterval(Number(cur) || 20);
+      sel.value = cur;        // restore the visible choice either way
+      if (!mins) return;      // cancelled — nothing changes
+      cur = mins;
+    } else {
+      cur = sel.value;
+    }
+    paint();                  // a new custom value earns a permanent option
+    setPref({ interval: cur });
+    startAutoSync();          // re-arm on the new beat, now rather than later
+    toast(cur === "manual"
+      ? "Automatic checks turned off"
+      : `Checking for updates ${intervalLabel(cur).toLowerCase()}`);
+  });
+  return sel;
+}
+
 function behaviourCard() {
   const p = prefs();
 
-  const sel = h("select", { class: "int-select" },
-    ...INTERVALS.map((i) => h("option", { value: i.v, selected: i.v === p.interval }, i.label)));
-  sel.addEventListener("change", () => {
-    setPref({ interval: sel.value });
-    const chosen = INTERVALS.find((i) => i.v === sel.value);
-    toast(chosen.ms ? `Checking for updates ${chosen.label.toLowerCase()}` : "Automatic checks turned off");
-  });
-
   return h("div", { class: "int-behaviour" },
     behaviourRow("Check for updates",
-      "How often Aeven pulls new assignments and tasks from connected sources.", sel),
+      "How often Aeven pulls new assignments and tasks from connected sources, while AevenSpace is open. Pick a preset or set your own.",
+      intervalSelect()),
     behaviourRow("Push blocks to Google Calendar",
       "After each sync, today's study blocks are written to your Google Calendar automatically.",
       checkRow("Enabled", p.writeBack, (on) => {
@@ -1172,19 +1270,84 @@ function behaviourCard() {
       checkRow("Enabled", p.skipLowEnergy, (on) => setPref({ skipLowEnergy: on }))));
 }
 
-/* Automatic refresh — runs at most once per view mount, and only when the
- * chosen interval has actually elapsed since a source last synced. */
-function syncIfDue(rerender) {
-  const p = prefs();
-  const iv = INTERVALS.find((i) => i.v === p.interval);
-  if (!iv?.ms) return;
-  const due = PROVIDERS.filter((x) => isConnected(x.id) && Date.now() - (conns()[x.id]?.at || 0) > iv.ms);
-  if (!due.length) return;
-  (async () => {
-    let added = 0;
-    for (const x of due) { try { added += (await runSync(x, null, null, true)).added; } catch { /* stay quiet on a background pass */ } }
-    if (added) { toast(`${added} new item${added === 1 ? "" : "s"} imported`); rerender(); }
-  })();
+/* ═══════════════ automatic sync ═══════════════
+ * "Every 15 minutes" is only true if something is counting the minutes, so the
+ * scheduler lives at module scope rather than on the Integrations screen: it is
+ * started once at boot (main.js) and keeps running whichever page is showing.
+ *
+ * Each pass syncs the sources whose OWN last sync is older than the chosen gap,
+ * so pressing "Sync now" resets that source's clock too, and a source connected
+ * mid-session is picked up on the next tick. Those timestamps are persisted with
+ * the connections, which is what makes the gap survive a reload: reopening the
+ * app an hour into a 15-minute cadence syncs immediately instead of starting the
+ * countdown over.
+ *
+ * Honest about scope: this runs while AevenSpace is open. There is no service
+ * worker, so nothing syncs with the tab closed — the pass on next open covers it. */
+let tickTimer = null;
+let syncing = false;      // one pass at a time; a slow sync must not stack up
+let schedulerWired = false;
+
+/* Providers a timer is allowed to drive. Anything that needs the student's
+ * hands (see the .ics `auto` flag) stays out of background passes. */
+function autoSyncable(p) {
+  return isConnected(p.id) && (p.auto ? p.auto(conns()[p.id] || {}) : true);
+}
+
+/* One pass over everything that is due. Quiet by design: a background failure
+ * (offline, an expired token) leaves that card's "Last synced" untouched and is
+ * retried on the next tick instead of interrupting whatever is on screen. */
+async function runDueSyncs(rerender) {
+  const ms = intervalMinutes() * 60000;
+  if (!ms || syncing) return 0;
+  const now = Date.now();
+  const due = PROVIDERS.filter((p) => autoSyncable(p) && now - (conns()[p.id]?.at || 0) >= ms);
+  if (!due.length) return 0;
+
+  syncing = true;
+  let added = 0;
+  try {
+    for (const p of due) {
+      try { added += (await runSync(p, null, null, true)).added; }
+      catch { /* stay quiet on a background pass */ }
+    }
+  } finally { syncing = false; }
+
+  if (added) {
+    toast(`${added} new item${added === 1 ? "" : "s"} imported`);
+    // Repaint whatever screen is showing — work that arrived on a timer should
+    // appear on Today as readily as on the Integrations page.
+    if (rerender) rerender();
+    else window.dispatchEvent(new Event("aeven:refresh"));
+  }
+  return added;
+}
+
+/* Poll on a beat rather than arming one long timer per source: a laptop that
+ * slept through three ticks then syncs on the first tick after it wakes, and the
+ * check itself is two timestamp comparisons. The beat tracks the chosen gap so a
+ * 5-minute cadence is not served by the same heartbeat as a daily one. */
+function tickFor(mins) {
+  return Math.max(10000, Math.min(30000, (mins * 60000) / 4));
+}
+
+/* Called at boot and whenever the interval changes, so a new choice takes effect
+ * immediately instead of on the next visit to Integrations. */
+export function startAutoSync() {
+  if (!schedulerWired) {
+    schedulerWired = true;
+    // A backgrounded tab has its timers throttled hard, so catch up the moment
+    // it comes back to the front rather than waiting out a stretched tick.
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) runDueSyncs(); });
+    // A pass that failed while offline is worth retrying as soon as there's a
+    // network again, rather than sitting on stale work for another full gap.
+    window.addEventListener("online", () => runDueSyncs());
+  }
+  if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  const mins = intervalMinutes();
+  if (!mins) return;        // manual: no timer at all
+  tickTimer = setInterval(() => runDueSyncs(), tickFor(mins));
+  runDueSyncs();            // anything already overdue shouldn't wait a tick
 }
 
 /* ── paste-import card ──
@@ -1228,6 +1391,6 @@ export const integrationsView = {
       h("p", { class: "int-note" },
         "Connections talk directly from your browser to the platform — AevenSpace has no server in the middle. Nothing is written back anywhere except your own Google Calendar, and only if you switch that on. Tokens are saved on this device alongside your data, so only connect on a device you trust. Imported assignments become normal AevenSpace tasks you can edit, break down and plan around; re-syncing skips anything you already have."));
 
-    syncIfDue(rerender);
+    runDueSyncs(rerender);
   },
 };
