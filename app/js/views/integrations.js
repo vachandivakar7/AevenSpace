@@ -1,7 +1,10 @@
 /** Integrations — REAL, working connections that pull assignments and
  *  deadlines into AevenSpace, entirely from the browser (no backend needed):
  *
- *   • Canvas          — access token → REST API, or the Calendar Feed .ics.
+ *   • Canvas          — access token → REST API, or the Calendar Feed .ics,
+ *                       and the feed route takes as many links as you have:
+ *                       a college course beside high school means a separate
+ *                       Canvas account, login and feed for each.
  *                       Both routes bring in coursework plus anything on the
  *                       student's OWN Canvas calendar (imported as to-dos).
  *                       "My To Do" planner notes need the token: Canvas
@@ -227,6 +230,21 @@ async function canvasPlannerNotes(c, courseNameById) {
   return { items, note: "" };
 }
 
+/* Every calendar feed on a Canvas connection.
+ *
+ * More than one is ordinary: a student taking college courses alongside high
+ * school has a Canvas account at each, and each publishes its own feed. They
+ * are separate Canvas installs with separate logins, so no single feed and no
+ * single access token can see both.
+ *
+ * Connections made before this read a lone `feedUrl`. Both shapes are accepted
+ * so upgrading never drops the link somebody already pasted. */
+function canvasFeedUrls(c) {
+  const many = Array.isArray(c?.feedUrls) ? c.feedUrls : [];
+  const all = c?.feedUrl ? [...many, c.feedUrl] : many;
+  return [...new Set(all.map((u) => String(u || "").trim()).filter(Boolean))];
+}
+
 /* Why the Canvas card may have no To-Dos on it. Set on every sync so the
  * message reflects the connection as it is now, not as it was when connected. */
 function setCanvasTodoNote(note) {
@@ -241,9 +259,21 @@ async function canvasSync() {
   // To-Dos: Canvas builds that feed from calendar events and assignments, and
   // planner notes are neither, so no parser can find what was never published.
   // Say so on the card rather than letting it look broken.
-  if (c?.feedUrl) {
+  const feeds = canvasFeedUrls(c);
+  if (feeds.length) {
     setCanvasTodoNote("Canvas never publishes “My To Do” items to any calendar feed. Add yours on the calendar's ＋ → Event tab instead and they arrive here as to-dos. (An access token also picks up My To Do items, if your school allows one.)");
-    return icsItems(await icsFetch(c.feedUrl), "Canvas");
+    // One feed being unreachable — a school that rotated its links, a site
+    // down for maintenance — must not throw away the coursework the others
+    // returned. Only a total failure is a failure.
+    let firstErr = null;
+    const lists = await mapLimit(feeds, CANVAS_CONCURRENCY, async (u) => {
+      try { return icsItems(await icsFetch(u), "Canvas"); }
+      catch (e) { firstErr = firstErr || e; return null; }
+    });
+    if (lists.every((l) => l === null)) throw firstErr;
+    // An assignment carried by two feeds arrives twice with one UID, and the
+    // importer's id match collapses it to a single row.
+    return lists.filter(Boolean).flat();
   }
   if (!c?.baseUrl || !c?.token) throw new Error("Canvas connection is missing its token — reconnect");
   // Every enrolled course, not the first twelve. Clubs, advisories and
@@ -298,7 +328,7 @@ function canvasConnect(rerender) {
    *      every assignment due date with no token, for schools that block
    *      access tokens. Same pipeline as the Calendar-feed card. */
   const existing = conns().canvas || {};
-  let mode = existing.feedUrl ? "feed" : "token"; // default to token; keep prior choice
+  let mode = canvasFeedUrls(existing).length ? "feed" : "token"; // default to token; keep prior choice
 
   // — token pane —
   const urlInp = h("input", { class: "input", placeholder: "https://yourschool.instructure.com", value: existing.baseUrl || "" });
@@ -310,7 +340,12 @@ function canvasConnect(rerender) {
     h("div", { class: "field" }, h("label", null, "Access token"), tokInp));
 
   // — calendar-feed pane —
-  const feedInp = h("input", { class: "input", placeholder: "https://…instructure.com/feeds/calendars/….ics", value: existing.feedUrl || "" });
+  const feedInp = h("textarea", {
+    class: "input", rows: 3,
+    placeholder: "https://…instructure.com/feeds/calendars/….ics\n(one link per line)",
+    style: "resize:vertical;min-height:74px;font-size:0.8rem",
+  });
+  feedInp.value = canvasFeedUrls(existing).join("\n");
   const feedPane = h("div", { class: "stack", style: "gap:0.8rem" },
     h("p", { class: "int-help" }, "No token needed. In Canvas open ", h("b", null, "Calendar"), " (left sidebar) → scroll to the bottom-right and click ", h("b", null, "Calendar Feed"), ". Copy that link and paste it below — it includes every assignment due date across all your courses."),
     /* Where the link lives is the only genuinely confusing part of this flow —
@@ -330,7 +365,9 @@ function canvasConnect(rerender) {
     // the route that works with no token, and it is worth spelling out.
     h("p", { class: "int-help", style: "font-size:0.78rem;background:var(--surface);border-radius:10px;padding:0.6rem 0.8rem" },
       h("b", null, "Want your to-dos here too?"), " In the Canvas calendar press ", h("b", null, "＋"), " and use the ", h("b", null, "Event"), " tab (with your own name as the calendar) rather than ", h("b", null, "My To Do"), ". Events ride the feed and land in AevenSpace as to-dos. Canvas never publishes My To Do items to any feed — only an access token can reach those."),
-    h("div", { class: "field" }, h("label", null, "Canvas Calendar Feed link"), feedInp));
+    h("p", { class: "int-help", style: "font-size:0.78rem;background:var(--surface);border-radius:10px;padding:0.6rem 0.8rem" },
+      h("b", null, "More than one Canvas?"), " Paste a link per line. A college course alongside high school means a Canvas account at each, and each has its own Calendar Feed — both sets of coursework come in together, filed under their own courses."),
+    h("div", { class: "field" }, h("label", null, "Canvas Calendar Feed link(s) — one per line"), feedInp));
 
   // — segmented toggle between the two —
   const seg = h("div", { class: "seg", style: "display:flex;gap:0.3rem;background:var(--acc-glow);padding:0.25rem;border-radius:10px;margin-bottom:0.2rem" });
@@ -359,15 +396,26 @@ function canvasConnect(rerender) {
     btn.classList.add("loading"); btn.disabled = true;
     try {
       if (mode === "feed") {
-        const url = feedInp.value.trim();
-        if (!url) { toast("Paste your Canvas Calendar Feed link", "error"); return; }
-        const items = icsItems(await icsFetch(url), "Canvas"); // verify it loads + parses
+        const urls = [...new Set(feedInp.value.split(/\s+/).map((u) => u.trim()).filter(Boolean))];
+        if (!urls.length) { toast("Paste your Canvas Calendar Feed link", "error"); return; }
+        const notLinks = urls.filter((u) => !/^(https?|webcal):\/\//i.test(u));
+        if (notLinks.length) { toast("A feed link starts with https:// — check what you pasted", "error"); return; }
+        /* Verify EVERY feed, not just the first. A link pasted wrong is easy
+         * to fix here with the box still open, and near-impossible to notice
+         * later as a sync that quietly brings in half a timetable. */
+        const lists = [];
+        for (let i = 0; i < urls.length; i++) {
+          try { lists.push(icsItems(await icsFetch(urls[i]), "Canvas")); }
+          catch (e) { throw new Error(urls.length > 1 ? `Feed ${i + 1} didn't load — ${e.message}` : e.message); }
+        }
+        const items = lists.flat();
         const nTodo = items.filter((i) => i.kind === "todo").length;
-        setConnected("canvas", { feedUrl: url, account: "" });
+        setConnected("canvas", { feedUrls: urls, account: "" });
         closeModal();
+        const which = urls.length > 1 ? `${urls.length} Canvas feeds` : "Canvas feed";
         toast(items.length
-          ? `Canvas feed connected (${items.length} upcoming${nTodo ? `, ${nTodo} to-do${nTodo === 1 ? "" : "s"}` : ""}) — press Sync now`
-          : "Canvas feed connected (no upcoming assignments yet)");
+          ? `${which} connected (${items.length} item${items.length === 1 ? "" : "s"}${nTodo ? `, ${nTodo} to-do${nTodo === 1 ? "" : "s"}` : ""}) — press Sync now`
+          : `${which} connected (nothing on them yet)`);
         rerender();
       } else {
         const base = canvasBase(urlInp.value);
@@ -912,7 +960,12 @@ const PROVIDERS = [
     logo: "/assets/brand/integrations/canvas.png",
     blurb: "Assignment due dates, quiz windows and module deadlines from every enrolled course, plus anything on your own Canvas calendar as a to-do.",
     connect: canvasConnect, sync: canvasSync,
-    detail: (c) => c.account ? `Connected as ${c.account}` : (c.feedUrl ? "Connected via Calendar Feed" : (c.token ? "Connected via access token" : null)),
+    detail: (c) => {
+      if (c.account) return `Connected as ${c.account}`;
+      const n = canvasFeedUrls(c).length;
+      if (n) return n === 1 ? "Connected via Calendar Feed" : `${n} calendar feeds`;
+      return c.token ? "Connected via access token" : null;
+    },
     note: (c) => c.todoNote || "",
   },
   {
