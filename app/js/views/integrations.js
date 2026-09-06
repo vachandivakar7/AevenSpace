@@ -48,9 +48,11 @@ const shiftISO = (days) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 const todayISO = () => shiftISO(0);
-/* How far back an import reaches. Work that came due last Tuesday and was
- * never handed in is still work; a whole finished semester is not. */
-const LATE_WINDOW_DAYS = 14;
+/* Nothing is dropped for being old — every assignment a source publishes is
+ * imported. But endpoints that take a date range still need one, so ask for an
+ * academic year either side: that covers a student's real coursework without
+ * demanding Canvas hand over their entire history. */
+const IMPORT_RANGE_DAYS = 365;
 const toISODate = (v) => {
   if (!v) return null;
   const d = new Date(v);
@@ -150,12 +152,11 @@ async function canvasPlannerItems(c, courseNameById) {
   let items;
   try {
     items = await canvasApiAll(c.baseUrl, c.token,
-      `/planner/items?start_date=${shiftISO(-LATE_WINDOW_DAYS)}&end_date=${shiftISO(180)}`);
+      `/planner/items?start_date=${shiftISO(-IMPORT_RANGE_DAYS)}&end_date=${shiftISO(IMPORT_RANGE_DAYS)}`);
   } catch (e) {
     console.warn("[Integrations] Canvas planner unavailable:", e?.message || e);
     return [];
   }
-  const today = todayISO();
   return items
     .filter((p) => p && p.plannable && (p.plannable.title || p.plannable.name))
     .map((p) => {
@@ -168,6 +169,9 @@ async function canvasPlannerItems(c, courseNameById) {
       const mine = p.context_type !== "Course";
       return {
         title: pl.title || pl.name,
+        // Canvas's own id for the thing. It is what lets a later sync find
+        // this row again to mark it done, instead of adding a second copy.
+        sourceId: `canvas-${p.plannable_type}-${pl.id}`,
         // A personal note or event belongs to no class; inventing a course for
         // it would clutter the course list, exactly as on the feed route.
         course: mine ? "" : (courseNameById.get(String(p.course_id)) || ""),
@@ -181,9 +185,7 @@ async function canvasPlannerItems(c, courseNameById) {
         url: p.html_url ? (/^https?:/i.test(p.html_url) ? p.html_url : c.baseUrl + p.html_url) : "",
       };
     })
-    // Undone work stays in range all the way back through the late window;
-    // anything already handed in is only worth carrying if it's still ahead.
-    .filter((it) => it.due && (it.due >= today || !it.done));
+    .filter((it) => it.due);
 }
 
 /* The student's own To-Dos — the notes they add from the Canvas calendar's
@@ -199,7 +201,7 @@ async function canvasPlannerItems(c, courseNameById) {
 async function canvasPlannerNotes(c, courseNameById) {
   let notes;
   try {
-    notes = await canvasApiAll(c.baseUrl, c.token, `/planner_notes?start_date=${shiftISO(-LATE_WINDOW_DAYS)}&end_date=${shiftISO(180)}`);
+    notes = await canvasApiAll(c.baseUrl, c.token, `/planner_notes?start_date=${shiftISO(-IMPORT_RANGE_DAYS)}&end_date=${shiftISO(IMPORT_RANGE_DAYS)}`);
   } catch (e) {
     console.warn("[Integrations] Canvas to-dos unavailable:", e?.message || e);
     return { items: [], note: `Canvas wouldn't share your To-Dos (${e?.message || "unknown error"}). Assignments still synced.` };
@@ -211,6 +213,7 @@ async function canvasPlannerNotes(c, courseNameById) {
     .filter((n) => n && n.title && n.workflow_state !== "deleted")
     .map((n) => ({
       title: n.title,
+      sourceId: `canvas-planner-note-${n.id}`,
       // Canvas is inconsistent about numeric vs string ids across endpoints —
       // compare them as strings so a to-do still finds its course.
       course: courseNameById.get(String(n.course_id)) || "",
@@ -252,8 +255,6 @@ async function canvasSync() {
     // nothing readable behind it; asking it for assignments only ever fails.
     .filter((x) => x && x.id && !x.access_restricted_by_date);
   const courseNameById = new Map(courses.map((x) => [String(x.id), x.name || x.course_code || ""]));
-  const today = todayISO();
-  const backstop = shiftISO(-LATE_WINDOW_DAYS);
 
   const lists = await mapLimit(courses, CANVAS_CONCURRENCY, async (course) => {
     try {
@@ -268,16 +269,17 @@ async function canvasSync() {
           const sub = a.submission;
           return {
             title: a.name, course: course.name || course.course_code,
+            sourceId: `canvas-assignment-${a.id}`,
             due: toISODate(a.due_at), time: toLocalTime(a.due_at),
             points: a.points_possible, url: a.html_url || "",
+            // Whether it was handed in. This is the only route that knows:
+            // Canvas publishes submission state to its API and to no feed.
             done: !!(sub && (sub.submitted_at || sub.excused || sub.workflow_state === "graded")),
           };
-        })
-        // Undated work, everything still ahead, and anything from the last
-        // fortnight that was never handed in. A missed deadline is the single
-        // thing a student most needs back in front of them, and cutting the
-        // window at midnight today is what hid it.
-        .filter((a) => !a.due || a.due >= today || (a.due >= backstop && !a.done));
+        });
+        // No date filter: every assignment the course has comes in. The ones
+        // already handed in arrive marked done rather than being dropped, so
+        // the picture is complete without the finished work reading as open.
     } catch { return []; } // a restricted course shouldn't kill the whole sync
   });
 
@@ -698,21 +700,19 @@ function feedCourseName(calName, fallbackName) {
 function icsItems(text, fallbackName) {
   const { events, todos, calName } = parseICS(text);
   const today = todayISO();
-  // Anything still ahead comes in. Reaching a fortnight back is for work that
-  // is still owed — an open to-do, or coursework whose deadline has already
-  // passed. A missed assignment is the single thing a student most needs to
-  // see, and future-only is what kept it out.
+  // Every piece of work in the feed comes in, whatever its date. A feed is the
+  // whole picture of a student's coursework and half a picture is no use —
+  // half a term in, a date cut-off hides most of what the class has actually
+  // set. Nothing here is dropped for being old.
   //
-  // A district calendar's own furniture is not work: holidays, half-days and
-  // term markers stay future-only so last week's day off never lands in the
-  // work list, which is what the future-only rule was really guarding.
-  const backstop = shiftISO(-LATE_WINDOW_DAYS);
+  // The one thing still held to future-only is the district calendar's own
+  // furniture: holidays, half-days and term markers are not work, and a year
+  // of past ones would bury the list they were meant to sit beside.
   const furniture = /^(off|early|term)$/;
   const inWindow = (e) => {
     if (!e.start) return false;
-    if (e.start >= today) return true;
-    if (e.start < backstop) return false;
-    return e.todo ? !e.done : !furniture.test(e.kind);
+    if (e.todo || !furniture.test(e.kind)) return true;   // work, at any date
+    return e.start >= today;                              // calendar furniture
   };
 
   const courseFallback = feedCourseName(calName, fallbackName);
@@ -726,6 +726,10 @@ function icsItems(text, fallbackName) {
       const isTodo = e.todo || personal;
       return {
         title: m ? m[1] : e.title,
+        // The feed's own UID. A later sync uses it to find this row again —
+        // to mark it done, or to move it when a teacher shifts the deadline —
+        // rather than importing a second copy beside it.
+        sourceId: e.uid || "",
         // A personal item belongs to no class; inventing a course for it would
         // clutter the course list. Only coursework falls back to a name.
         course: m ? m[2] : (isTodo ? "" : courseFallback),
@@ -816,10 +820,16 @@ function icsConnect(rerender) {
     const r = new FileReader();
     r.onload = () => {
       const items = icsItems(String(r.result), f.name.replace(/\.ics$/i, ""));
-      if (!items.length) { toast("No upcoming events found in that file", "error"); return; }
-      const { added, skipped } = importItems(items, "calendar feed");
+      if (!items.length) { toast("No coursework found in that file", "error"); return; }
+      const { added, skipped, updated } = importItems(items, "calendar feed");
       setConnected("ics", { name: f.name, url: "" }); // file imports are one-shot
-      closeModal(); toast(`Imported ${added} item${added === 1 ? "" : "s"}${skipped ? `, ${skipped} already existed` : ""}`); rerender();
+      const bits = [];
+      if (added) bits.push(`imported ${added} item${added === 1 ? "" : "s"}`);
+      if (updated) bits.push(`updated ${updated}`);
+      if (skipped) bits.push(`${skipped} already existed`);
+      closeModal();
+      toast(bits.length ? bits.join(", ").replace(/^./, (ch) => ch.toUpperCase()) : "Everything was already up to date");
+      rerender();
     };
     r.readAsText(f);
   });
@@ -1001,7 +1011,7 @@ async function runSync(p, btn, rerender, quiet) {
   if (btn) { btn.disabled = true; btn.textContent = "Syncing…"; }
   try {
     const items = await p.sync();
-    const { added, skipped, todos } = importItems(items, p.name);
+    const { added, skipped, updated, todos } = importItems(items, p.name);
     conns()[p.id].at = Date.now();
     save();
     // Two-way: once new work is in, mirror today's blocks out to Google.
@@ -1014,12 +1024,16 @@ async function runSync(p, btn, rerender, quiet) {
     }
     if (!quiet) {
       const todoNote = todos ? ` (${todos} to-do${todos === 1 ? "" : "s"})` : "";
-      toast(added
-        ? `${p.name}: ${added} added${todoNote}${skipped ? `, ${skipped} already had` : ""}`
-        : `${p.name}: everything already up to date`);
+      // An import that only marked work done added nothing, and saying
+      // "everything already up to date" would hide the very thing it did.
+      const bits = [];
+      if (added) bits.push(`${added} added${todoNote}`);
+      if (updated) bits.push(`${updated} updated`);
+      if (skipped) bits.push(`${skipped} already had`);
+      toast(bits.length ? `${p.name}: ${bits.join(", ")}` : `${p.name}: everything already up to date`);
     }
     if (rerender) rerender();
-    return { added, skipped, todos };
+    return { added, skipped, updated, todos };
   } catch (err) {
     if (err.message !== "No file chosen") { // picker cancel isn't an error
       if (!quiet) toast(err.message, "error");
