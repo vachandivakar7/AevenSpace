@@ -40,10 +40,17 @@ function isConnected(id) { return !!conns()[id]?.connected; }
 function setConnected(id, info) { conns()[id] = { connected: true, at: Date.now(), ...info }; save(); }
 function disconnect(id) { delete conns()[id]; save(); }
 
-const todayISO = () => {
+/* A local "YYYY-MM-DD" `days` from today (negative reaches back). Every source
+ * needs an import window, and they should all agree on where its edges are. */
+const shiftISO = (days) => {
   const d = new Date();
+  d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+const todayISO = () => shiftISO(0);
+/* How far back an import reaches. Work that came due last Tuesday and was
+ * never handed in is still work; a whole finished semester is not. */
+const LATE_WINDOW_DAYS = 14;
 const toISODate = (v) => {
   if (!v) return null;
   const d = new Date(v);
@@ -79,8 +86,33 @@ async function canvasApi(base, token, path) {
     throw new Error("Couldn't reach that Canvas URL — check the address (and that you're online)");
   }
   if (r.status === 401) throw new Error("Canvas rejected the token — generate a fresh one and try again");
+  // Canvas spends 403 on two different things — "your token doesn't cover
+  // this" and its rate limiter — and a bare status code tells the student
+  // neither when a sync comes back half-empty.
+  if (r.status === 403) throw new Error("Canvas refused that request (403) — the token may not cover it, or you're being rate-limited; try again shortly");
   if (!r.ok) throw new Error(`Canvas error ${r.status}`);
   return r.json();
+}
+
+/* Canvas paginates every list endpoint and answers with ONE page. It
+ * advertises the rest in a `Link:` response header — which CORS hides from the
+ * browser unless the host opts in — so we page by number instead and stop at
+ * the first short page. Asking for a single page and treating it as the whole
+ * course is how work went missing: `order_by=due_at` sorts oldest first, so on
+ * a year-long course page one is last term's finished homework and every
+ * upcoming deadline sat on page two, unread. */
+const CANVAS_PAGE = 100;        // Canvas's own maximum page size
+const CANVAS_MAX_PAGES = 20;    // 2,000 items per endpoint — a hard stop, not a quota
+async function canvasApiAll(base, token, path, maxPages = CANVAS_MAX_PAGES) {
+  const join = path.includes("?") ? "&" : "?";
+  const out = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const chunk = await canvasApi(base, token, `${path}${join}per_page=${CANVAS_PAGE}&page=${page}`);
+    if (!Array.isArray(chunk) || !chunk.length) break;
+    out.push(...chunk);
+    if (chunk.length < CANVAS_PAGE) break;
+  }
+  return out;
 }
 /* The student's own To-Dos — the notes they add from the Canvas calendar's
  * "＋ → My To Do" tab. Canvas stores these as planner notes, which live on the
@@ -93,12 +125,9 @@ async function canvasApi(base, token, path) {
  * reason is kept so the Canvas card can say why the To-Dos are missing rather
  * than leaving the student to wonder. */
 async function canvasPlannerNotes(c, courseNameById) {
-  const back = new Date(); back.setDate(back.getDate() - 14);
-  const ahead = new Date(); ahead.setDate(ahead.getDate() + 180);
-  const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   let notes;
   try {
-    notes = await canvasApi(c.baseUrl, c.token, `/planner_notes?start_date=${day(back)}&end_date=${day(ahead)}&per_page=100`);
+    notes = await canvasApiAll(c.baseUrl, c.token, `/planner_notes?start_date=${shiftISO(-LATE_WINDOW_DAYS)}&end_date=${shiftISO(180)}`);
   } catch (e) {
     console.warn("[Integrations] Canvas to-dos unavailable:", e?.message || e);
     return { items: [], note: `Canvas wouldn't share your To-Dos (${e?.message || "unknown error"}). Assignments still synced.` };
