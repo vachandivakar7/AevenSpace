@@ -12,7 +12,7 @@ import { showDailyCheckin } from "./dailyCheckin.js";
 import { onTick, toggle } from "./timer.js";
 import { applyPrefs } from "./views/account.js";
 import { openSettings } from "./settingsModal.js";
-import { integrationsView, handleGoogleRedirect, startAutoSync, upgradeInterval } from "./views/integrations.js";
+import { integrationsView, handleGoogleRedirect } from "./views/integrations.js";
 import { openAssignmentModal } from "./views/assignments.js";
 import { openQuickAdd } from "./quickAdd.js";
 import courseDetail from "./views/courseDetail.js";
@@ -370,11 +370,6 @@ async function boot() {
     // reads the hash, and the exchange strips the query). Never fatal — a
     // failed connect must not stop the app from booting.
     try { await handleGoogleRedirect(); } catch (e) { console.warn("[aeven] google redirect:", e); }
-    // Integration sync runs on its own clock from here on, whatever page is
-    // open — the interval in Settings → Integrations is only a promise if
-    // something outside that screen keeps it. Ahead of the first render so the
-    // cadence upgrade lands before any screen paints it. Never fatal.
-    try { upgradeInterval(); startAutoSync(); } catch (e) { console.warn("[aeven] auto-sync:", e); }
     // Never let a view render error leave the app stuck on the boot splash.
     try { route(); } catch (e) { console.error("[aeven] initial route failed:", e); }
     const sk = streak();
