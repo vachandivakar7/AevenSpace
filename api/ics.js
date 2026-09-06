@@ -73,6 +73,12 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Content-Type", "text/calendar; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=300"); // feeds change slowly; 5 min is plenty
+  // Automatic checks default to "Manually only", so pressing "Sync now" is how
+  // most feeds get refreshed at all — and five minutes of caching meant a
+  // student who added an assignment in Canvas and pressed it could be handed
+  // the copy fetched before they added it. From the outside that is
+  // indistinguishable from a sync that doesn't work. A minute still spares the
+  // feed host a burst from a student pressing the button twice.
+  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60");
   return res.status(200).send(text);
 }

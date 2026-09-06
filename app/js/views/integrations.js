@@ -114,6 +114,78 @@ async function canvasApiAll(base, token, path, maxPages = CANVAS_MAX_PAGES) {
   }
   return out;
 }
+
+/* Run async jobs a few at a time. A student enrolled in thirty things (clubs,
+ * advisories and resource pages are courses too) shouldn't fire thirty
+ * simultaneous requests at their school's Canvas, which answers a burst with
+ * 403 Rate Limit Exceeded — and shouldn't wait for thirty in single file. */
+const CANVAS_CONCURRENCY = 6;
+async function mapLimit(list, limit, fn) {
+  const out = new Array(list.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < list.length) { const i = next++; out[i] = await fn(list[i], i); }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+  return out;
+}
+
+/* Everything Canvas itself believes the student has to do — the exact list
+ * behind the Canvas dashboard's List View and its To Do sidebar.
+ *
+ * /courses/:id/assignments only knows about assignments, and a course is full
+ * of dated work that is not one: ungraded quizzes and surveys, ungraded
+ * discussions, pages given a to-do date, peer reviews, and events a teacher
+ * drops on the course calendar. Every one of those shows up in Canvas and none
+ * of them reached AevenSpace, which is what "it's in Canvas but it isn't
+ * here" usually turns out to mean.
+ *
+ * The per-course fetch stays: the planner is date-ranged, so undated work only
+ * exists there. Anything in both arrives twice and the importer's dedup (same
+ * title + course + due date) collapses it.
+ *
+ * Best-effort, like planner notes — an older deployment that doesn't serve the
+ * planner must not sink the assignment import with it. */
+async function canvasPlannerItems(c, courseNameById) {
+  let items;
+  try {
+    items = await canvasApiAll(c.baseUrl, c.token,
+      `/planner/items?start_date=${shiftISO(-LATE_WINDOW_DAYS)}&end_date=${shiftISO(180)}`);
+  } catch (e) {
+    console.warn("[Integrations] Canvas planner unavailable:", e?.message || e);
+    return [];
+  }
+  const today = todayISO();
+  return items
+    .filter((p) => p && p.plannable && (p.plannable.title || p.plannable.name))
+    .map((p) => {
+      const pl = p.plannable;
+      // Assignments carry due_at, student to-dos and pages carry todo_date,
+      // calendar events carry neither and lean on the planner's own date.
+      const when = pl.due_at || pl.todo_date || p.plannable_date;
+      // `submissions` is false outright for anything you can't hand in.
+      const sub = p.submissions;
+      const mine = p.context_type !== "Course";
+      return {
+        title: pl.title || pl.name,
+        // A personal note or event belongs to no class; inventing a course for
+        // it would clutter the course list, exactly as on the feed route.
+        course: mine ? "" : (courseNameById.get(String(p.course_id)) || ""),
+        due: toISODate(when),
+        time: toLocalTime(when),
+        kind: (p.plannable_type === "planner_note" || (mine && p.plannable_type === "calendar_event")) ? "todo" : "assignment",
+        done: !!(sub && (sub.submitted || sub.excused || sub.graded)),
+        points: pl.points_possible,
+        notes: String(pl.details || pl.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+        // The planner gives paths, not URLs — "Open in Canvas" needs the host.
+        url: p.html_url ? (/^https?:/i.test(p.html_url) ? p.html_url : c.baseUrl + p.html_url) : "",
+      };
+    })
+    // Undone work stays in range all the way back through the late window;
+    // anything already handed in is only worth carrying if it's still ahead.
+    .filter((it) => it.due && (it.due >= today || !it.done));
+}
+
 /* The student's own To-Dos — the notes they add from the Canvas calendar's
  * "＋ → My To Do" tab. Canvas stores these as planner notes, which live on the
  * planner rather than on any course, so they appear in NEITHER
@@ -171,24 +243,51 @@ async function canvasSync() {
     return icsItems(await icsFetch(c.feedUrl), "Canvas");
   }
   if (!c?.baseUrl || !c?.token) throw new Error("Canvas connection is missing its token — reconnect");
-  const courses = await canvasApi(c.baseUrl, c.token, "/courses?enrollment_state=active&per_page=50");
+  // Every enrolled course, not the first twelve. Clubs, advisories and
+  // resource pages are all "courses" to Canvas, so twelve is a number a real
+  // student passes easily — and the courses past the cut took their coursework
+  // with them without saying so.
+  const courses = (await canvasApiAll(c.baseUrl, c.token, "/courses?enrollment_state=active"))
+    // A course outside its term dates comes back as a stub with no name and
+    // nothing readable behind it; asking it for assignments only ever fails.
+    .filter((x) => x && x.id && !x.access_restricted_by_date);
   const courseNameById = new Map(courses.map((x) => [String(x.id), x.name || x.course_code || ""]));
   const today = todayISO();
-  const lists = await Promise.all(courses.slice(0, 12).map(async (course) => {
+  const backstop = shiftISO(-LATE_WINDOW_DAYS);
+
+  const lists = await mapLimit(courses, CANVAS_CONCURRENCY, async (course) => {
     try {
-      const as = await canvasApi(c.baseUrl, c.token, `/courses/${course.id}/assignments?per_page=50&order_by=due_at`);
+      // include[]=submission is what separates work that is late from work
+      // that was handed in late. Without it the two are indistinguishable, so
+      // the old filter played safe and dropped both.
+      const as = await canvasApiAll(c.baseUrl, c.token,
+        `/courses/${course.id}/assignments?order_by=due_at&include[]=submission`);
       return as
-        .map((a) => ({
-          title: a.name, course: course.name || course.course_code,
-          due: toISODate(a.due_at), time: toLocalTime(a.due_at),
-          points: a.points_possible, url: a.html_url || "",
-        }))
-        .filter((a) => !a.due || a.due >= today); // future or undated only
+        .filter((a) => a && a.name)
+        .map((a) => {
+          const sub = a.submission;
+          return {
+            title: a.name, course: course.name || course.course_code,
+            due: toISODate(a.due_at), time: toLocalTime(a.due_at),
+            points: a.points_possible, url: a.html_url || "",
+            done: !!(sub && (sub.submitted_at || sub.excused || sub.workflow_state === "graded")),
+          };
+        })
+        // Undated work, everything still ahead, and anything from the last
+        // fortnight that was never handed in. A missed deadline is the single
+        // thing a student most needs back in front of them, and cutting the
+        // window at midnight today is what hid it.
+        .filter((a) => !a.due || a.due >= today || (a.due >= backstop && !a.done));
     } catch { return []; } // a restricted course shouldn't kill the whole sync
-  }));
+  });
+
+  // The planner covers what the per-course fetch cannot see: ungraded quizzes
+  // and discussions, pages with a to-do date, peer reviews, course calendar
+  // events. Duplicates across the two collapse in the importer's dedup.
+  const planner = await canvasPlannerItems(c, courseNameById);
   const todos = await canvasPlannerNotes(c, courseNameById);
   setCanvasTodoNote(todos.note);
-  return [...lists.flat(), ...todos.items];
+  return [...lists.flat(), ...planner, ...todos.items];
 }
 function canvasConnect(rerender) {
   /* Two ways to connect Canvas:
@@ -599,12 +698,22 @@ function feedCourseName(calName, fallbackName) {
 function icsItems(text, fallbackName) {
   const { events, todos, calName } = parseICS(text);
   const today = todayISO();
-  // A to-do you set for last Tuesday and never ticked off is exactly the kind
-  // of thing this app exists to surface, so open to-dos are pulled from a
-  // fortnight back as well as forward. Everything else stays future-only —
-  // nobody wants last semester's calendar landing in their work list.
-  const backstop = (() => { const d = new Date(); d.setDate(d.getDate() - 14); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
-  const inWindow = (e) => (e.todo && !e.done ? e.start >= backstop : e.start >= today);
+  // Anything still ahead comes in. Reaching a fortnight back is for work that
+  // is still owed — an open to-do, or coursework whose deadline has already
+  // passed. A missed assignment is the single thing a student most needs to
+  // see, and future-only is what kept it out.
+  //
+  // A district calendar's own furniture is not work: holidays, half-days and
+  // term markers stay future-only so last week's day off never lands in the
+  // work list, which is what the future-only rule was really guarding.
+  const backstop = shiftISO(-LATE_WINDOW_DAYS);
+  const furniture = /^(off|early|term)$/;
+  const inWindow = (e) => {
+    if (!e.start) return false;
+    if (e.start >= today) return true;
+    if (e.start < backstop) return false;
+    return e.todo ? !e.done : !furniture.test(e.kind);
+  };
 
   const courseFallback = feedCourseName(calName, fallbackName);
   return [...events, ...todos]
@@ -634,7 +743,10 @@ function icsItems(text, fallbackName) {
 async function fetchTimeout(url, ms) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
-  try { return await fetch(url, { signal: ctl.signal }); }
+  // Never answer a sync from the browser cache: a student who just added an
+  // assignment in Canvas and pressed "Sync now" was being handed the copy of
+  // the feed we fetched minutes ago, which looks exactly like a broken sync.
+  try { return await fetch(url, { signal: ctl.signal, cache: "no-store" }); }
   finally { clearTimeout(t); }
 }
 async function icsFetch(url) {
