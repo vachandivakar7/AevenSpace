@@ -79,6 +79,9 @@ function defaults() {
     },
     courses: [], assignments: [], checkins: [], sessions: [],
     goals: [], activity: [], conversations: [], extracurriculars: [], notes: [],
+    // Debriefs — a written brain-dump plus what Aeven made of it.
+    // { id, at, text, summary, takeaways: [], cards: [{front, back}], source }
+    debriefs: [],
     wellness: { waterByDate: {}, sleepByDate: {} },
     // district academic calendar — imported from an .ics file. Each event:
     // { id, title, start: "YYYY-MM-DD", end: "YYYY-MM-DD" (inclusive), allDay, kind }
@@ -554,6 +557,30 @@ export const Wellness = {
 };
 
 /* ── goals ── */
+/* ── debriefs ──
+ * A student's own words about a study session, a lesson, a hard day — and the
+ * summary and review cards Aeven distilled out of them. Newest first: the one
+ * you just wrote is the one you want to see.
+ *
+ * `list()` tolerates a missing array rather than assuming it: an account
+ * created before debriefs existed loads without the key, and one undefined
+ * read here would take the whole page down. */
+export const Debriefs = {
+  list: () => (Array.isArray(S.debriefs) ? S.debriefs : (S.debriefs = [])),
+  get: (id) => Debriefs.list().find((d) => d.id === id),
+  add(data) {
+    const d = { id: uid(), at: Date.now(), text: "", summary: "", takeaways: [], cards: [], source: "local", ...data };
+    Debriefs.list().unshift(d);
+    logActivity("add", "Wrote a debrief");
+    save();
+    return d;
+  },
+  update(id, data) { const d = Debriefs.get(id); if (d) Object.assign(d, data); save(); return d; },
+  remove(id) { S.debriefs = Debriefs.list().filter((d) => d.id !== id); save(); },
+  // Put one back exactly as it was, for Undo. No-op if it is already there.
+  restore(d, at = 0) { if (d && !Debriefs.get(d.id)) { Debriefs.list().splice(at, 0, d); save(); } },
+};
+
 export const Goals = {
   list: (scope) => (scope ? S.goals.filter((g) => g.scope === scope) : S.goals),
   add(title, scope) { S.goals.push({ id: uid(), title, scope, done: false, createdAt: Date.now(), doneAt: null }); save(); },

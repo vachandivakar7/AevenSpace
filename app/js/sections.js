@@ -17,6 +17,7 @@ import projects from "./views/projects.js";
 import aeven from "./views/aeven.js";
 import wellness from "./views/wellness.js";
 import todaysPlan from "./views/todaysPlan.js";
+import debrief from "./views/debrief.js";
 
 /* Rail order & icons come straight from the design spec (S1's nav).
    The Notes page was removed; its rail slot now holds the daily Check-in.
@@ -31,6 +32,9 @@ export const SECTIONS = [
   { ...today, id: "today", title: "Today", icon: "oHome", navIcon: "navHome", tint: "#c67139", isSection: true },
   { ...wellness, id: "wellness", title: "Check-in", icon: "heart", navIcon: "navHeart", tint: "#7a8a5e", isSection: true },
   { ...todaysPlan, id: "plan", title: "Today's plan", icon: "oSun", navIcon: "navSun", tint: "#c67139", isSection: true },
+  // Sits beside the check-in on purpose: one records how the day felt in
+  // numbers, the other in the student's own words.
+  { ...debrief, id: "debrief", title: "Debrief", icon: "oDoc", navIcon: "navDebrief", tint: "#7a8a5e", isSection: true },
   { ...assignments, id: "assignments", title: "Assignments", icon: "oCheck", navIcon: "navCheck", tint: "#c67139", isSection: true },
   { ...courses, id: "courses", title: "Courses", icon: "oBook", navIcon: "navBook", tint: "#c67139", isSection: true },
   { ...catalog, id: "catalog", title: "Catalog", icon: "oGrid", navIcon: "navGrid", tint: "#c67139", isSection: true },
@@ -62,6 +66,7 @@ export const ROUTE_SECTION = {
   catalog: "catalog", learn: "catalog", quiz: "catalog", learning: "catalog",
   planner: "planner", calendar: "planner",
   wellness: "wellness", notes: "wellness",
+  debrief: "debrief",
   aeven: "aeven",
   integrations: "today",
 };
