@@ -1764,62 +1764,6 @@ textarea.input { height: auto; min-height: 84px; padding: 0.6rem 0.85rem; resize
 }
 .fc-face.back { transform: rotateY(180deg); background: var(--ink); color: var(--paper); border-color: transparent; }
 
-/* Debrief — write it out, get it back as cards.
-   The deck reuses .fc-* above, so a card looks the same here as in the chat. */
-.db-composer { display: flex; flex-direction: column; gap: 0.7rem; }
-.db-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.db-chip {
-    font-family: var(--font-ui); font-size: 0.72rem; color: var(--acc-deep);
-    background: var(--acc-glow); border: 1px solid transparent; cursor: pointer;
-    border-radius: var(--radius-pill); padding: 0.3rem 0.7rem; transition: background 0.15s, border-color 0.15s;
-}
-.db-chip:hover { background: var(--surface); border-color: var(--acc); }
-textarea.db-input { line-height: 1.6; font-family: var(--font-serif); font-size: 0.9rem; resize: vertical; min-height: 148px; }
-.db-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; }
-.db-count { font-family: var(--font-mono); font-size: 0.68rem; color: var(--slate-light); }
-.db-count.ready { color: var(--acc-deep); }
-.db-go[disabled] { opacity: 0.45; cursor: not-allowed; }
-
-.db-list { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 1.4rem; }
-.db-list-head { display: flex; align-items: baseline; justify-content: space-between; }
-.db-h3 { font-family: var(--font-hero); font-size: 1.05rem; color: var(--ink); margin: 0; }
-.db-h4 { font-family: var(--font-ui); font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--slate); margin: 0; }
-.db-hint { font-size: 0.7rem; color: var(--slate-light); }
-
-.db-result {
-    display: flex; flex-direction: column; gap: 0.8rem;
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem 1.1rem;
-}
-.db-result-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
-.db-meta { display: flex; align-items: center; gap: 0.5rem; }
-.db-badge {
-    display: inline-flex; align-items: center; gap: 0.28rem; font-size: 0.66rem; font-weight: 600;
-    color: var(--acc-deep); background: var(--acc-glow); border-radius: var(--radius-pill); padding: 0.2rem 0.55rem;
-}
-.db-badge.local { color: var(--slate); background: color-mix(in srgb, var(--slate) 12%, transparent); }
-.db-when { font-family: var(--font-mono); font-size: 0.66rem; color: var(--slate-light); }
-.db-del { color: var(--slate-light); }
-.db-del:hover { color: var(--danger, #b4442f); }
-.db-summary { font-family: var(--font-serif); font-size: 0.92rem; line-height: 1.65; color: var(--ink); margin: 0; }
-.db-keep { display: flex; flex-direction: column; gap: 0.4rem; }
-.db-keep-list { margin: 0; padding-left: 1.05rem; display: flex; flex-direction: column; gap: 0.3rem; }
-.db-keep-list li { font-size: 0.82rem; line-height: 1.5; color: var(--ink-soft); }
-.db-deck { display: flex; flex-direction: column; gap: 0.5rem; }
-.db-deck-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
-/* A card is focusable, so it needs a visible focus ring of its own. */
-.fc-card:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: var(--radius-xs); }
-.db-orig { display: flex; flex-direction: column; gap: 0.45rem; align-items: flex-start; border-top: 1px solid var(--border); padding-top: 0.7rem; }
-.db-original {
-    font-family: var(--font-serif); font-size: 0.84rem; line-height: 1.65; color: var(--slate);
-    white-space: pre-wrap; margin: 0;
-}
-
-@media (max-width: 600px) {
-    .db-result { padding: 0.85rem 0.9rem; }
-    .db-actions { flex-direction: column; align-items: stretch; }
-    .db-count { text-align: right; }
-}
-
 /* Wellness */
 .mood-row { display: flex; gap: 0.5rem; justify-content: space-between; }
 .mood-btn {

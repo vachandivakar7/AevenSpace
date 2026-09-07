@@ -117,8 +117,6 @@ const P = {
  * render these as nothing at all). Counters use fill-rule:evenodd to punch
  * holes (windows, clock face) out of the silhouette. */
 const SOLID = {
-  /* speech bubble with a tail, two writing lines punched out by evenodd */
-  navDebrief: '<path fill-rule="evenodd" d="M5 3.2h14a2.8 2.8 0 0 1 2.8 2.8v9.4a2.8 2.8 0 0 1-2.8 2.8H9.9l-4.3 3.4V18.2H5a2.8 2.8 0 0 1-2.8-2.8V6A2.8 2.8 0 0 1 5 3.2zm2.4 4.2h9.2a1 1 0 0 1 0 2H7.4a1 1 0 0 1 0-2zm0 4.2h5.4a1 1 0 0 1 0 2H7.4a1 1 0 0 1 0-2z"/>',
   /* house with a punched-out doorway — the doorway is the second subpath,
      wound the same direction and cut out by evenodd */
   navHome: '<path fill-rule="evenodd" d="M11.24 2.34a1.2 1.2 0 0 1 1.52 0l8.3 6.77c.28.23.44.57.44.93v10.21a2.4 2.4 0 0 1-2.4 2.4h-4.05v-6.06a3.05 3.05 0 0 0-6.1 0v6.06H4.9a2.4 2.4 0 0 1-2.4-2.4V10.04c0-.36.16-.7.44-.93zM12 11.02a1.55 1.55 0 0 0-1.55 1.55v.42a1.55 1.55 0 0 0 3.1 0v-.42A1.55 1.55 0 0 0 12 11.02z"/>',
