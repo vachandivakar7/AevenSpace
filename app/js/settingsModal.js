@@ -146,11 +146,13 @@ function paneAppearance(st, rerender) {
       // those elements with `display:none !important`, so the switches moved
       // nothing. Two of them had no element left to hide at all.
       row("Performance mode", "Turns off background effects for smoother scrolling on older machines", sw("perfLite"))),
+    // "Default state" (collapsed / expanded) is gone for the same reason the
+    // decor toggles were: the Organic rail is one fixed 84px width in both
+    // states, so the choice changed nothing anyone could see. The stored
+    // preference is left alone rather than migrated — nothing reads it into a
+    // visible difference any more.
     group("Navigation",
-      row("Position", "Floating orbit dock, side rail, or a bottom bar", selectCtl(st.navPosition, [["orbit", "Orbit dock"], ["left", "Left side"], ["bottom", "Bottom bar"]], (v) => { st.navPosition = v; save(); applyPrefs(); rerender(); })),
-      st.navPosition === "left"
-        ? row("Default state", "How the side rail starts each session", selectCtl(st.sidebarDefault, [["collapsed", "Collapsed"], ["expanded", "Expanded"]], (v) => { st.sidebarDefault = v; save(); }))
-        : null));
+      row("Position", "Floating orbit dock, side rail, or a bottom bar", selectCtl(st.navPosition, [["orbit", "Orbit dock"], ["left", "Left side"], ["bottom", "Bottom bar"]], (v) => { st.navPosition = v; save(); applyPrefs(); rerender(); }))));
 }
 
 function paneNotifications(st) {

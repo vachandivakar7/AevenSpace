@@ -334,15 +334,6 @@ input, select, textarea { font-family: var(--font-ui); color: var(--ink); }
 .sb-item svg { flex-shrink: 0; position: relative; z-index: 1; color: var(--slate); transition: transform 0.22s var(--ease-spring), color var(--transition); }
 .sb-item:hover svg { transform: scale(1.12); color: var(--acc-deep); }
 .sb-item.active svg { color: var(--acc-deep); }
-/* Dashboard's nav icon is the actual brand mark, not an SVG glyph. Sized to
-   the exact same 20px footprint as the SVG icons (a negative margin here
-   would misalign its left edge against the other icons' column — scale
-   the artwork up visually via transform instead, which doesn't touch layout). */
-.sb-brand-mark { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; position: relative; z-index: 1; transform: scale(1.35); }
-/* Dashboard/Aeven carry BOTH a brand-mark image and an orbit glyph; classic
-   (non-orbit) modes show the brand mark, so hide the glyph there. Orbit mode
-   flips this (see the orbit block: .sb-brand-mark hidden, .sb-glyph shown). */
-.sb-item:has(.sb-brand-mark) .sb-glyph { display: none; }
 /* home logo button only appears in the orbit dock; classic modes use the
    collapse toggle in the head instead */
 .sb-home { display: none; }
@@ -2191,244 +2182,30 @@ body.focus-mode #view { padding-top: 3rem; }
     .aeven-side { display: none; }
 }
 /* ══════════════════════════════════════════════
-   BOTTOM NAV MODE  (Settings → Appearance → Navigation → Bottom bar)
-   Turns the vertical side rail into a fixed horizontal bottom bar. Desktop
-   only — under 860px the mobile drawer rules below take over regardless.
-══════════════════════════════════════════════ */
-/* The sidebar becomes a full-width bottom BAR flush to the bottom edge, with
-   the section icons centered (Windows 11 taskbar style). */
-:root[data-nav="bottom"] #sidebar,
-:root[data-nav="bottom"] #shell.sb-min #sidebar {
-    /* The bar must span the VIEWPORT, not #shell's flex track. #sidebar is
-       #shell's first flex child, so a plain width:100% resolves against that
-       track — collapsing the bar to roughly the 74px rail and stranding the
-       icons in the bottom-left corner. 100vw + flex:none pins it to the
-       screen regardless of the flex parent or any containing-block quirk. */
-    width: 100vw; height: auto; max-width: none; flex: none;
-    flex-direction: row; align-items: center; justify-content: center;
-    position: fixed; left: 0; right: 0; bottom: 0; top: auto; transform: none; z-index: 60;
-    padding: 0.35rem 1rem; padding-bottom: calc(0.35rem + env(safe-area-inset-bottom, 0)); gap: 0;
-    background: color-mix(in srgb, var(--surface) 86%, transparent);
-    backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
-    border: none; border-top: 1px solid var(--border-glass, var(--border)); border-radius: 0;
-    box-shadow: 0 -4px 24px rgba(30,40,60,0.07);
-}
-/* head (brand + collapse) and footer avatar don't belong in a dock — hide them */
-:root[data-nav="bottom"] .sb-head,
-:root[data-nav="bottom"] .sb-foot { display: none; }
-/* nav is a horizontal row of content-sized icon buttons, centered in the bar.
-   Selectors include #shell / #shell.sb-min so they out-specify the collapsed
-   rail's `flex-direction: column` (the app boots collapsed). */
-:root[data-nav="bottom"] #shell .sb-nav,
-:root[data-nav="bottom"] #shell.sb-min .sb-nav {
-    flex: 0 0 auto; flex-direction: row; overflow: visible;
-    padding: 0; gap: 0.35rem;
-    display: flex; align-items: center; justify-content: center;
-}
-:root[data-nav="bottom"] #shell .sb-item,
-:root[data-nav="bottom"] #shell.sb-min .sb-item {
-    flex: 0 0 auto; width: 46px; height: 46px; max-width: none; margin: 0;
-    padding: 0; border-radius: 12px;
-    flex-direction: column; gap: 0; justify-content: center; align-items: center;
-}
-:root[data-nav="bottom"] .sb-item svg,
-:root[data-nav="bottom"] .sb-item .sb-brand-mark { width: 23px; height: 23px; }
-:root[data-nav="bottom"] .sb-item:hover { transform: translateY(-2px); }
-/* dock is icon-only — labels are shown via the hover bubble instead */
-:root[data-nav="bottom"] .sb-label { display: none; }
-/* active marker: a small dot under the icon (classic dock indicator) */
-:root[data-nav="bottom"] .sb-item.active { background: var(--acc-glow); }
-:root[data-nav="bottom"] .sb-item.active::before {
-    top: auto; bottom: 4px; left: 50%; transform: translateX(-50%); right: auto;
-    width: 5px; height: 5px; border-radius: 50%;
-}
-:root[data-nav="bottom"] .sb-count {
-    position: absolute; top: 2px; right: 2px; left: auto; margin: 0; transform: none;
-}
-/* re-enable the frosted hover bubble above each icon (labels are hidden) */
-:root[data-nav="bottom"] .sb-item[data-tip]::after {
-    content: attr(data-tip); position: absolute; bottom: calc(100% + 10px); top: auto; left: 50%; right: auto;
-    transform: translateX(-50%) translateY(4px); white-space: nowrap;
-    padding: 0.3rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; color: var(--ink);
-    background: color-mix(in srgb, var(--surface) 88%, transparent);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--border-glass, var(--border)); box-shadow: var(--shadow-sm);
-    opacity: 0; pointer-events: none; transition: transform 0.16s var(--ease-out);
-}
-:root[data-nav="bottom"] .sb-item[data-tip]::before { display: none; }
-:root[data-nav="bottom"] .sb-item:hover[data-tip]::after { opacity: 1; transform: translateX(-50%) translateY(0); }
-/* main column takes the full width; view clears the floating dock */
-:root[data-nav="bottom"] #main { width: 100%; }
-:root[data-nav="bottom"] #view { padding-bottom: 4.75rem; }
-:root[data-nav="bottom"] .page-grass { display: none; } /* the bar sits where grass would */
-/* focus mode hides the dock too (rule below targets #sidebar generally) */
+   NAV POSITIONS — moved to organic.css
 
-/* ══════════════════════════════════════════════
-   ORBIT NAV MODE  (Settings → Appearance → Navigation → Orbit dock) — DEFAULT
-   A floating glass "dock" detached from the left edge. The seven sections sit
-   in a column along a subtle orbital arc, each with its own custom celestial
-   glyph; the active section is the lit planet, glowing in its own --tint. The
-   sun mark anchors the top, the profile avatar the bottom. Reuses .sb-item so
-   routing / tooltips / counts / the profile menu all keep working. Desktop
-   only — under 860px the mobile drawer rules below take over.
+   The bottom-bar and orbit-dock blocks that lived here described the rail as
+   it was before the Organic redesign: frosted glass, a per-section --tint
+   rainbow, .sb-brand-mark artwork, a dot indicator under each icon. organic.css
+   then restyled #sidebar unconditionally (and with !important widths), so the
+   two files disagreed and the result was a half-applied hybrid — a bottom bar
+   with no background running off the left edge, and an orbit dock whose
+   selected tile lit up terracotta over the new marker.
+
+   Both positions are described in organic.css now, in the Organic language and
+   alongside the rail they are variants of, so there is one place to change
+   them. See "Rail positions" there.
 ══════════════════════════════════════════════ */
-/* the dock floats, vertically centered, off the left edge */
-:root[data-nav="orbit"] #sidebar,
-:root[data-nav="orbit"] #shell.sb-min #sidebar {
-    position: fixed; left: 16px; top: 50%; transform: translateY(-50%);
-    bottom: auto; right: auto; z-index: 60;
-    width: 76px; height: auto; max-height: calc(100vh - 32px);
-    flex-direction: column; align-items: center;
-    padding: 14px 12px;
-    background: color-mix(in srgb, var(--surface) 62%, transparent);
-    backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5);
-    border: 1px solid var(--border-glass, var(--border)); border-radius: 40px;
-    box-shadow: 0 22px 48px -20px rgba(52,46,32,0.42), 0 2px 8px rgba(52,46,32,0.08), inset 0 1px 0 rgba(255,255,255,0.4);
-    overflow: visible;
-}
-/* the sun mark tops the dock (replaces the collapse header). The collapse
-   toggle makes no sense on a floating dock, so hide it and show a sun instead. */
-:root[data-nav="orbit"] .sb-head { padding: 2px 0 10px; justify-content: center; }
-:root[data-nav="orbit"] .sb-collapse { display: none; }
-/* real Aeven home logo tops the dock (classic modes hide it — see base rule) */
-:root[data-nav="orbit"] .sb-home {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 42px; height: 42px; border-radius: 13px; cursor: pointer;
-    background: color-mix(in srgb, var(--surface) 50%, transparent);
-    border: 1px solid var(--border-glass, var(--border));
-    box-shadow: 0 4px 12px -4px rgba(52,46,32,0.25); transition: transform 0.18s var(--ease-spring);
-}
-:root[data-nav="orbit"] .sb-home:hover { transform: scale(1.06) rotate(-4deg); }
-:root[data-nav="orbit"] .sb-home-mark { width: 26px; height: 26px; object-fit: contain; }
-/* nav is a centered column with a faint orbit line running through it */
-:root[data-nav="orbit"] #shell .sb-nav,
-:root[data-nav="orbit"] #shell.sb-min .sb-nav {
-    flex: 0 0 auto; flex-direction: column; align-items: center;
-    padding: 4px 0; gap: 6px; overflow: visible; justify-content: center;
-    position: relative;
-}
-:root[data-nav="orbit"] .sb-nav::before {
-    content: ""; position: absolute; left: 50%; top: 8px; bottom: 8px; width: 2px;
-    transform: translateX(-50%); border-radius: 2px;
-    background: var(--border-strong);
-    opacity: 0.45;
-}
-/* each item is a 50px rounded square; alternating items nudge outward to trace
-   a gentle orbital arc (not a dead-straight rail) */
-:root[data-nav="orbit"] #shell .sb-item,
-:root[data-nav="orbit"] #shell.sb-min .sb-item {
-    flex: 0 0 auto; width: 50px; height: 50px; max-width: none; margin: 0;
-    padding: 0; border-radius: 16px;
-    flex-direction: column; gap: 0; justify-content: center; align-items: center;
-    background: none;
-    transition: transform 0.2s var(--ease-spring), background 0.18s, color 0.18s;
-}
-:root[data-nav="orbit"] #shell .sb-item:nth-child(odd) { transform: translateX(5px); }
-:root[data-nav="orbit"] #shell .sb-item:hover { transform: translateX(0) scale(1.08); background: color-mix(in srgb, var(--tint, var(--acc)) 12%, transparent); }
-:root[data-nav="orbit"] .sb-item svg { width: 24px; height: 24px; position: relative; z-index: 2; }
-/* orbit mode: custom SVG glyphs everywhere EXCEPT Dashboard + Aeven, which
-   show their real brand marks (home logo / Aeven-AI logo) per the owner's ask. */
-:root[data-nav="orbit"] .sb-glyph { display: inline-flex; }
-:root[data-nav="orbit"] .sb-item:has(.sb-brand-mark) .sb-glyph { display: none; }
-:root[data-nav="orbit"] .sb-brand-mark { display: inline-flex; width: 24px; height: 24px; transform: scale(1.25); }
-/* resting icons are neutral; hover lifts them toward the section tint */
-:root[data-nav="orbit"] .sb-item svg { color: var(--slate); transition: color 0.18s, transform 0.22s var(--ease-spring); }
-:root[data-nav="orbit"] .sb-item:hover svg { color: color-mix(in srgb, var(--tint, var(--acc)) 80%, var(--ink)); transform: none; }
-/* ACTIVE = the lit planet: solid tint fill, white glyph, soft outer glow, and
-   a little orbit dot to its left. Selectors include #shell / #shell.sb-min so
-   they out-specify the collapsed rail's active-marker rules (app boots with
-   the sb-min class on #shell regardless of nav mode). */
-:root[data-nav="orbit"] #shell .sb-item.active,
-:root[data-nav="orbit"] #shell.sb-min .sb-item.active {
-    background: var(--tint, var(--acc)); color: #fff; font-weight: 700;
-    box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--tint, var(--acc)) 65%, transparent), inset 0 1px 0 rgba(255,255,255,0.35);
-}
-:root[data-nav="orbit"] #shell .sb-item.active svg { color: #fff; }
-:root[data-nav="orbit"] #shell .sb-item.active::before,
-:root[data-nav="orbit"] #shell.sb-min .sb-item.active::before {
-    content: ""; left: -13px; top: 50%; bottom: auto; right: auto;
-    width: 6px; height: 6px; border-radius: 50%; transform: translateY(-50%);
-    background: var(--tint, var(--acc));
-    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--tint, var(--acc)) 55%, transparent);
-}
-/* Aeven active override from classic mode would force accent-deep — cancel it
-   so Aeven lights up in its own blue tint like every other planet */
-:root[data-nav="orbit"] #shell .sb-item[data-view="aeven"].active { background: var(--tint); color: #fff; }
-:root[data-nav="orbit"] #shell .sb-item[data-view="aeven"].active::before { background: var(--tint); }
-/* labels hidden (dock is icon-only); names show via the hover bubble */
-:root[data-nav="orbit"] .sb-label { display: none; }
-/* count badge → small dot in the corner of the icon */
-:root[data-nav="orbit"] .sb-count {
-    position: absolute; top: 3px; right: 3px; left: auto; margin: 0; transform: none;
-    min-width: 16px; text-align: center; font-size: 0.6rem; line-height: 1.3;
-}
-/* frosted hover bubble to the RIGHT of each icon (labels are hidden). Include
-   #shell.sb-min so it out-specifies the collapsed rail's own tooltip rules. */
-:root[data-nav="orbit"] #shell .sb-item[data-tip]::after,
-:root[data-nav="orbit"] #shell.sb-min .sb-item[data-tip]::after {
-    content: attr(data-tip); position: absolute; left: calc(100% + 14px); right: auto;
-    top: 50%; bottom: auto; transform: translateY(-50%) translateX(-6px) scale(0.92);
-    transform-origin: left center; white-space: nowrap;
-    padding: 0.42rem 0.85rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; color: var(--ink);
-    background: color-mix(in srgb, var(--surface) 60%, transparent);
-    backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
-    border: 1px solid var(--border-glass, var(--border)); box-shadow: 0 6px 20px rgba(30,40,20,0.16);
-    opacity: 0; pointer-events: none; z-index: 90;
-    transition: transform 0.24s var(--ease-spring);
-}
-:root[data-nav="orbit"] #shell .sb-item[data-tip]::before,
-:root[data-nav="orbit"] #shell.sb-min .sb-item[data-tip]::before { display: none; }
-:root[data-nav="orbit"] #shell .sb-item:hover[data-tip]::after,
-:root[data-nav="orbit"] #shell.sb-min .sb-item:hover[data-tip]::after {
-    opacity: 1; transform: translateY(-50%) translateX(0) scale(1);
-}
-/* footer becomes the avatar puck at the bottom of the dock */
-:root[data-nav="orbit"] .sb-foot { border-top: none; padding: 10px 0 2px; }
-:root[data-nav="orbit"] .sb-user { justify-content: center; padding: 0; width: auto; }
-:root[data-nav="orbit"] .sb-user:hover { background: none; }
-:root[data-nav="orbit"] .sb-user .avatar { width: 42px; height: 42px; border: 2px solid var(--border-glass, var(--border)); }
-:root[data-nav="orbit"] .sb-user-meta { display: none; }
-/* main column gains left breathing room so content clears the floating dock */
-:root[data-nav="orbit"] #main { padding-left: 92px; }
-:root[data-nav="orbit"] #topbar { padding-left: 1.4rem; }
 
 @media (max-width: 860px) {
-    /* On phones, always use the left drawer — even in "bottom bar" mode — so a
-       7-item bar never crams the small screen. This resets the bottom-nav rules. */
-    :root[data-nav="bottom"] #sidebar,
-    :root[data-nav="orbit"] #sidebar,
-    #sidebar { position: fixed; left: 0; top: 0; bottom: 0; right: auto; transform: translateX(-102%); box-shadow: var(--shadow-lg); width: var(--sidebar-w) !important; height: 100% !important; max-height: none !important; flex-direction: column !important; align-items: stretch !important; background: var(--surface); border: none; border-right: 1px solid var(--border); border-radius: 0 !important; padding: 0; }
-    :root[data-nav="bottom"] .sb-head,
-    :root[data-nav="orbit"] .sb-head,
-    :root[data-nav="bottom"] .sb-foot,
-    :root[data-nav="orbit"] .sb-foot { display: flex; }
-    :root[data-nav="orbit"] .sb-collapse { display: flex; }
-    :root[data-nav="orbit"] .sb-head::before { display: none; } /* drop the dock sun in the drawer */
-    :root[data-nav="bottom"] .sb-nav,
-    :root[data-nav="orbit"] #shell .sb-nav { flex-direction: column; align-items: stretch; padding: 1.6rem 0.6rem 0.8rem; gap: 0; overflow-y: auto; justify-content: flex-start; }
-    :root[data-nav="orbit"] .sb-nav::before { display: none; } /* no orbit line in the drawer */
-    :root[data-nav="bottom"] .sb-item,
-    :root[data-nav="orbit"] #shell .sb-item { flex: none; width: 100%; height: auto; flex-direction: row; gap: 0.7rem; max-width: none; margin-bottom: 5px; text-align: left; align-items: center; border-radius: var(--radius-sm); padding: 0.6rem 0.65rem; background: none; }
-    :root[data-nav="orbit"] #shell .sb-item:nth-child(odd) { transform: none; }
-    :root[data-nav="bottom"] .sb-item svg, :root[data-nav="bottom"] .sb-item .sb-brand-mark,
-    :root[data-nav="orbit"] .sb-item svg { width: 20px; height: 20px; }
-    :root[data-nav="bottom"] .sb-item:hover,
-    :root[data-nav="orbit"] #shell .sb-item:hover { transform: none; }
-    :root[data-nav="bottom"] .sb-label,
-    :root[data-nav="orbit"] .sb-label { display: inline; }
-    :root[data-nav="bottom"] .sb-item.active::before { top: 6px; bottom: 6px; left: 0; right: auto; transform: none; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
-    :root[data-nav="orbit"] .sb-item.active { background: color-mix(in srgb, var(--tint, var(--acc)) 16%, transparent); color: var(--ink); box-shadow: none; }
-    :root[data-nav="orbit"] .sb-item.active svg { color: var(--tint); }
-    :root[data-nav="orbit"] .sb-item.active::before { content: ""; top: 6px; bottom: 6px; left: 0; right: auto; transform: none; width: 3px; height: auto; border-radius: 0 3px 3px 0; background: var(--tint); box-shadow: none; }
-    :root[data-nav="bottom"] .sb-item[data-tip]::after,
-    :root[data-nav="orbit"] .sb-item[data-tip]::after { display: none; }
-    :root[data-nav="bottom"] .sb-count,
-    :root[data-nav="orbit"] .sb-count { position: static; margin: 0 0 0 auto; transform: none; }
-    :root[data-nav="bottom"] .sb-user-meta,
-    :root[data-nav="orbit"] .sb-user-meta { display: block; }
-    :root[data-nav="orbit"] .sb-user { justify-content: flex-start; padding: 0.45rem 0.5rem; width: 100%; }
-    :root[data-nav="orbit"] #main { padding-left: 0; }
-    :root[data-nav="bottom"] #view { padding-bottom: 4rem; }
+    /* ── The off-canvas drawer moved to organic.css ──
+       These rules turned #sidebar into a left drawer below 860px, for a rail
+       that no longer exists. organic.css does the same job below 640px, and
+       the two breakpoints did not agree: between 641 and 860px this pushed
+       the rail off-screen (translateX(-102%)) while organic.css kept #topbar
+       — and with it the only burger that could bring the rail back — hidden.
+       A tablet-width window had no navigation at all. The drawer is defined
+       once now, in organic.css's phone layout. */
     .tb-avatar { display: none !important; } /* mobile uses the drawer's footer avatar */
     #shell.sb-open #sidebar { transform: translateX(0); }
     #shell.sb-min .sb-word, #shell.sb-min .sb-label, #shell.sb-min .sb-count, #shell.sb-min .sb-user-meta { opacity: 1; width: auto; }

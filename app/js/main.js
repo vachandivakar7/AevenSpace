@@ -19,7 +19,7 @@ import courseDetail from "./views/courseDetail.js";
 import courseEdit from "./views/courseEdit.js";
 import learnView from "./views/learn.js";
 import quizView from "./views/quiz.js";
-import { SECTIONS, EXTRA_VIEWS, LEGACY_ROUTES, ROUTE_SECTION } from "./sections.js";
+import { SECTIONS, NAV_GROUPS, EXTRA_VIEWS, LEGACY_ROUTES, ROUTE_SECTION } from "./sections.js";
 
 // The 7 flat sections drive the rail. Extra views (deep pages, off-rail
 // screens like wellness/projects) are reachable by hash only.
@@ -52,7 +52,7 @@ function route() {
   const id = seg0 || "today";
   const view = VIEWS[id] || homeView;
   const sectionId = ROUTE_SECTION[id] || id;
-  document.querySelectorAll(".sb-item").forEach((b) => b.classList.toggle("active", b.dataset.view === sectionId));
+  setRailSection(sectionId);
   const sectionView = VIEWS[sectionId] || view;
   document.getElementById("tb-eyebrow").textContent = "AevenSpace";
   document.getElementById("tb-title").textContent = sectionView.title || view.title;
@@ -77,8 +77,7 @@ function route() {
   // any card that registered its own cleanup
   const tc = inner.querySelector(".pomo-wrap")?.closest(".card");
   if (tc && tc._cleanup) currentCleanup = tc._cleanup;
-  document.getElementById("shell").classList.remove("sb-open");
-  document.getElementById("scrim").classList.remove("on");
+  closeDrawer({ restoreFocus: false });
   // Floating Aeven bubble is superseded by Today's built-in Aeven rail.
   unmountAevenBubble();
   updateCounts();
@@ -125,40 +124,94 @@ function beatOnSectionChange(sectionId, viewEl) {
   beat.addEventListener("animationend", () => beat.remove(), { once: true });
 }
 
-/* ── sidebar ──
- * One button per SECTION. A tabbed section links to its first tab. The
- * per-section tint comes from the section definition. */
+/* ══════════════════════════════════════════════════════════════════════
+   The rail
+   ──────────────────────────────────────────────────────────────────────
+   Nine sections, three groups, one selection. Three things here are worth
+   knowing before changing any of it:
+
+   1. GROUPS come from the section model (sections.js NAV_GROUPS), not from
+      this file. The rail renders whatever grouping the IA declares, so
+      moving a section between clusters is a one-word edit there.
+
+   2. THE SELECTION IS ONE ELEMENT, not a class on nine. `.sb-marker` is a
+      single pill that measures the active tile and slides to it, which is
+      why moving between sections reads as one object travelling rather than
+      one tile going dark while another lights up. It measures rather than
+      computes, so it lands correctly in every shape the rail takes — the
+      84px rail, the phone drawer's full-width rows, the bottom bar's
+      horizontal run — with no per-mode arithmetic.
+
+   3. FOCUS IS ROVING. The rail is one tab stop, not nine: Tab reaches the
+      current section and the arrow keys move within it, the standard
+      behaviour for a navigation list and the difference between nine
+      tab presses and one to get past the rail.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* Aeven keeps its own two-ring mark in the rail (owner's call) — outlined
+ * where every other glyph is solid, which is what makes it read as the brand
+ * rather than as one more section. The two rings keep the mark's own two
+ * colors, but as CSS vars (not baked hexes) so they can re-pitch per theme
+ * and invert on the filled active tile — see --aev-ring-* in organic.css.
+ * Every other section paints its SOLID silhouette. */
+function navGlyph(v) {
+  return v.id === "aeven"
+    ? h("span", { class: "sb-aeven-mark", html: '<svg viewBox="0 0 48 48" fill="none" stroke-width="3.6"><circle cx="16.5" cy="24" r="14.5" stroke="var(--aev-ring-a)"/><circle cx="31.5" cy="24" r="14.5" stroke="var(--aev-ring-b)"/></svg>' })
+    : iconSolidEl(v.navIcon, 22);
+}
+
+function navButton(v) {
+  const target = v.tabs ? `#/${v.id}/${v.tabs[0].id}` : `#/${v.id}`;
+  return h("button", {
+    // data-tip drives the hover/focus chip (see .sb-item[data-tip] CSS);
+    // aria-label keeps it accessible without a native title double-tooltip.
+    class: "sb-item", dataset: { view: v.id, tip: v.title }, "aria-label": v.title,
+    // roving tabindex — setRailSection() promotes the current section to 0
+    tabindex: "-1",
+    onClick: () => (location.hash = target),
+    style: v.tint ? `--tint:${v.tint}` : "",
+  },
+    navGlyph(v), h("span", { class: "sb-label" }, v.title),
+    // The open-work count. It was being rendered and then hidden outright by
+    // the rail's CSS, so the one number the rail actually had to offer never
+    // reached anyone; it shows as a badge on the tile now.
+    v.id === "assignments" ? h("span", { class: "sb-count", id: "count-assignments", hidden: true }, "0") : null);
+}
+
 function buildSidebar() {
   const sb = document.getElementById("sidebar");
-  const nav = h("nav", { class: "sb-nav" });
-  SECTIONS.forEach((v) => {
-    const target = v.tabs ? `#/${v.id}/${v.tabs[0].id}` : `#/${v.id}`;
-    // Aeven keeps its own two-ring mark in the rail (owner's call) — outlined
-    // where every other glyph is solid, which is what makes it read as the
-    // brand rather than as one more section. The two rings keep the mark's
-    // own two colors, but as CSS vars (not baked hexes) so they can re-pitch
-    // per theme and invert on the filled active tile — see --aev-ring-* in
-    // organic.css. Every other section paints its SOLID silhouette.
-    const ic = v.id === "aeven"
-      ? h("span", { class: "sb-aeven-mark", html: '<svg viewBox="0 0 48 48" fill="none" stroke-width="3.6"><circle cx="16.5" cy="24" r="14.5" stroke="var(--aev-ring-a)"/><circle cx="31.5" cy="24" r="14.5" stroke="var(--aev-ring-b)"/></svg>' })
-      : iconSolidEl(v.navIcon, 22);
-    nav.append(h("button", {
-      // data-tip drives the custom bubbly tooltip (see .sb-item[data-tip] CSS);
-      // aria-label keeps it accessible without a native title double-tooltip.
-      class: "sb-item", dataset: { view: v.id, tip: v.title }, "aria-label": v.title,
-      onClick: () => (location.hash = target),
-      style: v.tint ? `--tint:${v.tint}` : "",
-    },
-      ic, h("span", { class: "sb-label" }, v.title),
-      v.id === "academics" ? h("span", { class: "sb-count", id: "count-assignments" }, "0") : null));
+  const nav = h("nav", { class: "sb-nav", "aria-label": "Sections" });
+  // the travelling selection — painted behind the tiles, moved by moveMarker()
+  nav.append(h("span", { class: "sb-marker", id: "sb-marker", "aria-hidden": "true" }));
+  NAV_GROUPS.forEach((g) => {
+    const items = SECTIONS.filter((v) => v.group === g.id);
+    if (!items.length) return;
+    // A caption over a single row is a heading for nothing — and "AEVEN" sat
+    // directly above an item called Aeven. Lone items keep the group's
+    // spacing (which is what sets them apart) and drop the label and the
+    // grouping semantics with it.
+    const named = items.length > 1;
+    // The caption is decorative in the rail (hidden; the group is read out by
+    // aria-label instead) and visible copy in the phone drawer, where there
+    // is width for it and the grouping would otherwise be invisible.
+    const group = h("div", {
+      class: "sb-group", dataset: { group: g.id },
+      role: named ? "group" : null, "aria-label": named ? g.label : null,
+    }, named ? h("span", { class: "sb-group-label", "aria-hidden": "true" }, g.label) : null);
+    items.forEach((v) => group.append(navButton(v)));
+    nav.append(group);
   });
-  const userBtn = h("button", { class: "sb-user", id: "sb-user" },
+  nav.addEventListener("keydown", railKeys);
+
+  const userBtn = h("button", { class: "sb-user", id: "sb-user", "aria-label": "Account menu", "aria-haspopup": "menu" },
     h("span", { class: "avatar", id: "sb-avatar" }, "A"),
     h("span", { class: "sb-user-meta" },
       h("span", { class: "sb-user-name", id: "sb-name" }, "…"),
       h("span", { class: "sb-user-sub", id: "sb-sub" }, "")));
   userBtn.addEventListener("click", () => openProfileMenu(userBtn, "left"));
   // Expand / collapse toggle — remembers the choice across sessions.
+  // (Hidden in the Organic rail, which is one fixed width; kept for the
+  // legacy wide sidebar that app.css still describes.)
   const startMin = document.getElementById("shell").classList.contains("sb-min");
   const collapseBtn = h("button", {
     class: "sb-collapse", id: "sb-collapse", "aria-label": "Expand or collapse sidebar",
@@ -169,13 +222,12 @@ function buildSidebar() {
     const nowMin = shell.classList.toggle("sb-min");
     localStorage.setItem("aeven:sidebar", nowMin ? "min" : "open");
     collapseBtn.title = nowMin ? "Expand sidebar" : "Collapse sidebar";
+    refreshRail();
   });
-  // The real Aeven home logo tops the dock (orbit mode) — clicks go home.
-  // In classic side-rail / bottom modes it's hidden by CSS and the collapse
-  // toggle shows instead.
+  // The real Aeven home logo tops the rail — clicks go home.
   const homeLogo = h("button", {
     class: "sb-home", "aria-label": "AevenSpace home", title: "Home",
-    onClick: () => (location.hash = "#/dashboard"),
+    onClick: () => (location.hash = "#/today"),
   }, h("img", { src: "/assets/brand/mark.svg", alt: "", class: "sb-home-mark" }));
   // No wordmark under the avatar: the mark at the top of the rail already
   // says whose app this is, and repeating it in type at the bottom was the
@@ -184,7 +236,106 @@ function buildSidebar() {
     h("div", { class: "sb-head" }, homeLogo, collapseBtn),
     nav,
     h("div", { class: "sb-foot" }, userBtn));
+
+  // The marker can only measure once the rail has been laid out, and it must
+  // not animate in from the corner on that first placement.
+  requestAnimationFrame(() => { moveMarker(); nav.classList.add("sb-nav-ready"); });
+  window.addEventListener("resize", refreshRail);
 }
+
+/* Selection state, in one place: the class the CSS keys off, the ARIA the
+ * screen reader keys off, the single tab stop, and the marker. */
+function setRailSection(sectionId) {
+  const nav = document.querySelector(".sb-nav");
+  if (!nav) return;
+  const items = [...nav.querySelectorAll(".sb-item")];
+  let hit = false;
+  items.forEach((b) => {
+    const on = b.dataset.view === sectionId;
+    if (on) hit = true;
+    b.classList.toggle("active", on);
+    b.tabIndex = on ? 0 : -1;
+    if (on) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  // An off-rail route (a deep page with no owning section) leaves nothing
+  // selected — the rail must still be reachable by Tab, so the first item
+  // takes the tab stop.
+  if (!hit && items[0]) items[0].tabIndex = 0;
+  // drives the marker's colour: Aeven's selection is sage, not ink
+  nav.dataset.active = hit ? sectionId : "";
+  moveMarker();
+}
+
+/* Measure the active tile and put the marker on it. Deliberately reads the
+ * DOM rather than deriving position from the item index: the rail is a
+ * column on desktop, a row in bottom-bar mode and full-width rows in the
+ * phone drawer, and one measurement covers all three. */
+function moveMarker() {
+  const nav = document.querySelector(".sb-nav");
+  const marker = document.getElementById("sb-marker");
+  if (!nav || !marker) return;
+  const active = nav.querySelector(".sb-item.active");
+  if (!active) { marker.classList.remove("on"); return; }
+  const n = nav.getBoundingClientRect();
+  const a = active.getBoundingClientRect();
+  // a zero-size rect means the rail is display:none (focus mode) — leaving
+  // the marker where it is beats collapsing it onto the origin
+  if (!a.width || !a.height) return;
+  marker.style.width = `${a.width}px`;
+  marker.style.height = `${a.height}px`;
+  marker.style.transform = `translate(${a.left - n.left}px, ${a.top - n.top}px)`;
+  marker.classList.add("on");
+}
+
+/* Re-measure after anything that can change the rail's geometry — a resize,
+ * a font-scale or density change, the drawer opening. rAF-coalesced because
+ * the store's subscribe() fires on every save. */
+let markerFrame = 0;
+function refreshRail() {
+  if (markerFrame) return;
+  markerFrame = requestAnimationFrame(() => { markerFrame = 0; moveMarker(); });
+}
+
+/* Arrow keys move within the rail; Home/End jump to its ends. Focus only —
+ * it does not navigate, so you can look before you leap. */
+function railKeys(e) {
+  const keys = ["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"];
+  if (!keys.includes(e.key)) return;
+  const items = [...e.currentTarget.querySelectorAll(".sb-item")];
+  const i = items.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
+  const next = e.key === "Home" ? 0
+    : e.key === "End" ? items.length - 1
+    : (i + step + items.length) % items.length;
+  items[next]?.focus();
+}
+
+/* ── phone drawer ──
+ * The rail is off-canvas below 640px. Opening it is a modal-ish state, so it
+ * closes on Escape and hands focus back to the control that opened it —
+ * without that, dismissing the drawer dropped the keyboard user at the top
+ * of the document. */
+function openDrawer() {
+  document.getElementById("shell").classList.add("sb-open");
+  document.getElementById("scrim").classList.add("on");
+  document.querySelector(".tb-burger")?.setAttribute("aria-expanded", "true");
+  document.addEventListener("keydown", drawerKeys);
+  refreshRail();
+  document.querySelector(".sb-item.active, .sb-item")?.focus();
+}
+function closeDrawer({ restoreFocus = true } = {}) {
+  const shell = document.getElementById("shell");
+  const wasOpen = shell.classList.contains("sb-open");
+  shell.classList.remove("sb-open");
+  document.getElementById("scrim").classList.remove("on");
+  document.querySelector(".tb-burger")?.setAttribute("aria-expanded", "false");
+  document.removeEventListener("keydown", drawerKeys);
+  if (wasOpen && restoreFocus) document.querySelector(".tb-burger")?.focus();
+}
+function drawerKeys(e) { if (e.key === "Escape") closeDrawer(); }
 
 function paintUser() {
   const p = S.profile;
@@ -203,7 +354,15 @@ function paintUser() {
 
 function updateCounts() {
   const c = document.getElementById("count-assignments");
-  if (c) c.textContent = String(Assignments.open().length);
+  if (!c) return;
+  const n = Assignments.open().length;
+  // "0 open" is not news — an always-on badge is just a shape next to an icon
+  c.hidden = n === 0;
+  c.textContent = n > 99 ? "99+" : String(n);
+  // the badge is decorative to a screen reader; the count belongs in the
+  // item's own name, or it is a number read out with nothing attached to it
+  const item = c.closest(".sb-item");
+  if (item) item.setAttribute("aria-label", n ? `Assignments, ${n} open` : "Assignments");
 }
 
 /* Profile / Settings / Integrations / Sign-out menu. Shared by the sidebar
@@ -228,7 +387,7 @@ function buildTopbar() {
   const tbAvatar = h("button", { class: "tb-avatar", id: "tb-avatar", "aria-label": "Account menu" }, "A");
   tbAvatar.addEventListener("click", () => openProfileMenu(tbAvatar, "right"));
   tb.append(
-    h("button", { class: "tb-btn tb-burger", html: icon("menu", 18), onClick: () => { document.getElementById("shell").classList.add("sb-open"); document.getElementById("scrim").classList.add("on"); } }),
+    h("button", { class: "tb-btn tb-burger", html: icon("menu", 18), "aria-label": "Open navigation", "aria-expanded": "false", onClick: openDrawer }),
     h("div", { class: "tb-title-wrap" }, h("div", { class: "tb-eyebrow", id: "tb-eyebrow" }, "Overview"), h("div", { class: "tb-title", id: "tb-title" }, "Dashboard")),
     timerSlot, tbAvatar);
 
@@ -360,11 +519,11 @@ async function boot() {
     buildTopbar();
     mountCornerSky(); // time-of-day sun/moon in the top-left corner
     paintUser();
-    subscribe(() => { paintUser(); updateCounts(); scheduleBreaks(); });
+    subscribe(() => { paintUser(); updateCounts(); scheduleBreaks(); refreshRail(); });
     scheduleBreaks();
     window.addEventListener("hashchange", route);
     window.addEventListener("aeven:refresh", route);
-    document.getElementById("scrim").addEventListener("click", () => { document.getElementById("shell").classList.remove("sb-open"); document.getElementById("scrim").classList.remove("on"); });
+    document.getElementById("scrim").addEventListener("click", () => closeDrawer());
     // Google OAuth: if we've just come back from Google's consent screen the
     // URL carries ?code=…, which has to be exchanged before routing (routing
     // reads the hash, and the exchange strips the query). Never fatal — a
